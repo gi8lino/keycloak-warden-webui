@@ -37,15 +37,31 @@ make e2e-auth-test  # isolated Playwright authentication and UI fixtures
 
 `e2e-auth-test` builds a local WebUI binary, uses isolated temporary databases and a fake Warden API, and launches real Keycloak only for OIDC browser tests. It does not require the Compose demo. Both suites write Playwright output under `build/`.
 
+## Documentation screenshots
+
+From the repository root, install the existing Playwright dependencies and run:
+
+```sh
+npm ci
+npx playwright install chromium
+make screenshots
+```
+
+The target builds WebUI, starts an isolated loopback mock Warden API and a real WebUI process with a temporary SQLite database, creates a demo administrator, and captures both built-in Light and Dark themes. No Docker, Keycloak, external service, or real credentials are required. It uses fixed fictional events, IP addresses, and timestamps, a 1440 × 1000 Chromium viewport, and a scale factor of 1.
+
+The generated PNGs are stored in `docs/assets/screenshots/{light,dark}/`. Additional captures show lower sections of the fixed-shell interface, which a full-page browser screenshot would not expand. Images are staged under `build/screenshot-results/` until every capture succeeds. Review and commit the PNGs together with any documentation changes; the root README and GitHub Pages share these assets. Generate the images before publishing the gallery. Run `make build-docs` to preview the resulting documentation build.
+
+Screenshot generation is opt-in and independent of the automated test and documentation build targets. Font rendering can differ between operating systems and Chromium versions.
+
 ## Endpoints
 
-| Service                    | Local URL                                 |
-| -------------------------- | ----------------------------------------- |
-| WebUI                      | http://127.0.0.1:18092/                   |
-| WebUI management           | http://127.0.0.1:18093/readyz             |
-| Warden                     | http://127.0.0.1:18081/                   |
-| Warden management          | http://127.0.0.1:18082/readyz             |
-| Hookglass                  | http://127.0.0.1:18090/header             |
+| Service | Local URL |
+| --- | --- |
+| WebUI | http://127.0.0.1:18092/ |
+| WebUI management | http://127.0.0.1:18093/readyz |
+| Warden | http://127.0.0.1:18081/ |
+| Warden management | http://127.0.0.1:18082/readyz |
+| Hookglass | http://127.0.0.1:18090/header |
 | Keycloak (OIDC stack only) | http://127.0.0.1:18180/realms/warden-test |
 
 The OIDC stack uses ports 18181, 18182, 18190, 18192 and 18193 for the corresponding services. Override `E2E_PROJECT`, `E2E_WARDEN_PORT`, `E2E_WARDEN_MANAGEMENT_PORT`, `E2E_HOOKGLASS_PORT`, `E2E_WEBUI_PORT`, `E2E_WEBUI_MANAGEMENT_PORT` and `E2E_KEYCLOAK_PORT` through Make as needed. `E2E_WARDEN_IMAGE` overrides the published Warden image; keep it compatible with the Go client in `go.mod`.

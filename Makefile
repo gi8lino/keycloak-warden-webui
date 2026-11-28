@@ -148,6 +148,11 @@ favicon: $(FAVICON_GENERATE) $(FAVICON_SOURCE) ## Generate Web UI favicons from 
 
 ##@ Documentation
 
+.PHONY: screenshots
+screenshots: build ## Generate documentation screenshots using Playwright.
+	WARDEN_SCREENSHOTS=1 E2E_WEBUI_BINARY="$(abspath $(BINARY))" \
+		npx --no-install playwright test test/e2e/screenshots --workers=1 --output=build/screenshot-results
+
 .PHONY: build-docs
 build-docs: cli ## Build the production Kumbuka documentation site.
 	$(call run-tool,$(KUMBUKA_CLI),build --config "$(SITE_CONFIG)" $(BUILD_ARGS))

@@ -13,6 +13,8 @@ Warden Web UI has two HTTP listeners. By default, the application listens on `12
 
 Only the **application** listener is subject to `--route-prefix`. Keep the management listener private; it does not serve the administrative UI.
 
+See the [screenshot gallery](screenshots.md) for examples of the worker and maintenance views.
+
 ## Background workers
 
 The **Database maintenance** page reports three independent Warden workers:

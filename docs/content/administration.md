@@ -2,6 +2,8 @@
 
 After sign-in, Warden Web UI presents the current state of Warden through its administrative API. It does not edit Warden's rule or destination YAML configuration.
 
+See the [screenshot gallery](screenshots.md) for examples of the administration pages.
+
 ## Active bans and history
 
 The **Active bans** dashboard lists current decisions. Open a decision to inspect its IP address, state, revision, independent ban sources, and acknowledgement status per configured destination. A pending acknowledgement indicates that Warden has not yet confirmed delivery of the current revision; it is not proof of enforcement by the destination.

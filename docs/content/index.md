@@ -12,6 +12,8 @@ flowchart LR
     B --> E[(Web UI SQLite)]
 ```
 
+[View screenshots in Light and Dark themes](screenshots.md).
+
 ## What you can do
 
 - **Manage bans:** list effective bans, create manual bans, inspect details and release bans.

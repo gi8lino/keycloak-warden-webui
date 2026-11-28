@@ -10,6 +10,12 @@ Warden Web UI provides an authenticated browser interface for managing IP bans, 
 
 It maintains its own SQLite database for administrators, sessions, and preferences without accessing Warden's database or exposing administrative API credentials to browsers.
 
+## Screenshots
+
+![Warden Web UI dashboard](docs/assets/screenshots/light/dashboard.png)
+
+[View all screenshots in Light and Dark themes](https://gi8lino.github.io/keycloak-warden-webui/screenshots/).
+
 ## Features
 
 - Manage active bans and inspect decision history.
@@ -53,6 +59,7 @@ Full documentation is available at **[gi8lino.github.io/keycloak-warden-webui](h
 - [Deployment](https://gi8lino.github.io/keycloak-warden-webui/deployment/)
 - [Operations](https://gi8lino.github.io/keycloak-warden-webui/operations/)
 - [Themes](https://gi8lino.github.io/keycloak-warden-webui/themes/)
+- [Screenshots](https://gi8lino.github.io/keycloak-warden-webui/screenshots/)
 
 ## License
 

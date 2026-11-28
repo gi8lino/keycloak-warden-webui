@@ -44,10 +44,7 @@ function docker(...args) {
 // Import a disposable realm with one confidential PKCE client and two real accounts.
 async function startKeycloak(directory, callback, cleanup) {
   const realm = JSON.parse(
-    await readFile(
-      new URL("../realm/webui-e2e.json", import.meta.url),
-      "utf8",
-    ),
+    await readFile(new URL("../realm/webui-e2e.json", import.meta.url), "utf8"),
   );
   realm.clients[0].redirectUris = [callback];
   const imports = path.join(directory, "import");
@@ -94,6 +91,9 @@ export const test = base.extend({
       let incidentPages = {};
       const incidentRequests = [];
       let historyPages;
+      let activeBans = [];
+      let maintenance;
+      let workers;
       let decisionRevisions;
       let deliveryOverview;
       let deliveryHealth;
@@ -110,7 +110,7 @@ export const test = base.extend({
         }
         if (historyPages && req.method === "GET") {
           const requested = new URL(req.url, "http://warden.test");
-          if (requested.pathname === "/bans/history-test") {
+          if (requested.pathname === `/bans/${historyPages[0]?.decision.id}`) {
             historyRequests.push(requested.search);
             const page = Number(
               requested.searchParams.get("history-page") || "1",
@@ -123,20 +123,41 @@ export const test = base.extend({
         }
         if (req.method === "GET") {
           const requested = new URL(req.url, "http://warden.test");
+          if (requested.pathname === "/maintenance" && maintenance) {
+            res
+              .writeHead(200, { "Content-Type": "application/json" })
+              .end(JSON.stringify(maintenance));
+            return;
+          }
+          if (requested.pathname === "/workers" && workers) {
+            res
+              .writeHead(200, { "Content-Type": "application/json" })
+              .end(JSON.stringify(workers));
+            return;
+          }
           if (requested.pathname === "/incidents") {
             incidentRequests.push(requested.search);
             res
               .writeHead(200, { "Content-Type": "application/json" })
-              .end(JSON.stringify(incidentPages[requested.searchParams.get("before-id") || "0"] || incidentPage || { items: [] }));
+              .end(
+                JSON.stringify(
+                  incidentPages[
+                    requested.searchParams.get("before-id") || "0"
+                  ] ||
+                    incidentPage || { items: [] },
+                ),
+              );
             return;
           }
           if (requested.pathname === "/notifications") {
-            res.writeHead(200, { "Content-Type": "application/json" })
+            res
+              .writeHead(200, { "Content-Type": "application/json" })
               .end(JSON.stringify(notificationPage || { items: [] }));
             return;
           }
           if (/^\/notifications\/\d+\/attempts$/.test(requested.pathname)) {
-            res.writeHead(200, { "Content-Type": "application/json" })
+            res
+              .writeHead(200, { "Content-Type": "application/json" })
               .end(JSON.stringify(notificationAttempts || { items: [] }));
             return;
           }
@@ -163,12 +184,16 @@ export const test = base.extend({
           res.writeHead(404).end();
           return;
         }
-        res.writeHead(200, { "Content-Type": "application/json" }).end("[]");
+        res
+          .writeHead(200, { "Content-Type": "application/json" })
+          .end(JSON.stringify(activeBans));
       }, cleanup);
 
       await use({
         url: url.origin,
-        setIncidentPages: (pages) => { incidentPages = pages; },
+        setIncidentPages: (pages) => {
+          incidentPages = pages;
+        },
         incidentRequests,
         setIncidents: (page) => {
           incidentPage = page;
@@ -187,6 +212,15 @@ export const test = base.extend({
         },
         setDeliveryOverview: (page) => {
           deliveryOverview = page;
+        },
+        setActiveBans: (records) => {
+          activeBans = records;
+        },
+        setMaintenance: (status) => {
+          maintenance = status;
+        },
+        setWorkers: (status) => {
+          workers = status;
         },
         setHistoryPages: (pages) => {
           historyPages = pages;
