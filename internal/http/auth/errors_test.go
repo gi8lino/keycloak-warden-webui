@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gi8lino/warden-webui/internal/db"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 	"github.com/stretchr/testify/require"
 )
 
@@ -14,20 +14,20 @@ func TestAccountOperationError(t *testing.T) {
 	t.Run("translates duplicate identity", func(t *testing.T) {
 		t.Parallel()
 
-		require.ErrorIs(t, accountOperationError(db.ErrIdentityLinked), ErrIdentityLinked)
-		require.NotErrorIs(t, accountOperationError(db.ErrIdentityLinked), db.ErrIdentityLinked)
+		require.ErrorIs(t, accountOperationError(sqlite.ErrIdentityLinked), ErrIdentityLinked)
+		require.NotErrorIs(t, accountOperationError(sqlite.ErrIdentityLinked), sqlite.ErrIdentityLinked)
 	})
 
 	t.Run("translates duplicate username", func(t *testing.T) {
 		t.Parallel()
 
-		require.ErrorIs(t, accountOperationError(db.ErrUsernameTaken), ErrUsernameTaken)
+		require.ErrorIs(t, accountOperationError(sqlite.ErrUsernameTaken), ErrUsernameTaken)
 	})
 
 	t.Run("translates missing administrator", func(t *testing.T) {
 		t.Parallel()
 
-		require.ErrorIs(t, accountOperationError(db.ErrNotFound), ErrAccountUnavailable)
+		require.ErrorIs(t, accountOperationError(sqlite.ErrNotFound), ErrAccountUnavailable)
 	})
 
 	t.Run("preserves unrelated failures", func(t *testing.T) {

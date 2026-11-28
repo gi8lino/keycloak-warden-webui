@@ -1,7 +1,6 @@
-package db
+package sqlite
 
 import (
-	"database/sql"
 	"path/filepath"
 	"testing"
 	"time"
@@ -178,38 +177,6 @@ func TestStoredSessions(t *testing.T) {
 
 		require.ErrorIs(t, err, ErrNotFound)
 	})
-}
-
-func TestMigrateInitialAdministrator(t *testing.T) {
-	t.Parallel()
-
-	path := filepath.Join(t.TempDir(), "legacy.db")
-	old, err := sql.Open("sqlite", path)
-	require.NoError(t, err)
-
-	_, err = old.Exec(`
-		CREATE TABLE administrators (
-		    id INTEGER PRIMARY KEY CHECK (id = 1),
-		    username TEXT UNIQUE NOT NULL,
-		    password_hash TEXT NOT NULL
-		);
-
-		INSERT INTO administrators
-		VALUES (1, 'owner', 'original hash')
-	`)
-	require.NoError(t, err)
-	require.NoError(t, old.Close())
-
-	store, err := Open(t.Context(), path)
-	require.NoError(t, err)
-	defer func() { require.NoError(t, store.Close()) }()
-
-	hash, err := store.LookupCredential(t.Context(), "owner")
-	require.NoError(t, err)
-	assert.Equal(t, "original hash", hash)
-	require.NoError(t, store.CreateLocalUser(t.Context(), "second", "another hash"))
-	require.ErrorIs(t, store.SetLocalAccess(t.Context(), "second", "owner", false), ErrNotFound)
-	require.ErrorIs(t, store.CreateInitialAdministrator(t.Context(), "replacement", "hash"), ErrSetupComplete)
 }
 
 // TestIdentityOwnership checks issuer isolation, uniqueness and revocation across relinking.

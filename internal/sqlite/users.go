@@ -1,4 +1,4 @@
-package db
+package sqlite
 
 import (
 	"context"
@@ -10,92 +10,6 @@ import (
 
 // ErrUsernameTaken indicates that a local sign-in name is already registered.
 var ErrUsernameTaken = errors.New("username is already registered")
-
-// initializeUsers imports the legacy singleton credential without replacing its sessions.
-func (s *Store) initializeUsers(ctx context.Context) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback() // nolint:errcheck
-
-	if _, err = tx.ExecContext(ctx, `
-		CREATE TABLE IF NOT EXISTS local_users (
-		    id INTEGER PRIMARY KEY,
-		    username TEXT NOT NULL UNIQUE,
-		    password_hash TEXT NOT NULL,
-		    enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1))
-		)
-	`); err != nil {
-		return err
-	}
-
-	var legacy bool
-	if err = tx.QueryRowContext(ctx, `
-		SELECT EXISTS (
-		    SELECT 1
-		    FROM sqlite_master
-		    WHERE type = 'table'
-		      AND name = 'administrators'
-		)
-	`).Scan(&legacy); err != nil {
-		return err
-	}
-
-	if legacy {
-		if _, err = tx.ExecContext(ctx, `
-			INSERT INTO local_users (id, username, password_hash)
-			SELECT id, username, password_hash
-			FROM administrators
-		`); err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(ctx, `
-			DROP TABLE administrators
-		`); err != nil {
-			return err
-		}
-	}
-
-	if _, err := tx.ExecContext(ctx, `
-		CREATE TABLE IF NOT EXISTS user_themes (
-		    username TEXT PRIMARY KEY REFERENCES local_users(username) ON DELETE CASCADE,
-		    theme TEXT NOT NULL
-		);
-
-		CREATE TABLE IF NOT EXISTS identity_links (
-		    issuer TEXT NOT NULL,
-		    subject TEXT NOT NULL,
-		    username TEXT NOT NULL REFERENCES local_users(username),
-		    PRIMARY KEY (issuer, subject)
-		);
-
-		CREATE TABLE IF NOT EXISTS pending_identities (
-		    issuer TEXT NOT NULL,
-		    subject TEXT NOT NULL,
-		    PRIMARY KEY (issuer, subject)
-		);
-
-		CREATE TRIGGER IF NOT EXISTS clear_pending_identity
-		AFTER INSERT ON identity_links
-		BEGIN
-		    DELETE FROM pending_identities
-		    WHERE issuer = NEW.issuer
-		      AND subject = NEW.subject;
-		END;
-
-		CREATE TABLE IF NOT EXISTS session_links (
-		    token_hash TEXT PRIMARY KEY REFERENCES sessions(token_hash) ON DELETE CASCADE,
-		    issuer TEXT NOT NULL,
-		    subject TEXT NOT NULL,
-		    FOREIGN KEY (issuer, subject) REFERENCES identity_links(issuer, subject) ON DELETE CASCADE
-		)
-	`); err != nil {
-		return err
-	}
-
-	return tx.Commit()
-}
 
 // LocalUsers lists accounts without exposing credential material.
 func (s *Store) LocalUsers(ctx context.Context) ([]accounts.LocalUser, error) {

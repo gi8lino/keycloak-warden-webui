@@ -14,17 +14,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/gi8lino/warden-webui/internal/db"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 )
 
 // testSetupToken authorizes bootstrap requests in authentication tests.
 const testSetupToken = "long-test-setup-token-0123456789abcdef"
 
 // authStore creates an isolated administrator store for authentication tests.
-func authStore(t *testing.T) *db.Store {
+func authStore(t *testing.T) *sqlite.Store {
 	t.Helper()
 
-	store, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "warden-webui.db"))
+	store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "warden-webui.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 
@@ -121,7 +121,7 @@ func TestSetupState(t *testing.T) {
 	t.Run("setup state remains available without a database query", func(t *testing.T) {
 		t.Parallel()
 
-		store, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "cached.db"))
+		store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "cached.db"))
 		require.NoError(t, err)
 
 		service, err := New(t.Context(), localConfig(), store)
@@ -140,7 +140,7 @@ func TestSetupState(t *testing.T) {
 		request := httptest.NewRequest(http.MethodPost, "/setup", nil)
 		require.NoError(t, service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "admin", "correct-password"))
 		assert.False(t, service.SetupRequired())
-		require.ErrorIs(t, service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "other", "other-password"), db.ErrSetupComplete)
+		require.ErrorIs(t, service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "other", "other-password"), sqlite.ErrSetupComplete)
 	})
 
 	t.Run("stale service synchronizes after another service completes setup", func(t *testing.T) {
@@ -159,7 +159,7 @@ func TestSetupState(t *testing.T) {
 		assert.False(t, first.SetupRequired())
 		assert.True(t, second.SetupRequired(), "other instances cache their own startup state")
 
-		require.ErrorIs(t, second.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "other", "other-password"), db.ErrSetupComplete)
+		require.ErrorIs(t, second.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "other", "other-password"), sqlite.ErrSetupComplete)
 		assert.False(t, second.SetupRequired())
 	})
 
@@ -188,7 +188,7 @@ func TestSetupState(t *testing.T) {
 			switch {
 			case err == nil:
 				successes++
-			case errors.Is(err, db.ErrSetupComplete):
+			case errors.Is(err, sqlite.ErrSetupComplete):
 				conflicts++
 			default:
 				assert.NoError(t, err)
@@ -225,7 +225,7 @@ func TestSetupState(t *testing.T) {
 		required, err := store.SetupRequired(t.Context())
 		require.NoError(t, err)
 		assert.False(t, required)
-		require.ErrorIs(t, service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "other", "correct-password"), db.ErrSetupComplete)
+		require.ErrorIs(t, service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "other", "correct-password"), sqlite.ErrSetupComplete)
 
 		// The regular login manager still uses the healthy session store.
 		login := httptest.NewRecorder()

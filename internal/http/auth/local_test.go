@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/gi8lino/warden-webui/internal/db"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 )
 
 func TestLocalAuthentication(t *testing.T) {
@@ -69,7 +69,7 @@ func TestLocalAuthentication(t *testing.T) {
 
 		err = service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "second", "other-password")
 
-		require.ErrorIs(t, err, db.ErrSetupComplete)
+		require.ErrorIs(t, err, sqlite.ErrSetupComplete)
 	})
 
 	t.Run("wrong password is rejected without a cookie", func(t *testing.T) {

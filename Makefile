@@ -90,6 +90,28 @@ FAVICON_SOURCE ?= $(LOGO_SOURCE)
 FAVICON_DIR ?= web/static/assets
 FAVICON_SIZES ?= 16x16 32x32
 
+## SQLite Migration Consolidation
+
+MIGRATION_DIR := internal/sqlite/migrations
+MIGRATION_OUTPUT_DIR := build/migrations
+MIGRATION_MERGE := scripts/db/merge_migrations.sh
+MIGRATION_CLEANUP := scripts/db/cleanup_migrations.sh
+MIGRATION_HELPER := scripts/db/baseline.py
+
+##@ Migration
+
+.PHONY: merge-migrations
+merge-migrations: $(MIGRATION_MERGE) $(MIGRATION_HELPER) ## Generate and validate the next SQLite baseline without changing source migrations.
+	$(MIGRATION_MERGE) --migrations "$(MIGRATION_DIR)" --output-dir "$(MIGRATION_OUTPUT_DIR)"
+
+.PHONY: cleanup-migrations
+cleanup-migrations: merge-migrations $(MIGRATION_CLEANUP) ## Replace old SQL migration files with the validated baseline.
+	$(MIGRATION_CLEANUP) --migrations "$(MIGRATION_DIR)" --generated-dir "$(MIGRATION_OUTPUT_DIR)"
+
+.PHONY: test-migrations
+test-migrations: ## Run SQLite baseline generation and cleanup regression tests.
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/db -p 'test_*.py'
+
 ##@ Development
 
 .PHONY: ports
@@ -282,7 +304,7 @@ lint-fix: golangci-lint ## Run golangci-lint and apply fixes.
 	$(call run-tool,$(GOLANGCI_LINT),run --fix)
 
 .PHONY: check
-check: check-format vet test-race ## Run formatting, vet, and race checks.
+check: check-format vet test-race test-migrations ## Run formatting, vet, race, and migration checks.
 
 .PHONY: verify
 verify: check lint ## Run all local checks.

@@ -7,20 +7,20 @@ import (
 
 	"github.com/gi8lino/keycloak-warden/pkg/client"
 	"github.com/gi8lino/warden-webui/internal/cli"
-	"github.com/gi8lino/warden-webui/internal/db"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 )
 
 // Infrastructure owns persistence and the server-side Warden API client.
 type Infrastructure struct {
 	// store persists accounts and sessions.
-	store *db.Store
+	store *sqlite.Store
 	// warden authenticates administrative requests to the upstream Warden API.
 	warden *client.Client
 }
 
 // NewInfrastructure opens the private store and prepares the upstream client.
 func NewInfrastructure(ctx context.Context, cfg cli.Flags) (*Infrastructure, error) {
-	store, err := db.Open(ctx, cfg.Database)
+	store, err := sqlite.Open(ctx, cfg.Database)
 	if err != nil {
 		return nil, fmt.Errorf("open Web UI database: %w", err)
 	}

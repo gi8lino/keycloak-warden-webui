@@ -16,9 +16,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/gi8lino/warden-webui/internal/db"
 	"github.com/gi8lino/warden-webui/internal/http/auth"
 	"github.com/gi8lino/warden-webui/internal/http/endpoint"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 	"github.com/gi8lino/warden-webui/web"
 )
 
@@ -29,7 +29,7 @@ const bootstrapSecret = "development-setup-token-0123456789abcdef"
 func localHandlers(t *testing.T, prefix string) http.Handler {
 	t.Helper()
 
-	store, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "webui.db"))
+	store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "webui.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 
@@ -37,14 +37,14 @@ func localHandlers(t *testing.T, prefix string) http.Handler {
 }
 
 // newLocalApplication composes the HTTP adapter against an existing database.
-func newLocalApplication(t *testing.T, prefix string, store *db.Store) http.Handler {
+func newLocalApplication(t *testing.T, prefix string, store *sqlite.Store) http.Handler {
 	t.Helper()
 
 	return New(newLocalServerConfig(t, prefix, store)).Application
 }
 
 // newLocalServerConfig builds a complete route configuration from the current persisted state.
-func newLocalServerConfig(t *testing.T, prefix string, store *db.Store) Config {
+func newLocalServerConfig(t *testing.T, prefix string, store *sqlite.Store) Config {
 	t.Helper()
 
 	cfg := auth.Config{
@@ -110,7 +110,7 @@ func TestBrowserSetup(t *testing.T) {
 	t.Run("fresh proxy installation redirects before authorization and disables setup after commit", func(t *testing.T) {
 		t.Parallel()
 
-		store, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "webui-proxy.db"))
+		store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "webui-proxy.db"))
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, store.Close()) })
 
@@ -502,7 +502,7 @@ func TestAdministratorDirectory(t *testing.T) {
 func freshExternalHandlers(t *testing.T, mode appkitauth.Mode, prefix string, localLogin bool) http.Handler {
 	t.Helper()
 
-	store, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "webui.db"))
+	store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "webui.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 
@@ -730,7 +730,7 @@ func TestSetupRouteRegistration(t *testing.T) {
 	t.Run("fresh installation registers both setup routes", func(t *testing.T) {
 		t.Parallel()
 
-		store, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "fresh.db"))
+		store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "fresh.db"))
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, store.Close()) })
 
@@ -750,7 +750,7 @@ func TestSetupRouteRegistration(t *testing.T) {
 	t.Run("existing administrator prevents setup route registration", func(t *testing.T) {
 		t.Parallel()
 
-		store, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "initialized.db"))
+		store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "initialized.db"))
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, store.Close()) })
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
@@ -783,7 +783,7 @@ func TestSetupRouteRegistration(t *testing.T) {
 		t.Parallel()
 
 		database := filepath.Join(t.TempDir(), "restarted.db")
-		first, err := db.Open(t.Context(), database)
+		first, err := sqlite.Open(t.Context(), database)
 		require.NoError(t, err)
 
 		app := newLocalApplication(t, "", first)
@@ -798,7 +798,7 @@ func TestSetupRouteRegistration(t *testing.T) {
 		require.Equal(t, http.StatusSeeOther, setup.Code)
 		require.NoError(t, first.Close())
 
-		reopened, err := db.Open(t.Context(), database)
+		reopened, err := sqlite.Open(t.Context(), database)
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, reopened.Close()) })
 

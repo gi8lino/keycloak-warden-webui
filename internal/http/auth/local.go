@@ -11,7 +11,7 @@ import (
 	"github.com/containeroo/appkit/auth/session"
 
 	"github.com/gi8lino/warden-webui/internal/accounts"
-	"github.com/gi8lino/warden-webui/internal/db"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 )
 
 // ErrInvalidLocalInput describes rejected initial setup or password-change input.
@@ -29,13 +29,13 @@ const (
 // localCredentials fetches the administrator's persisted bcrypt hash.
 type localCredentials struct {
 	// repository reads local credentials from SQLite.
-	repository *db.Store
+	repository *sqlite.Store
 }
 
 // LookupCredential implements Appkit's local credential-store contract.
 func (s localCredentials) LookupCredential(ctx context.Context, username string) (user User, passwordHash string, err error) {
 	hash, err := s.repository.LookupCredential(ctx, username)
-	if errors.Is(err, db.ErrNotFound) {
+	if errors.Is(err, sqlite.ErrNotFound) {
 		return User{}, "", appkitauth.ErrInvalidCredentials
 	}
 	if err != nil {
@@ -46,7 +46,7 @@ func (s localCredentials) LookupCredential(ctx context.Context, username string)
 }
 
 // newLocal connects Appkit's local credential verifier to persisted credentials.
-func newLocal(repository *db.Store, manager session.Manager[User]) local.Service[User] {
+func newLocal(repository *sqlite.Store, manager session.Manager[User]) local.Service[User] {
 	return local.Service[User]{
 		Credentials: localCredentials{repository: repository},
 		Sessions:    manager,
@@ -63,7 +63,7 @@ func validLocalPassword(password string) bool {
 // SetupLocal atomically provisions the initial administrator and signs them in.
 func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, username, password string) error {
 	if !s.SetupRequired() {
-		return db.ErrSetupComplete
+		return sqlite.ErrSetupComplete
 	}
 
 	username = strings.TrimSpace(username)
@@ -86,7 +86,7 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 		},
 	}
 	user, err := setup.Bootstrap(r.Context(), token, username, password)
-	if errors.Is(err, db.ErrSetupComplete) {
+	if errors.Is(err, sqlite.ErrSetupComplete) {
 		// Another concurrent setup already committed the initial administrator.
 		s.setupRequired.Store(false)
 	}
@@ -144,7 +144,7 @@ func (s *Service) ChangeLocalPassword(ctx context.Context, user User, oldPasswor
 	}
 
 	hash, err := s.repository.LookupCredential(ctx, user.Name)
-	if errors.Is(err, db.ErrNotFound) {
+	if errors.Is(err, sqlite.ErrNotFound) {
 		return appkitauth.ErrInvalidCredentials
 	}
 	if err != nil {
@@ -160,7 +160,7 @@ func (s *Service) ChangeLocalPassword(ctx context.Context, user User, oldPasswor
 	}
 
 	err = s.repository.ChangePassword(ctx, user.Name, hash, newHash)
-	if errors.Is(err, db.ErrNotFound) {
+	if errors.Is(err, sqlite.ErrNotFound) {
 		return appkitauth.ErrInvalidCredentials
 	}
 

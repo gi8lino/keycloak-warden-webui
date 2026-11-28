@@ -1,6 +1,6 @@
-// Package db persists Warden Web UI's administrator and browser sessions.
+// Package sqlite persists Warden Web UI's administrator and browser sessions.
 // It never reads or modifies the Warden application's database.
-package db
+package sqlite
 
 import (
 	"context"
@@ -82,29 +82,14 @@ func (s *Store) Ping(ctx context.Context) error {
 	return s.db.PingContext(ctx)
 }
 
-// initialize creates the initial schema and configures safe transactional behavior.
+// initialize configures SQLite before applying the embedded schema migrations.
 func (s *Store) initialize(ctx context.Context) error {
-	for _, statement := range []string{
-		`
-			PRAGMA journal_mode = WAL
-		`,
-		`
-			CREATE TABLE IF NOT EXISTS sessions (
-			    token_hash TEXT PRIMARY KEY,
-			    username TEXT NOT NULL,
-			    is_local INTEGER NOT NULL CHECK (is_local IN (0, 1)),
-			    expires_at INTEGER NOT NULL
-			)
-		`,
-		`
-			CREATE INDEX IF NOT EXISTS sessions_expires_at
-			    ON sessions(expires_at)
-		`,
-	} {
-		if _, err := s.db.ExecContext(ctx, statement); err != nil {
-			return fmt.Errorf("initialize Web UI database: %w", err)
-		}
+	// WAL persists in the database and allows readers alongside a writer.
+	if _, err := s.db.ExecContext(ctx, "PRAGMA journal_mode = WAL"); err != nil {
+		return fmt.Errorf("configure Web UI database: %w", err)
 	}
-
-	return s.initializeUsers(ctx)
+	if err := migrate(ctx, s.db); err != nil {
+		return fmt.Errorf("migrate Web UI database: %w", err)
+	}
+	return nil
 }

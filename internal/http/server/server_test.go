@@ -19,9 +19,9 @@ import (
 	"github.com/gi8lino/keycloak-warden/pkg/client"
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 	"github.com/gi8lino/warden-webui/internal/accounts"
-	"github.com/gi8lino/warden-webui/internal/db"
 	"github.com/gi8lino/warden-webui/internal/http/auth"
 	"github.com/gi8lino/warden-webui/internal/http/endpoint"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 	"github.com/gi8lino/warden-webui/web"
 )
 
@@ -204,7 +204,7 @@ func testHandlersWithAPIError(t *testing.T, prefix string, workersError error) (
 		Proxy:       testProxyConfig(),
 		AdminGroup:  "warden-admins",
 	}
-	repository, err := db.Open(t.Context(), t.TempDir()+"/webui.db")
+	repository, err := sqlite.Open(t.Context(), t.TempDir()+"/webui.db")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, repository.Close()) })
 	require.NoError(t, repository.CreateFounder(t.Context(), "operator", "hash", &accounts.IdentityLink{Issuer: "warden-webui-proxy", Subject: "operator"}))

@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	appkitauth "github.com/containeroo/appkit/auth"
-	"github.com/gi8lino/warden-webui/internal/db"
 	"github.com/gi8lino/warden-webui/internal/http/auth"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 )
 
 // SetupPage presents first-run administrator provisioning only while setup is incomplete.
@@ -42,7 +42,7 @@ func SetupLocal(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			redirectAfterAuthForm(w, r, identity, pages, "/")
 			return
 		}
-		if errors.Is(err, db.ErrSetupComplete) {
+		if errors.Is(err, sqlite.ErrSetupComplete) {
 			NotFound(pages)(w, r)
 			return
 		}

@@ -3,7 +3,7 @@ package auth
 import (
 	"errors"
 
-	"github.com/gi8lino/warden-webui/internal/db"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 )
 
 var (
@@ -18,11 +18,11 @@ var (
 // accountOperationError translates persistence-specific conflicts at the auth boundary.
 func accountOperationError(err error) error {
 	switch {
-	case errors.Is(err, db.ErrIdentityLinked):
+	case errors.Is(err, sqlite.ErrIdentityLinked):
 		return ErrIdentityLinked
-	case errors.Is(err, db.ErrUsernameTaken):
+	case errors.Is(err, sqlite.ErrUsernameTaken):
 		return ErrUsernameTaken
-	case errors.Is(err, db.ErrNotFound):
+	case errors.Is(err, sqlite.ErrNotFound):
 		return ErrAccountUnavailable
 	default:
 		return err

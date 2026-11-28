@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/gi8lino/warden-webui/internal/accounts"
-	"github.com/gi8lino/warden-webui/internal/db"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 )
 
 func TestDurableSessions(t *testing.T) {
@@ -22,7 +22,7 @@ func TestDurableSessions(t *testing.T) {
 		t.Parallel()
 
 		path := filepath.Join(t.TempDir(), "sessions.db")
-		store, err := db.Open(t.Context(), path)
+		store, err := sqlite.Open(t.Context(), path)
 		require.NoError(t, err)
 
 		manager, _ := newSessions(store, time.Hour, "http://localhost", "")
@@ -32,7 +32,7 @@ func TestDurableSessions(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, store.Close())
 
-		reopened, err := db.Open(t.Context(), path)
+		reopened, err := sqlite.Open(t.Context(), path)
 		require.NoError(t, err)
 		defer reopened.Close() // nolint:errcheck
 

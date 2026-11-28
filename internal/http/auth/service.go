@@ -13,7 +13,7 @@ import (
 	"github.com/containeroo/appkit/auth/proxy"
 	"github.com/containeroo/appkit/auth/session"
 
-	"github.com/gi8lino/warden-webui/internal/db"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 )
 
 // Service owns the selected authentication mode and its application-specific policy.
@@ -25,7 +25,7 @@ type Service struct {
 	// adminGroup is the exact group required for external identities.
 	adminGroup string
 	// repository owns persisted administrator credentials and session hashes.
-	repository *db.Store
+	repository *sqlite.Store
 	// setupRequired caches the persisted bootstrap state until first setup commits.
 	setupRequired atomic.Bool
 	// setupDigest authenticates first-run setup without retaining the plain-text token.

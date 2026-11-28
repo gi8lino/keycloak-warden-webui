@@ -9,7 +9,7 @@ import (
 	"github.com/containeroo/appkit/auth/provisioning"
 
 	"github.com/gi8lino/warden-webui/internal/accounts"
-	"github.com/gi8lino/warden-webui/internal/db"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 )
 
 // resolveExternal binds the verified subject to an enabled local administrator.
@@ -35,7 +35,7 @@ func (s *Service) resolveExternal(ctx context.Context, issuer, subject string) (
 func (s *Service) lookupAdministrator(ctx context.Context, id provisioning.Identity, _ bool) (User, error) {
 	issuer, subject := id.Issuer, id.Subject
 	name, err := s.repository.ResolveIdentity(ctx, issuer, subject)
-	if errors.Is(err, db.ErrNotFound) {
+	if errors.Is(err, sqlite.ErrNotFound) {
 		if err := s.repository.RecordPendingIdentity(ctx, issuer, subject); err != nil {
 			return User{}, err
 		}
