@@ -14,14 +14,14 @@ var ErrUsernameTaken = errors.New("username is already registered")
 // LocalUsers lists accounts without exposing credential material.
 func (s *Store) LocalUsers(ctx context.Context) ([]accounts.LocalUser, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT username, enabled, id = 1
-		FROM local_users
-		ORDER BY username
-	`)
+SELECT username, enabled, id = 1
+FROM local_users
+ORDER BY username
+`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close() //nolint:errcheck
+	defer rows.Close() // nolint:errcheck
 
 	var users []accounts.LocalUser
 	for rows.Next() {
@@ -39,15 +39,15 @@ func (s *Store) LocalUsers(ctx context.Context) ([]accounts.LocalUser, error) {
 // CreateLocalUser persists an additional administrator after initial setup.
 func (s *Store) CreateLocalUser(ctx context.Context, name, hash string) error {
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO local_users (username, password_hash)
-		SELECT ?, ?
-		WHERE EXISTS (
-		    SELECT 1
-		    FROM local_users
-		    WHERE id = 1
-		)
-		ON CONFLICT (username) DO NOTHING
-	`, name, hash)
+INSERT INTO local_users (username, password_hash)
+SELECT ?, ?
+WHERE EXISTS (
+    SELECT 1
+    FROM local_users
+    WHERE id = 1
+)
+ON CONFLICT (username) DO NOTHING
+`, name, hash)
 	if err != nil {
 		return err
 	}
@@ -69,12 +69,12 @@ func (s *Store) SetLocalAccess(ctx context.Context, actor, name string, enabled 
 	defer tx.Rollback() // nolint:errcheck
 
 	result, err := tx.ExecContext(ctx, `
-		UPDATE local_users
-		SET enabled = ?
-		WHERE username = ?
-		  AND id <> 1
-		  AND username <> ?
-	`, enabled, name, actor)
+UPDATE local_users
+SET enabled = ?
+WHERE username = ?
+  AND id <> 1
+  AND username <> ?
+`, enabled, name, actor)
 	if err != nil {
 		return err
 	}
@@ -89,9 +89,9 @@ func (s *Store) SetLocalAccess(ctx context.Context, actor, name string, enabled 
 
 	if !enabled {
 		if _, err := tx.ExecContext(ctx, `
-			DELETE FROM sessions
-			WHERE username = ?
-		`, name); err != nil {
+DELETE FROM sessions
+WHERE username = ?
+`, name); err != nil {
 			return err
 		}
 	}
@@ -102,10 +102,10 @@ func (s *Store) SetLocalAccess(ctx context.Context, actor, name string, enabled 
 // revokeUserSessions removes sessions for one local identity in the credential transaction.
 func revokeUserSessions(ctx context.Context, tx *sql.Tx, name string) error {
 	_, err := tx.ExecContext(ctx, `
-		DELETE FROM sessions
-		WHERE is_local = 1
-		  AND username = ?
-	`, name)
+DELETE FROM sessions
+WHERE is_local = 1
+  AND username = ?
+`, name)
 
 	return err
 }

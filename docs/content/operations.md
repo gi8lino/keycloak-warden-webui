@@ -38,7 +38,9 @@ These operations do not delete existing ban decisions or destination acknowledge
 
 Web UI stores local accounts, password hashes, identity links, pending sign-ins, theme preferences, and hashed sessions in its **own** SQLite database. Keep the database file and companion WAL/SHM files on writable persistent storage. Back up this database before making operational changes. Keep it separate from Warden's enforcement database.
 
-For Kubernetes, use a single replica per database and `Recreate` update strategy. The included manifests do this for both deployment variants.
+Web UI takes a nonblocking exclusive file lock at `<database>.lock` before opening SQLite or applying migrations. A second Web UI process using the same canonical database path fails startup immediately. Closing the store or exiting the process releases the lock; the lock file stays on disk and must not be removed while an instance is running.
+
+For Kubernetes, use a single replica per database and `Recreate` update strategy. The included manifests do this for both deployment variants. Use storage that supports file locking, keep the database directory writable, and do not run independent copies against the same database through different hard-link or mount aliases. The lock is advisory and does not prevent external SQLite tools from accessing the database.
 
 ## Logs and diagnostics
 
@@ -48,8 +50,22 @@ Use `make test` for Go unit tests, `make test-race` for the race detector, and `
 
 ### Web UI schema upgrades
 
-Web UI applies embedded, numbered SQL migrations automatically on startup. Each upgrade and its `schema_migrations` records commit together; a failed migration rolls back the upgrade. Start with a fresh Web UI database; importing older unversioned databases is not supported. A database from a newer schema version is rejected rather than opened by an older binary. Back up the database before upgrading; downgrades require a compatible backup.
+Web UI applies embedded, numbered SQL migrations automatically on startup. Each upgrade and its `schema_migrations` records commit together; a failed migration rolls back the upgrade. Existing unversioned databases require the one-time manual upgrade below. A database from a newer schema version is rejected rather than opened by an older binary. Back up the database before upgrading; downgrades require a compatible backup.
 
 Migration files live in `internal/sqlite/migrations`. Add new changes as a new numbered SQL file instead of editing an applied migration. Connection setup stays in `store.go`, migration execution in `migrations.go`, and account/session queries in their respective files.
 
 Like Warden, `make merge-migrations` generates and validates a consolidated baseline under `build/migrations`; `make cleanup-migrations` explicitly replaces the source migrations with it. Before adopting a consolidated baseline, existing installations must first reach the version it replaces. `make test-migrations` tests these maintenance tools.
+
+#### Upgrade an unversioned database
+
+Stop Web UI and back up its SQLite database (including any outstanding WAL data). Use the `sqlite3` CLI on the Web UI database, not Warden's database. From the repository root, set `DB` to the existing Web UI database path:
+
+```sh
+DB=/path/to/warden-webui.db
+test -f "$DB" && sqlite3 -bail "$DB" < scripts/db/upgrade_unversioned.sql
+sqlite3 -readonly "$DB" 'SELECT version, applied_at FROM schema_migrations;'
+```
+
+The script creates missing initial schema objects, checks the resulting schema against version 1 and checks foreign-key integrity before recording version 1. Existing accounts, sessions, identity links and preferences are not rewritten. It rejects already-versioned databases and incompatible columns, constraints or extra schema objects. Do not bypass these checks or blindly add a migration record. If it fails, leave Web UI stopped and investigate the schema or first upgrade using a compatible previous release.
+
+Run this only once, using the script for the initial versioned release. Restart Web UI after it succeeds; future numbered migrations run automatically. Fresh installations do not need the script.

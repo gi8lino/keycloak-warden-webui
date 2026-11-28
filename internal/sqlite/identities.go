@@ -14,12 +14,12 @@ var ErrIdentityLinked = errors.New("identity already linked")
 // LinkIdentity inserts an explicit mapping without transferring existing ownership.
 func (s *Store) LinkIdentity(ctx context.Context, link accounts.IdentityLink) error {
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO identity_links (issuer, subject, username)
-		SELECT ?, ?, username
-		FROM local_users
-		WHERE username = ?
-		ON CONFLICT (issuer, subject) DO NOTHING
-	`, link.Issuer, link.Subject, link.Username)
+INSERT INTO identity_links (issuer, subject, username)
+SELECT ?, ?, username
+FROM local_users
+WHERE username = ?
+ON CONFLICT (issuer, subject) DO NOTHING
+`, link.Issuer, link.Subject, link.Username)
 	if err != nil {
 		return err
 	}
@@ -35,11 +35,11 @@ func (s *Store) LinkIdentity(ctx context.Context, link accounts.IdentityLink) er
 // UnlinkIdentity drops the mapping and invalidates sessions bound to it by foreign key.
 func (s *Store) UnlinkIdentity(ctx context.Context, link accounts.IdentityLink) error {
 	result, err := s.db.ExecContext(ctx, `
-		DELETE FROM identity_links
-		WHERE issuer = ?
-		  AND subject = ?
-		  AND username = ?
-	`, link.Issuer, link.Subject, link.Username)
+DELETE FROM identity_links
+WHERE issuer = ?
+  AND subject = ?
+  AND username = ?
+`, link.Issuer, link.Subject, link.Username)
 	if err != nil {
 		return err
 	}
@@ -56,13 +56,13 @@ func (s *Store) UnlinkIdentity(ctx context.Context, link accounts.IdentityLink) 
 func (s *Store) ResolveIdentity(ctx context.Context, issuer, subject string) (string, error) {
 	var name string
 	err := s.db.QueryRowContext(ctx, `
-		SELECT username
-		FROM identity_links
-		JOIN local_users USING (username)
-		WHERE issuer = ?
-		  AND subject = ?
-		  AND enabled = 1
-	`, issuer, subject).Scan(&name)
+SELECT username
+FROM identity_links
+JOIN local_users USING (username)
+WHERE issuer = ?
+  AND subject = ?
+  AND enabled = 1
+`, issuer, subject).Scan(&name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound
 	}
@@ -73,15 +73,15 @@ func (s *Store) ResolveIdentity(ctx context.Context, issuer, subject string) (st
 // IdentityLinks lists the explicit mappings displayed in the administration directory.
 func (s *Store) IdentityLinks(ctx context.Context, issuer string) ([]accounts.IdentityLink, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT username, issuer, subject
-		FROM identity_links
-		WHERE issuer = ?
-		ORDER BY username, subject
-	`, issuer)
+SELECT username, issuer, subject
+FROM identity_links
+WHERE issuer = ?
+ORDER BY username, subject
+`, issuer)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close() //nolint:errcheck
+	defer rows.Close() // nolint:errcheck
 
 	var links []accounts.IdentityLink
 	for rows.Next() {
@@ -99,16 +99,16 @@ func (s *Store) IdentityLinks(ctx context.Context, issuer string) ([]accounts.Id
 // RecordPendingIdentity records a verified subject once, excluding subjects already linked to any account.
 func (s *Store) RecordPendingIdentity(ctx context.Context, issuer, subject string) error {
 	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO pending_identities (issuer, subject)
-		SELECT ?, ?
-		WHERE NOT EXISTS (
-		    SELECT 1
-		    FROM identity_links
-		    WHERE issuer = ?
-		      AND subject = ?
-		)
-		ON CONFLICT DO NOTHING
-	`, issuer, subject, issuer, subject)
+INSERT INTO pending_identities (issuer, subject)
+SELECT ?, ?
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM identity_links
+    WHERE issuer = ?
+      AND subject = ?
+)
+ON CONFLICT DO NOTHING
+`, issuer, subject, issuer, subject)
 
 	return err
 }
@@ -116,11 +116,11 @@ func (s *Store) RecordPendingIdentity(ctx context.Context, issuer, subject strin
 // PendingIdentities lists unresolved sign-ins scoped to a single provider.
 func (s *Store) PendingIdentities(ctx context.Context, issuer string) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT subject
-		FROM pending_identities
-		WHERE issuer = ?
-		ORDER BY subject
-	`, issuer)
+SELECT subject
+FROM pending_identities
+WHERE issuer = ?
+ORDER BY subject
+`, issuer)
 	if err != nil {
 		return nil, err
 	}
@@ -142,15 +142,15 @@ func (s *Store) PendingIdentities(ctx context.Context, issuer string) ([]string,
 // ApproveIdentity links a pending verified subject to an enabled account and consumes its request atomically.
 func (s *Store) ApproveIdentity(ctx context.Context, link accounts.IdentityLink) error {
 	result, err := s.db.ExecContext(ctx, `
-		INSERT INTO identity_links (issuer, subject, username)
-		SELECT p.issuer, p.subject, u.username
-		FROM pending_identities p
-		CROSS JOIN local_users u
-		WHERE p.issuer = ?
-		  AND p.subject = ?
-		  AND u.username = ?
-		  AND u.enabled = 1
-	`, link.Issuer, link.Subject, link.Username)
+INSERT INTO identity_links (issuer, subject, username)
+SELECT p.issuer, p.subject, u.username
+FROM pending_identities p
+CROSS JOIN local_users u
+WHERE p.issuer = ?
+  AND p.subject = ?
+  AND u.username = ?
+  AND u.enabled = 1
+`, link.Issuer, link.Subject, link.Username)
 	if err != nil {
 		return err
 	}

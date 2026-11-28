@@ -13,11 +13,11 @@ import (
 func (s *Store) SetupRequired(ctx context.Context) (bool, error) {
 	var required bool
 	err := s.db.QueryRowContext(ctx, `
-		SELECT NOT EXISTS (
-		    SELECT 1
-		    FROM local_users
-		)
-	`).Scan(&required)
+SELECT NOT EXISTS (
+    SELECT 1
+    FROM local_users
+)
+`).Scan(&required)
 
 	return required, err
 }
@@ -37,10 +37,10 @@ func (s *Store) CreateFounder(ctx context.Context, username, passwordHash string
 	defer tx.Rollback() // nolint:errcheck
 
 	result, err := tx.ExecContext(ctx, `
-		INSERT INTO local_users (id, username, password_hash)
-		VALUES (1, ?, ?)
-		ON CONFLICT (id) DO NOTHING
-	`, username, passwordHash)
+INSERT INTO local_users (id, username, password_hash)
+VALUES (1, ?, ?)
+ON CONFLICT (id) DO NOTHING
+`, username, passwordHash)
 	if err != nil {
 		return fmt.Errorf("create initial administrator: %w", err)
 	}
@@ -55,9 +55,9 @@ func (s *Store) CreateFounder(ctx context.Context, username, passwordHash string
 
 	if link != nil {
 		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO identity_links (issuer, subject, username)
-			VALUES (?, ?, ?)
-		`, link.Issuer, link.Subject, username); err != nil {
+INSERT INTO identity_links (issuer, subject, username)
+VALUES (?, ?, ?)
+`, link.Issuer, link.Subject, username); err != nil {
 			return err
 		}
 	}
@@ -69,11 +69,11 @@ func (s *Store) CreateFounder(ctx context.Context, username, passwordHash string
 func (s *Store) LookupCredential(ctx context.Context, username string) (string, error) {
 	var hash string
 	err := s.db.QueryRowContext(ctx, `
-		SELECT password_hash
-		FROM local_users
-		WHERE username = ?
-		  AND enabled = 1
-	`, username).Scan(&hash)
+SELECT password_hash
+FROM local_users
+WHERE username = ?
+  AND enabled = 1
+`, username).Scan(&hash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound
 	}
@@ -90,12 +90,12 @@ func (s *Store) ChangePassword(ctx context.Context, username, previousHash, pass
 	defer tx.Rollback() // nolint:errcheck
 
 	result, err := tx.ExecContext(ctx, `
-		UPDATE local_users
-		SET password_hash = ?
-		WHERE username = ?
-		  AND password_hash = ?
-		  AND enabled = 1
-	`, passwordHash, username, previousHash)
+UPDATE local_users
+SET password_hash = ?
+WHERE username = ?
+  AND password_hash = ?
+  AND enabled = 1
+`, passwordHash, username, previousHash)
 	if err != nil {
 		return fmt.Errorf("update password: %w", err)
 	}

@@ -5,6 +5,7 @@ coverage.out
 *.db
 *.db-shm
 *.db-wal
+*.db.lock
 node_modules
 
 # Test fixtures and local E2E credentials are not needed in the image.

@@ -117,7 +117,7 @@ func applyMigrations(ctx context.Context, db *sql.DB, files fs.FS, planned []mig
 	if err != nil {
 		return err
 	}
-	defer func() { _ = tx.Rollback() }()
+	defer tx.Rollback() // nolint:errcheck
 
 	if _, err := tx.ExecContext(ctx, `
 CREATE TABLE IF NOT EXISTS schema_migrations (

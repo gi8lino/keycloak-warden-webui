@@ -8,6 +8,7 @@
 *.db
 *.db-shm
 *.db-wal
+*.db.lock
 
 # Local Tailwind build dependencies.
 /node_modules/
