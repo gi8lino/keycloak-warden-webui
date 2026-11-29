@@ -13,9 +13,7 @@ import (
 	"time"
 
 	appkitauth "github.com/containeroo/appkit/auth"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
+	"github.com/containeroo/appkit/auth/proxy"
 	"github.com/gi8lino/keycloak-warden/pkg/client"
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 	"github.com/gi8lino/warden-webui/internal/accounts"
@@ -23,6 +21,8 @@ import (
 	"github.com/gi8lino/warden-webui/internal/http/endpoint"
 	"github.com/gi8lino/warden-webui/internal/sqlite"
 	"github.com/gi8lino/warden-webui/web"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // fakeAPI supplies Warden records and tracks successful mutations.
@@ -615,4 +615,12 @@ func TestBranding(t *testing.T) {
 		assert.Equal(t, "image/png", response.Header().Get("Content-Type"))
 		assert.NotEmpty(t, response.Body.Bytes())
 	})
+}
+
+// testProxyConfig supplies resolved framework headers and an explicit loopback trust boundary.
+func testProxyConfig() proxy.Config {
+	cfg := proxy.Defaults()
+	cfg.TrustedCIDRs = []string{"127.0.0.1/32"}
+
+	return cfg
 }

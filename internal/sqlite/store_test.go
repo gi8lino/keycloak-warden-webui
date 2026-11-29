@@ -1,11 +1,15 @@
 package sqlite
 
 import (
+	"bufio"
 	"context"
 	"database/sql"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -141,5 +145,114 @@ INSERT INTO schema_migrations (version, applied_at) VALUES (?, 1)
 
 		assert.FileExists(t, path)
 		assert.FileExists(t, path+".lock")
+	})
+}
+
+func TestConnectionReplacementPreservesPragmas(t *testing.T) {
+	t.Parallel()
+
+	store := testStore(t)
+	store.db.SetMaxIdleConns(0)
+
+	var foreignKeys, busyTimeout int
+	require.NoError(t, store.db.QueryRowContext(t.Context(), "PRAGMA foreign_keys").Scan(&foreignKeys))
+	require.Equal(t, 1, foreignKeys)
+	require.NoError(t, store.db.QueryRowContext(t.Context(), "PRAGMA busy_timeout").Scan(&busyTimeout))
+	require.Equal(t, 5000, busyTimeout)
+}
+
+func TestDatabaseFilenameEscapesQueryCharacters(t *testing.T) {
+	t.Parallel()
+
+	filename := filepath.Join(t.TempDir(), "state?mode=ro.db")
+	store, err := Open(t.Context(), filename)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, store.Close()) })
+	var actual string
+	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT file FROM pragma_database_list WHERE name = 'main'").Scan(&actual))
+	canonical, err := filepath.EvalSymlinks(filename)
+	require.NoError(t, err)
+	require.Equal(t, canonical, actual)
+}
+
+// TestConnectionConfiguration verifies the WAL and single-connection policy.
+func TestConnectionConfiguration(t *testing.T) {
+	t.Parallel()
+
+	store := testStore(t)
+
+	var journalMode string
+	require.NoError(t, store.db.QueryRowContext(t.Context(), "PRAGMA journal_mode").Scan(&journalMode))
+	require.Equal(t, "wal", journalMode)
+	require.Equal(t, 1, store.db.Stats().MaxOpenConnections)
+}
+
+func TestDatabaseOwnership(t *testing.T) {
+	const childPath = "WARDEN_WEBUI_TEST_LOCK_OWNER_PATH"
+	if path := os.Getenv(childPath); path != "" {
+		store, err := Open(t.Context(), path)
+		require.NoError(t, err)
+		defer func() { _ = store.Close() }()
+
+		fmt.Println("locked")
+		time.Sleep(time.Minute)
+		return
+	}
+
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "state.db")
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestDatabaseOwnership$")
+	cmd.Env = append(os.Environ(), childPath+"="+path)
+	stdout, err := cmd.StdoutPipe()
+	require.NoError(t, err)
+	require.NoError(t, cmd.Start())
+	t.Cleanup(func() {
+		if cmd.ProcessState == nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+		}
+	})
+
+	ready := bufio.NewScanner(stdout)
+	require.True(t, ready.Scan())
+	require.Equal(t, "locked", ready.Text())
+
+	store, err := Open(ctx, path)
+	require.ErrorContains(t, err, "another instance owns database")
+	assert.Nil(t, store)
+
+	require.NoError(t, cmd.Process.Kill())
+	require.Error(t, cmd.Wait())
+
+	store, err = Open(t.Context(), path)
+	require.NoError(t, err)
+	require.NoError(t, store.Close())
+
+	store, err = Open(t.Context(), path)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, store.Close()) })
+}
+
+func TestSchema(t *testing.T) {
+	t.Parallel()
+
+	t.Run("reopening preserves current accounts", func(t *testing.T) {
+		t.Parallel()
+		path := filepath.Join(t.TempDir(), "webui.db")
+		store, err := Open(t.Context(), path)
+		require.NoError(t, err)
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "owner", "hash"))
+		require.NoError(t, store.Close())
+
+		store, err = Open(t.Context(), path)
+		require.NoError(t, err)
+		t.Cleanup(func() { assert.NoError(t, store.Close()) })
+		hash, err := store.LookupCredential(t.Context(), "owner")
+		require.NoError(t, err)
+		assert.Equal(t, "hash", hash)
 	})
 }

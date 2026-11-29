@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	appkitauth "github.com/containeroo/appkit/auth"
+	"github.com/containeroo/appkit/auth/proxy"
+	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
 // proxyService configures the same trusted ingress settings used by the HTTP adapter.
@@ -238,4 +238,12 @@ func TestTrustedProxyWithoutGroupRequirement(t *testing.T) {
 		_, err = service.Authenticate(request)
 		require.ErrorIs(t, err, appkitauth.ErrUnauthenticated)
 	})
+}
+
+// testProxyConfig supplies resolved framework headers and an explicit loopback trust boundary.
+func testProxyConfig() proxy.Config {
+	cfg := proxy.Defaults()
+	cfg.TrustedCIDRs = []string{"127.0.0.1/32"}
+
+	return cfg
 }
