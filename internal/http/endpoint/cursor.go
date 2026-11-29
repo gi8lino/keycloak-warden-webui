@@ -16,24 +16,28 @@ type cursorNavigation struct {
 }
 
 // parseCursorQuery validates single-valued filters and a positive exclusive cursor.
-func parseCursorQuery(raw, key string, allowed ...string) (url.Values, int64, error) {
-	values, err := url.ParseQuery(raw)
+func parseCursorQuery(raw, key string, allowed ...string) (values url.Values, before int64, err error) {
+	values, err = url.ParseQuery(raw)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	var before int64
 	for name, entries := range values {
 		if len(entries) != 1 {
 			return nil, 0, errors.New("duplicate query parameter")
 		}
 
+		// Handle the cursor separately from ordinary filters.
 		if name == key {
 			before, err = strconv.ParseInt(entries[0], 10, 64)
 			if err != nil || before < 1 {
 				return nil, 0, errors.New("invalid cursor")
 			}
-		} else if !slices.Contains(allowed, name) {
+
+			continue
+		}
+
+		if !slices.Contains(allowed, name) {
 			return nil, 0, errors.New("unsupported query parameter")
 		}
 	}

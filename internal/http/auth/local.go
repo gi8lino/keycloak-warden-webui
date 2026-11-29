@@ -33,7 +33,7 @@ type localCredentials struct {
 }
 
 // LookupCredential implements Appkit's local credential-store contract.
-func (s localCredentials) LookupCredential(ctx context.Context, username string) (user User, passwordHash string, err error) {
+func (s localCredentials) LookupCredential(ctx context.Context, username string) (User, string, error) {
 	hash, err := s.repository.LookupCredential(ctx, username)
 	if errors.Is(err, sqlite.ErrNotFound) {
 		return User{}, "", appkitauth.ErrInvalidCredentials
