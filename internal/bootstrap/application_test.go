@@ -29,6 +29,7 @@ func TestAuthenticationConfig(t *testing.T) {
 
 		flags, err := cli.Parse([]string{
 			"--auth-mode=proxy",
+			"--admin-groups=warden-admins,platform-admins",
 			"--trusted-proxy-cidrs=127.0.0.1/32",
 			"--trusted-username-headers=X-Verified-User",
 			"--trusted-group-headers=X-Verified-Groups",
@@ -40,6 +41,7 @@ func TestAuthenticationConfig(t *testing.T) {
 		assert.Equal(t, []string{"127.0.0.1/32"}, cfg.Proxy.TrustedCIDRs)
 		assert.Equal(t, []string{"X-Verified-User"}, cfg.Proxy.UsernameHeaders)
 		assert.Equal(t, []string{"X-Verified-Groups"}, cfg.Proxy.GroupHeaders)
+		assert.Equal(t, []string{"warden-admins", "platform-admins"}, cfg.AdminGroups)
 		assert.Equal(t, proxy.Defaults().EmailHeaders, cfg.Proxy.EmailHeaders)
 	})
 

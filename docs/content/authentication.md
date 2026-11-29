@@ -20,10 +20,10 @@ WARDEN_WEBUI__OIDC_CLIENT_ID=warden-webui
 WARDEN_WEBUI__OIDC_CLIENT_SECRET=... # Secret
 WARDEN_WEBUI__OIDC_SESSION_SECRET=... # Secret, at least 32 bytes
 WARDEN_WEBUI__OIDC_GROUP_CLAIM=groups
-WARDEN_WEBUI__ADMIN_GROUP=warden-admins
+WARDEN_WEBUI__ADMIN_GROUPS=warden-admins,platform-admins
 ```
 
-In Keycloak, register **`https://warden-ui.example.com/auth/callback`** as the allowed redirect URI. Include the Web UI route prefix if configured. The OIDC client must use the authorization-code flow (PKCE) and expose the exact administrative group in the configured ID-token claim. Web UI verifies the OIDC identity and required group before using the local account mapping.
+In Keycloak, register **`https://warden-ui.example.com/auth/callback`** as the allowed redirect URI. Include the Web UI route prefix if configured. The OIDC client must use the authorization-code flow (PKCE) and expose at least one configured administrative group in the configured ID-token claim. Web UI verifies the OIDC identity and required group before using the local account mapping.
 
 Users are **not automatically granted administrator access** just because they belong to the group. Their verified identity must also be explicitly linked to a local account (see [Administration](administration.md)).
 
@@ -34,10 +34,18 @@ Use this mode when an ingress or authentication proxy verifies users and supplie
 ```sh
 WARDEN_WEBUI__AUTH_MODE=proxy
 WARDEN_WEBUI__TRUSTED_PROXY_CIDRS=10.0.5.12/32
-WARDEN_WEBUI__ADMIN_GROUP=warden-admins
+WARDEN_WEBUI__ADMIN_GROUPS=warden-admins,platform-admins
 ```
 
-The default identity headers include `X-Forwarded-User` and `X-Forwarded-Groups`. The proxy **must replace or remove headers supplied by clients**, and traffic must reach Web UI only through explicitly trusted proxy IP ranges. Do not trust the general internet or unrestricted CIDRs. The exact required group and an approved identity mapping are both necessary for access.
+The default identity headers include `X-Forwarded-User` and `X-Forwarded-Groups`. The proxy **must replace or remove headers supplied by clients**, and traffic must reach Web UI only through explicitly trusted proxy IP ranges. Do not trust the general internet or unrestricted CIDRs. At least one configured group and an approved identity mapping are both necessary for access. Group header names are alternatives in priority order; repeated values of the first nonblank header are combined, not values from other names.
+
+## External authorization policy
+
+Both OIDC and trusted proxy use `--admin-groups` (`WARDEN_WEBUI__ADMIN_GROUPS`), a comma-separated list of exact, case-sensitive group names. At least one membership must match. External modes require an explicit policy; there is no implicit administrator group. On upgrade, replace `WARDEN_WEBUI__ADMIN_GROUP` (or `--admin-group`) with the plural option, even if you previously relied on the `warden-admins` default. Remove the former Appkit-specific `trusted-admin-group` and `oidc-admin-group` options as well.
+
+If your provider does not supply groups, omit `ADMIN_GROUPS` and explicitly set `WARDEN_WEBUI__ALLOW_ANY_EXTERNAL_GROUP=true` (`--allow-any-external-group=true`). The options are mutually exclusive. With this setting, the group check is skipped, but identity verification, trusted-peer validation, and the approved enabled local administrator mapping remain mandatory. No automatic user provisioning is enabled.
+
+Group requirements are checked on every proxy request and at OIDC sign-in. Existing OIDC sessions retain their authorization until expiry or revocation; revoke existing sessions when tightening group policy.
 
 ## First-time setup with external authentication
 
@@ -53,6 +61,6 @@ Alternatively, temporarily enable `WARDEN_WEBUI__LOCAL_LOGIN=true`, create the i
 
 When running OIDC or proxy mode, `WARDEN_WEBUI__LOCAL_LOGIN=true` enables an explicit password-based recovery route at `/auth/local`. Recovery is off by default. Secure this route behind appropriate network and ingress policy; it is not a substitute for securing the external provider.
 
-An externally authenticated subject without an approved mapping is recorded as **pending** and denied access. An administrator can review verified pending identities in **User administration**, assign an account, and have the user sign in again. Removing an identity mapping or disabling an account revokes that identity's access.
+An externally authenticated subject that passes the configured group policy but has no approved mapping is recorded as **pending** and denied access. An administrator can review verified pending identities in **User administration**, assign an account, and have the user sign in again. Removing an identity mapping or disabling an account revokes that identity's access.
 
 Read [Configuration](configuration.md) for public URL, route prefix, and session storage settings.

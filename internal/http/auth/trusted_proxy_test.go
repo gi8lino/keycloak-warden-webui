@@ -21,9 +21,9 @@ func proxyService(t *testing.T) *Service {
 	require.NoError(t, store.CreateFounder(t.Context(), "local-admin", "hash", &accounts.IdentityLink{Issuer: proxyIssuer, Subject: "operator"}))
 
 	service, err := New(t.Context(), Config{
-		Mode:       mode,
-		Proxy:      testProxyConfig(),
-		AdminGroup: "warden-admins",
+		Mode:        mode,
+		Proxy:       testProxyConfig(),
+		AdminGroups: []string{"warden-admins", "platform-admins"},
 	}, store)
 	require.NoError(t, err)
 
@@ -40,7 +40,8 @@ func TestTrustedProxy(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		request.RemoteAddr = "127.0.0.1:12345"
 		request.Header.Set("X-Forwarded-User", "operator")
-		request.Header.Set("X-Forwarded-Groups", "operators,warden-admins")
+		request.Header.Set("X-Forwarded-Groups", "operators")
+		request.Header.Add("X-Forwarded-Groups", "platform-admins")
 
 		user, err := service.Authenticate(request)
 		require.NoError(t, err)
@@ -95,8 +96,12 @@ func TestTrustedProxy(t *testing.T) {
 		t.Parallel()
 
 		mode := appkitauth.ModeProxy
+		cfg := testProxyConfig()
+		cfg.TrustedCIDRs = nil
 		_, err := New(t.Context(), Config{
-			Mode: mode,
+			Mode:        mode,
+			Proxy:       cfg,
+			AdminGroups: []string{"warden-admins"},
 		}, authStore(t))
 
 		require.Error(t, err)
@@ -109,9 +114,11 @@ func TestExternalSetup(t *testing.T) {
 	store := authStore(t)
 	mode := appkitauth.ModeProxy
 	service, err := New(t.Context(), Config{
-		Mode:       mode,
-		Proxy:      testProxyConfig(),
-		AdminGroup: "admins", SetupToken: testSetupToken, SetupSubject: "external-owner",
+		Mode:         mode,
+		Proxy:        testProxyConfig(),
+		AdminGroups:  []string{"admins"},
+		SetupToken:   testSetupToken,
+		SetupSubject: "external-owner",
 	}, store)
 	require.NoError(t, err)
 
@@ -168,6 +175,8 @@ func TestRecoveryDuringOIDCOutage(t *testing.T) {
 	cfg.Mode = mode
 	cfg.LocalLogin = true
 	cfg.OIDC.Issuer = "http://127.0.0.1:1"
+	cfg.OIDC.GroupClaim = "groups"
+	cfg.AdminGroups = []string{"warden-admins"}
 	service, err := New(t.Context(), cfg, store)
 	require.NoError(t, err)
 
@@ -193,4 +202,40 @@ func TestRecoveryDuringOIDCOutage(t *testing.T) {
 	_, err = service.Authenticate(request)
 
 	require.ErrorIs(t, err, appkitauth.ErrUnauthenticated)
+}
+
+func TestTrustedProxyWithoutGroupRequirement(t *testing.T) {
+	t.Parallel()
+
+	t.Run("requires an approved identity even when groups are optional", func(t *testing.T) {
+		t.Parallel()
+
+		store := authStore(t)
+		require.NoError(t, store.CreateFounder(t.Context(), "local-admin", "hash", &accounts.IdentityLink{Issuer: proxyIssuer, Subject: "operator"}))
+		cfg := testProxyConfig()
+		cfg.GroupHeaders = nil
+		service, err := New(t.Context(), Config{
+			Mode:                  appkitauth.ModeProxy,
+			Proxy:                 cfg,
+			AllowAnyExternalGroup: true,
+		}, store)
+		require.NoError(t, err)
+
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.RemoteAddr = "127.0.0.1:12345"
+		request.Header.Set("X-Forwarded-User", "operator")
+
+		user, err := service.Authenticate(request)
+		require.NoError(t, err)
+		assert.Equal(t, "local-admin", user.Name)
+
+		request.Header.Set("X-Forwarded-User", "unapproved")
+		_, err = service.Authenticate(request)
+		require.ErrorIs(t, err, appkitauth.ErrForbidden)
+
+		request.Header.Set("X-Forwarded-User", "operator")
+		request.RemoteAddr = "198.51.100.10:12345"
+		_, err = service.Authenticate(request)
+		require.ErrorIs(t, err, appkitauth.ErrUnauthenticated)
+	})
 }

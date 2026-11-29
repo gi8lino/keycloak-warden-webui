@@ -69,11 +69,7 @@ func (s *Service) CompleteOIDC(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	if !hasGroup(identity.Groups, s.adminGroup) {
-		return appkitauth.ErrForbidden
-	}
-
-	user, err := s.resolveExternal(r.Context(), identity.Issuer, identity.Subject)
+	user, err := s.authorizeExternal(r.Context(), identity)
 	if err != nil {
 		return err
 	}

@@ -263,6 +263,7 @@ export const test = base.extend({
               "--warden-admin-token=e2e-only",
               "--setup-token=" + setupToken,
               "--auth-mode=" + mode,
+              ...(mode === "local" ? [] : ["--admin-groups=warden-admins"]),
               ...flags,
             ],
             {

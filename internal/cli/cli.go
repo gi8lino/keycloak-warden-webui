@@ -52,8 +52,10 @@ type Flags struct {
 	SetupToken string
 	// SetupSubject optionally links the initial administrator to the configured external provider.
 	SetupSubject string
-	// AdminGroup is required for OIDC and trusted-proxy administrators.
-	AdminGroup string
+	// AdminGroups lists external groups eligible for administrator access.
+	AdminGroups []string
+	// AllowAnyExternalGroup explicitly disables the external group requirement.
+	AllowAnyExternalGroup bool
 	// Overrides describes values explicitly supplied by flags or environment variables.
 	Overrides tinyflags.Overrides
 }
@@ -122,6 +124,17 @@ func RegisterAuthentication(tf *tinyflags.FlagSet, cfg *Flags) func() {
 	appkitconfig.RegisterProxy(tf, &cfg.Proxy)
 	appkitconfig.RegisterOIDC(tf, &cfg.OIDC)
 
+	tf.StringSliceVar(&cfg.AdminGroups, "admin-groups", nil, "External groups eligible for administration (any match)").
+		Section(appkitconfig.SectionAuthentication).
+		Placeholder("GROUP...").
+		AllowEmpty().
+		Value()
+
+	tf.BoolVar(&cfg.AllowAnyExternalGroup, "allow-any-external-group", false,
+		"Permit approved external identities without a group requirement").
+		Section(appkitconfig.SectionAuthentication).
+		Strict()
+
 	return finalizeAuthentication
 }
 
@@ -160,10 +173,6 @@ func registerWardenFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 func registerLocalFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 	tf.StringVar(&cfg.Database, "database", "warden-webui.db", "Private Web UI SQLite database path").
 		Section(appkitconfig.SectionDatabase).
-		NotBlank()
-
-	tf.StringVar(&cfg.AdminGroup, "admin-group", "warden-admins", "Required group for OIDC and trusted-proxy administrators").
-		Section(appkitconfig.SectionAuthentication).
 		NotBlank()
 
 	tf.StringVar(&cfg.SetupSubject, "setup-subject", "", "External subject for the initial administrator (first setup only)").

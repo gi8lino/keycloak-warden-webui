@@ -29,6 +29,7 @@ services:
         condition: service_healthy
     environment:
       WARDEN_WEBUI__AUTH_MODE: oidc
+      WARDEN_WEBUI__ADMIN_GROUPS: warden-admins
       WARDEN_WEBUI__OIDC_ISSUER: "http://127.0.0.1:${E2E_KEYCLOAK_PORT}/realms/warden-test"
       WARDEN_WEBUI__OIDC_CLIENT_ID: webui
       WARDEN_WEBUI__OIDC_CLIENT_SECRET: e2e-client-secret

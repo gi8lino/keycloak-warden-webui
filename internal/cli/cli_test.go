@@ -48,8 +48,26 @@ func TestParse(t *testing.T) {
 		assert.Equal(t, "/ui", cfg.Server.RoutePrefix)
 		assert.Equal(t, "http://127.0.0.1:8082/ui", cfg.Server.PublicURL)
 		assert.Equal(t, appkitauth.ModeLocal, cfg.Mode())
-		assert.Equal(t, "warden-admins", cfg.AdminGroup)
+		assert.Empty(t, cfg.AdminGroups)
+		assert.False(t, cfg.AllowAnyExternalGroup)
 		assert.Equal(t, "/data/test.db", cfg.Database)
+	})
+
+	t.Run("accepts multiple administrator groups", func(t *testing.T) {
+		t.Parallel()
+
+		cfg, err := Parse([]string{"--admin-groups=warden-admins,platform-admins"}, "dev")
+		require.NoError(t, err)
+		assert.Equal(t, []string{"warden-admins", "platform-admins"}, cfg.AdminGroups)
+	})
+
+	t.Run("allows group independent authentication explicitly", func(t *testing.T) {
+		t.Parallel()
+
+		cfg, err := Parse([]string{"--allow-any-external-group=true"}, "dev")
+		require.NoError(t, err)
+		assert.True(t, cfg.AllowAnyExternalGroup)
+		assert.Empty(t, cfg.AdminGroups)
 	})
 
 	t.Run("disallows non-loopback HTTP by default", func(t *testing.T) {
@@ -177,6 +195,7 @@ func TestParse(t *testing.T) {
 func TestParseEnvironment(t *testing.T) {
 	// Environment changes cannot share parallel execution with other tests.
 	t.Setenv("WARDEN_WEBUI__WARDEN_ADMIN_TOKEN", "env-secret")
+	t.Setenv("WARDEN_WEBUI__ADMIN_GROUPS", "warden-admins,platform-admins")
 	t.Setenv("WARDEN_WEBUI__SETUP_TOKEN", "abcdefghijklmnopqrstuvwxyz012345")
 	t.Setenv("WARDEN_WEBUI__ALLOW_INSECURE_WARDEN_HTTP", "true")
 	t.Setenv("WARDEN_WEBUI__WARDEN_REQUEST_TIMEOUT", "20s")
@@ -186,6 +205,7 @@ func TestParseEnvironment(t *testing.T) {
 	cfg, err := Parse(nil, "dev")
 	require.NoError(t, err)
 	assert.Equal(t, "env-secret", cfg.WardenToken)
+	assert.Equal(t, []string{"warden-admins", "platform-admins"}, cfg.AdminGroups)
 	assert.True(t, cfg.AllowInsecureWardenHTTP)
 	assert.Equal(t, 20*time.Second, cfg.WardenRequestTimeout)
 	assert.Equal(t, time.Minute, cfg.WardenMaintenanceTimeout)

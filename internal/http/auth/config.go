@@ -20,8 +20,10 @@ type Config struct {
 	SessionLifetime time.Duration
 	// LocalLogin enables password recovery alongside external authentication.
 	LocalLogin bool
-	// AdminGroup is the exact group required from an external identity.
-	AdminGroup string
+	// AdminGroups lists external groups eligible for administrator access.
+	AdminGroups []string
+	// AllowAnyExternalGroup explicitly disables group checks, not identity approval.
+	AllowAnyExternalGroup bool
 	// SetupToken authorizes creation of the first administrator.
 	SetupToken string
 	// SetupSubject links the initial administrator to an external subject.

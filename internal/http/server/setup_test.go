@@ -120,7 +120,7 @@ func TestBrowserSetup(t *testing.T) {
 			Mode:            mode,
 			SessionLifetime: time.Hour,
 			Proxy:           testProxyConfig(),
-			AdminGroup:      "warden-admins",
+			AdminGroups:     []string{"warden-admins"},
 			SetupToken:      bootstrapSecret,
 			SetupSubject:    "operator",
 		}
@@ -512,7 +512,7 @@ func freshExternalHandlers(t *testing.T, mode appkitauth.Mode, prefix string, lo
 		Mode:            mode,
 		LocalLogin:      localLogin,
 		SessionLifetime: time.Hour,
-		AdminGroup:      "warden-admins",
+		AdminGroups:     []string{"warden-admins"},
 		SetupSubject:    "operator",
 		SetupToken:      bootstrapSecret,
 	}
@@ -524,6 +524,7 @@ func freshExternalHandlers(t *testing.T, mode appkitauth.Mode, prefix string, lo
 	if mode == appkitauth.ModeOIDC {
 		// Allow local recovery to avoid OIDC network discovery in this route test.
 		cfg.OIDC.Issuer = "https://identity.example/realms/test"
+		cfg.OIDC.GroupClaim = "groups"
 	}
 
 	identity, err := auth.New(t.Context(), cfg, store)

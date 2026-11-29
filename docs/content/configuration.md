@@ -4,21 +4,23 @@ Web UI has **one CLI flag set** (no subcommands). All options are available as f
 
 ## Essential settings
 
-| Environment variable                       | Purpose                                                                       |
-| ------------------------------------------ | ----------------------------------------------------------------------------- |
-| `WARDEN_WEBUI__WARDEN_URL`                 | Warden application API URL, default `http://127.0.0.1:8080`                   |
-| `WARDEN_WEBUI__WARDEN_ADMIN_TOKEN`         | Private bearer token for Warden administration                                |
-| `WARDEN_WEBUI__ALLOW_INSECURE_WARDEN_HTTP` | Allow non-loopback HTTP to Warden (default `false`; sends token in cleartext) |
-| `WARDEN_WEBUI__WARDEN_REQUEST_TIMEOUT`     | Timeout for ordinary Warden API requests (default `10s`)                      |
-| `WARDEN_WEBUI__WARDEN_MAINTENANCE_TIMEOUT` | Timeout for Warden maintenance requests (default `35s`)                       |
-| `WARDEN_WEBUI__WARDEN_MAX_RESPONSE_BYTES`  | Maximum successful Warden API response size (default `1048576` bytes / 1 MiB) |
-| `WARDEN_WEBUI__SETUP_TOKEN`                | One-time bootstrap token (at least 32 characters on first startup)            |
-| `WARDEN_WEBUI__DATABASE`                   | Web UI's **own** SQLite store, default `warden-webui.db`                      |
-| `WARDEN_WEBUI__LISTEN_ADDRESS`             | Browser-facing application listener, default `127.0.0.1:8082`                 |
-| `WARDEN_WEBUI__MANAGEMENT_LISTEN_ADDRESS`  | Health listener, default `127.0.0.1:8083`                                     |
-| `WARDEN_WEBUI__PUBLIC_URL`                 | Exact browser-visible URL, including scheme, host, port, and any path prefix  |
-| `WARDEN_WEBUI__ROUTE_PREFIX`               | Optional application mount path, such as `/ui`                                |
-| `WARDEN_WEBUI__AUTH_MODE`                  | Authentication mode: `local` (default), `oidc`, or `proxy`                    |
+| Environment variable                       | Purpose                                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `WARDEN_WEBUI__WARDEN_URL`                 | Warden application API URL, default `http://127.0.0.1:8080`                                                                    |
+| `WARDEN_WEBUI__WARDEN_ADMIN_TOKEN`         | Private bearer token for Warden administration                                                                                 |
+| `WARDEN_WEBUI__ALLOW_INSECURE_WARDEN_HTTP` | Allow non-loopback HTTP to Warden (default `false`; sends token in cleartext)                                                  |
+| `WARDEN_WEBUI__WARDEN_REQUEST_TIMEOUT`     | Timeout for ordinary Warden API requests (default `10s`)                                                                       |
+| `WARDEN_WEBUI__WARDEN_MAINTENANCE_TIMEOUT` | Timeout for Warden maintenance requests (default `35s`)                                                                        |
+| `WARDEN_WEBUI__WARDEN_MAX_RESPONSE_BYTES`  | Maximum successful Warden API response size (default `1048576` bytes / 1 MiB)                                                  |
+| `WARDEN_WEBUI__SETUP_TOKEN`                | One-time bootstrap token (at least 32 characters on first startup)                                                             |
+| `WARDEN_WEBUI__DATABASE`                   | Web UI's **own** SQLite store, default `warden-webui.db`                                                                       |
+| `WARDEN_WEBUI__LISTEN_ADDRESS`             | Browser-facing application listener, default `127.0.0.1:8082`                                                                  |
+| `WARDEN_WEBUI__MANAGEMENT_LISTEN_ADDRESS`  | Health listener, default `127.0.0.1:8083`                                                                                      |
+| `WARDEN_WEBUI__PUBLIC_URL`                 | Exact browser-visible URL, including scheme, host, port, and any path prefix                                                   |
+| `WARDEN_WEBUI__ROUTE_PREFIX`               | Optional application mount path, such as `/ui`                                                                                 |
+| `WARDEN_WEBUI__AUTH_MODE`                  | Authentication mode: `local` (default), `oidc`, or `proxy`                                                                     |
+| `WARDEN_WEBUI__ADMIN_GROUPS`               | Comma-separated eligible external groups (any match; no default)                                                               |
+| `WARDEN_WEBUI__ALLOW_ANY_EXTERNAL_GROUP`   | Explicitly waive the group gate for approved external administrators (default `false`; mutually exclusive with `ADMIN_GROUPS`) |
 
 The admin API token stays in the Web UI process; it must **never** be put in browser code, URLs, HTML, ConfigMaps, or committed files. Web UI doesn't read or write Warden's SQLite file. Supply a separate persistent writable directory for its own database, including SQLite WAL/SHM files.
 

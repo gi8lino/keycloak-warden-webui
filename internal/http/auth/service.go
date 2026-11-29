@@ -22,8 +22,8 @@ type Service struct {
 	mode appkitauth.Mode
 	// routePrefix scopes OIDC redirects to the application.
 	routePrefix string
-	// adminGroup is the exact group required for external identities.
-	adminGroup string
+	// authorization is the shared external identity access policy.
+	authorization externalAuthorization
 	// repository owns persisted administrator credentials and session hashes.
 	repository *sqlite.Store
 	// setupRequired caches the persisted bootstrap state until first setup commits.

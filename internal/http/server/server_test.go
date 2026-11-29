@@ -202,7 +202,7 @@ func testHandlersWithAPIError(t *testing.T, prefix string, workersError error) (
 		RoutePrefix: prefix,
 		Mode:        mode,
 		Proxy:       testProxyConfig(),
-		AdminGroup:  "warden-admins",
+		AdminGroups: []string{"warden-admins"},
 	}
 	repository, err := sqlite.Open(t.Context(), t.TempDir()+"/webui.db")
 	require.NoError(t, err)

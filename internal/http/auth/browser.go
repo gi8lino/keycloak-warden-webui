@@ -18,18 +18,23 @@ func New(ctx context.Context, cfg Config, repository *sqlite.Store) (*Service, e
 		return nil, errors.New("authentication repository is required")
 	}
 
+	authorization, err := newExternalAuthorization(cfg)
+	if err != nil {
+		return nil, err
+	}
+
 	manager, cookies := newSessions(repository, cfg.SessionLifetime, cfg.PublicURL, cfg.RoutePrefix)
 	service := &Service{
-		mode:         cfg.Mode,
-		recovery:     cfg.LocalLogin,
-		local:        newLocal(repository, manager),
-		routePrefix:  cfg.RoutePrefix,
-		adminGroup:   cfg.AdminGroup,
-		repository:   repository,
-		setupSubject: cfg.SetupSubject,
-		setupDigest:  sha256.Sum256([]byte(cfg.SetupToken)),
-		sessions:     manager,
-		cookies:      cookies,
+		mode:          cfg.Mode,
+		recovery:      cfg.LocalLogin,
+		local:         newLocal(repository, manager),
+		routePrefix:   cfg.RoutePrefix,
+		authorization: authorization,
+		repository:    repository,
+		setupSubject:  cfg.SetupSubject,
+		setupDigest:   sha256.Sum256([]byte(cfg.SetupToken)),
+		sessions:      manager,
+		cookies:       cookies,
 	}
 
 	switch service.mode {
@@ -49,7 +54,7 @@ func New(ctx context.Context, cfg Config, repository *sqlite.Store) (*Service, e
 		service.issuer = cfg.OIDC.Issuer
 
 	case appkitauth.ModeProxy:
-		authenticator, err := newTrustedProxy(cfg.Proxy, cfg.AdminGroup, service.resolveExternal)
+		authenticator, err := newTrustedProxy(cfg.Proxy, service.authorizeExternal)
 		if err != nil {
 			return nil, err
 		}

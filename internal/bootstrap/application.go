@@ -36,15 +36,16 @@ func NewApplication(ctx context.Context, cfg cli.Flags, infrastructure *Infrastr
 // authenticationConfig translates parsed deployment settings into effective authentication policy.
 func authenticationConfig(cfg cli.Flags) (auth.Config, error) {
 	settings := auth.Config{
-		Mode:            cfg.Mode(),
-		PublicURL:       cfg.Server.PublicURL,
-		RoutePrefix:     cfg.Server.RoutePrefix,
-		SessionLifetime: cfg.Authentication.SessionLifetime,
-		LocalLogin:      cfg.Authentication.LocalLogin,
-		AdminGroup:      cfg.AdminGroup,
-		SetupToken:      cfg.SetupToken,
-		SetupSubject:    cfg.SetupSubject,
-		OIDC:            cfg.OIDC,
+		Mode:                  cfg.Mode(),
+		PublicURL:             cfg.Server.PublicURL,
+		RoutePrefix:           cfg.Server.RoutePrefix,
+		SessionLifetime:       cfg.Authentication.SessionLifetime,
+		LocalLogin:            cfg.Authentication.LocalLogin,
+		AdminGroups:           slices.Clone(cfg.AdminGroups),
+		AllowAnyExternalGroup: cfg.AllowAnyExternalGroup,
+		SetupToken:            cfg.SetupToken,
+		SetupSubject:          cfg.SetupSubject,
+		OIDC:                  cfg.OIDC,
 	}
 	if settings.Mode != appkitauth.ModeProxy {
 		return settings, nil

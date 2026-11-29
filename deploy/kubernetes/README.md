@@ -57,7 +57,7 @@ Configure your own authenticated ingress or Gateway and TLS for the `WARDEN_WEBU
 
 For OIDC, set `WARDEN_WEBUI__AUTH_MODE=oidc`,
 `WARDEN_WEBUI__OIDC_ISSUER`, `WARDEN_WEBUI__OIDC_CLIENT_ID`,
-`WARDEN_WEBUI__OIDC_GROUP_CLAIM`, `WARDEN_WEBUI__ADMIN_GROUP` in
+`WARDEN_WEBUI__OIDC_GROUP_CLAIM`, `WARDEN_WEBUI__ADMIN_GROUPS` in
 `base/webui.env`; supply `WARDEN_WEBUI__OIDC_CLIENT_SECRET` and
 `WARDEN_WEBUI__OIDC_SESSION_SECRET` as Secret-backed environment variables,
 then set `WARDEN_WEBUI__SETUP_SUBJECT` for the initial administrator or enable
