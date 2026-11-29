@@ -46,6 +46,20 @@ For Kubernetes, use a single replica per database and `Recreate` update strategy
 
 Enable `--access-log` to see HTTP requests, and `--debug` for additional diagnostics. For errors retrieving bans or maintenance information, verify Warden's application URL, token, API compatibility, and network connectivity. An inaccessible Warden API does not grant browser users direct administrative access.
 
+For authentication failures, temporarily set `WARDEN_WEBUI__DEBUG=true` (or `--debug`). Structured authentication events identify the failed stage without including passwords, tokens, cookies, raw identity headers, subjects or received group names. Check `reason`:
+
+| Reason                                                                                    | What to check                                                                                       |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `untrusted_proxy`                                                                         | Immediate peer is outside the trusted CIDRs or has an invalid address.                              |
+| `missing_identity_headers`                                                                | Proxy forwards a nonblank username or email in a configured header.                                 |
+| `missing_groups`                                                                          | Configured proxy group header or OIDC group claim contains memberships.                             |
+| `group_mismatch`                                                                          | At least one membership exactly matches an administrator group, including case and leading slashes. |
+| `no_enabled_account_mapping`                                                              | Verified identity is linked to an enabled local administrator.                                      |
+| `credentials_rejected`                                                                    | Local credentials are valid and the account is enabled.                                             |
+| `provider_discovery_failed`, `authorization_start_failed`, `callback_verification_failed` | OIDC provider connectivity, client settings and browser flow.                                       |
+
+Group rejection logs include the configured administrator groups and the number of received memberships, not their values. Initial setup completion is logged at INFO after the administrator commits, even if session creation subsequently fails. HTTP authorization decisions and responses are unchanged.
+
 Use `make test` for Go unit tests, `make test-race` for the race detector, and `make e2e-auth-test` for Playwright's local/proxy/Keycloak browser sign-in and UI suite, and `make e2e-test` for the real Warden Compose integration (requires Node.js, Chromium and Docker). See [Getting started](getting-started.md) for local Compose testing.
 
 ### Web UI schema upgrades

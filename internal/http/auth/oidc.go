@@ -51,21 +51,41 @@ func (s *Service) oidcFlow(ctx context.Context) (*oidc.Flow, error) {
 func (s *Service) BeginOIDC(w http.ResponseWriter, r *http.Request) error {
 	flow, err := s.oidcFlow(r.Context())
 	if err != nil {
+		s.logger.DebugContext(r.Context(), "OIDC login unavailable",
+			"event", "oidc_authentication_failed",
+			"reason", "provider_discovery_failed",
+		)
 		return err
 	}
 
-	return flow.Begin(w, r, s.routePrefix+"/")
+	err = flow.Begin(w, r, s.routePrefix+"/")
+	if err != nil {
+		s.logger.DebugContext(r.Context(), "OIDC login unavailable",
+			"event", "oidc_authentication_failed",
+			"reason", "authorization_start_failed",
+		)
+	}
+
+	return err
 }
 
 // CompleteOIDC checks verified administrator group membership and creates a browser session.
 func (s *Service) CompleteOIDC(w http.ResponseWriter, r *http.Request) error {
 	flow, err := s.oidcFlow(r.Context())
 	if err != nil {
+		s.logger.DebugContext(r.Context(), "OIDC login unavailable",
+			"event", "oidc_authentication_failed",
+			"reason", "provider_discovery_failed",
+		)
 		return err
 	}
 
 	identity, _, err := flow.Complete(w, r)
 	if err != nil {
+		s.logger.DebugContext(r.Context(), "OIDC callback rejected",
+			"event", "oidc_authentication_failed",
+			"reason", "callback_verification_failed",
+		)
 		return err
 	}
 
@@ -76,6 +96,10 @@ func (s *Service) CompleteOIDC(w http.ResponseWriter, r *http.Request) error {
 
 	token, err := s.sessions.Start(r.Context(), user)
 	if err != nil {
+		s.logger.ErrorContext(r.Context(), "OIDC session creation failed",
+			"event", "oidc_authentication_failed",
+			"reason", "session_creation_failed",
+		)
 		return err
 	}
 

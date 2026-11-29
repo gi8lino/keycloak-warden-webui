@@ -60,8 +60,28 @@ func (p externalAuthorization) permits(identity appkitauth.ExternalIdentity) boo
 // authorizeExternal checks group membership before resolving an approved local administrator.
 func (s *Service) authorizeExternal(ctx context.Context, identity appkitauth.ExternalIdentity) (User, error) {
 	if !s.authorization.permits(identity) {
+		reason := "group_mismatch"
+		if len(identity.Groups) == 0 {
+			reason = "missing_groups"
+		}
+
+		s.logger.DebugContext(ctx, "external authorization rejected",
+			"event", "external_authorization_rejected",
+			"reason", reason,
+			"required_groups", s.authorization.groups,
+			"received_group_count", len(identity.Groups),
+		)
+
 		return User{}, appkitauth.ErrForbidden
 	}
 
-	return s.resolveExternal(ctx, identity.Issuer, identity.Subject)
+	user, err := s.resolveExternal(ctx, identity.Issuer, identity.Subject)
+	if s.mode == appkitauth.ModeOIDC && err != nil && !errors.Is(err, appkitauth.ErrForbidden) {
+		s.logger.ErrorContext(ctx, "external account resolution failed",
+			"event", "external_authorization_failed",
+			"reason", "account_resolution_failed",
+		)
+	}
+
+	return user, err
 }

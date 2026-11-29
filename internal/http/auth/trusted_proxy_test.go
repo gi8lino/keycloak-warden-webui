@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -13,7 +15,7 @@ import (
 )
 
 // proxyService configures the same trusted ingress settings used by the HTTP adapter.
-func proxyService(t *testing.T) *Service {
+func proxyService(t *testing.T, logger *slog.Logger) *Service {
 	t.Helper()
 
 	mode := appkitauth.ModeProxy
@@ -21,6 +23,7 @@ func proxyService(t *testing.T) *Service {
 	require.NoError(t, store.CreateFounder(t.Context(), "local-admin", "hash", &accounts.IdentityLink{Issuer: proxyIssuer, Subject: "operator"}))
 
 	service, err := New(t.Context(), Config{
+		Logger:      logger,
 		Mode:        mode,
 		Proxy:       testProxyConfig(),
 		AdminGroups: []string{"warden-admins", "platform-admins"},
@@ -36,7 +39,7 @@ func TestTrustedProxy(t *testing.T) {
 	t.Run("accepts an administrator asserted by a trusted ingress", func(t *testing.T) {
 		t.Parallel()
 
-		service := proxyService(t)
+		service := proxyService(t, nil)
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		request.RemoteAddr = "127.0.0.1:12345"
 		request.Header.Set("X-Forwarded-User", "operator")
@@ -56,7 +59,7 @@ func TestTrustedProxy(t *testing.T) {
 	t.Run("rejects an untrusted immediate peer", func(t *testing.T) {
 		t.Parallel()
 
-		service := proxyService(t)
+		service := proxyService(t, nil)
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		request.RemoteAddr = "198.51.100.10:12345"
 		request.Header.Set("X-Forwarded-User", "operator")
@@ -70,7 +73,7 @@ func TestTrustedProxy(t *testing.T) {
 	t.Run("requires exact administrator group membership", func(t *testing.T) {
 		t.Parallel()
 
-		service := proxyService(t)
+		service := proxyService(t, nil)
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		request.RemoteAddr = "127.0.0.1:12345"
 		request.Header.Set("X-Forwarded-User", "operator")
@@ -84,7 +87,7 @@ func TestTrustedProxy(t *testing.T) {
 	t.Run("refuses local sign-in and logout in proxy mode", func(t *testing.T) {
 		t.Parallel()
 
-		service := proxyService(t)
+		service := proxyService(t, nil)
 		request := httptest.NewRequest(http.MethodPost, "/login", nil)
 		recorder := httptest.NewRecorder()
 
@@ -246,4 +249,187 @@ func testProxyConfig() proxy.Config {
 	cfg.TrustedCIDRs = []string{"127.0.0.1/32"}
 
 	return cfg
+}
+
+// TestAuthenticateProxyDiagnostics verifies that logs explain denial without exposing identity values.
+func TestAuthenticateProxyDiagnostics(t *testing.T) {
+	t.Parallel()
+
+	t.Run("untrusted peer", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		service := proxyService(t, logger)
+		request := httptest.NewRequest(http.MethodGet, "/?secret=private-query", nil)
+		request.RemoteAddr = "198.51.100.10:12345"
+		request.Header.Set("Authorization", "Bearer private-token")
+		request.Header.Set("Cookie", "private-cookie=secret")
+		request.Header.Set("X-Forwarded-User", "private-subject")
+		request.Header.Set("X-Forwarded-Groups", "private-group")
+
+		_, err := service.Authenticate(request)
+
+		require.ErrorIs(t, err, appkitauth.ErrUnauthenticated)
+		assert.Contains(t, logs.String(), `"level":"DEBUG"`)
+		assert.Contains(t, logs.String(), `"auth_mode":"proxy"`)
+		assert.Contains(t, logs.String(), `"event":"proxy_authentication_rejected"`)
+		assert.Contains(t, logs.String(), `"reason":"untrusted_proxy"`)
+		assert.NotContains(t, logs.String(), "private-subject")
+		assert.NotContains(t, logs.String(), "private-group")
+		assert.NotContains(t, logs.String(), "private-token")
+		assert.NotContains(t, logs.String(), "private-cookie")
+		assert.NotContains(t, logs.String(), "private-query")
+	})
+
+	t.Run("missing identity headers", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		service := proxyService(t, logger)
+		request := httptest.NewRequest(http.MethodGet, "/?secret=private-query", nil)
+		request.RemoteAddr = "127.0.0.1:12345"
+		request.Header.Set("Authorization", "Bearer private-token")
+		request.Header.Set("Cookie", "private-cookie=secret")
+		request.Header.Set("X-Forwarded-Groups", "private-group")
+
+		_, err := service.Authenticate(request)
+
+		require.ErrorIs(t, err, appkitauth.ErrUnauthenticated)
+		assert.Contains(t, logs.String(), `"level":"DEBUG"`)
+		assert.Contains(t, logs.String(), `"auth_mode":"proxy"`)
+		assert.Contains(t, logs.String(), `"event":"proxy_authentication_rejected"`)
+		assert.Contains(t, logs.String(), `"reason":"missing_identity_headers"`)
+		assert.NotContains(t, logs.String(), "private-subject")
+		assert.NotContains(t, logs.String(), "private-group")
+		assert.NotContains(t, logs.String(), "private-token")
+		assert.NotContains(t, logs.String(), "private-cookie")
+		assert.NotContains(t, logs.String(), "private-query")
+	})
+
+	t.Run("missing groups", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		service := proxyService(t, logger)
+		request := httptest.NewRequest(http.MethodGet, "/?secret=private-query", nil)
+		request.RemoteAddr = "127.0.0.1:12345"
+		request.Header.Set("Authorization", "Bearer private-token")
+		request.Header.Set("Cookie", "private-cookie=secret")
+		request.Header.Set("X-Forwarded-User", "private-subject")
+
+		_, err := service.Authenticate(request)
+
+		require.ErrorIs(t, err, appkitauth.ErrForbidden)
+		assert.Contains(t, logs.String(), `"level":"DEBUG"`)
+		assert.Contains(t, logs.String(), `"auth_mode":"proxy"`)
+		assert.Contains(t, logs.String(), `"event":"external_authorization_rejected"`)
+		assert.Contains(t, logs.String(), `"reason":"missing_groups"`)
+		assert.NotContains(t, logs.String(), "private-subject")
+		assert.NotContains(t, logs.String(), "private-group")
+		assert.NotContains(t, logs.String(), "private-token")
+		assert.NotContains(t, logs.String(), "private-cookie")
+		assert.NotContains(t, logs.String(), "private-query")
+		assert.Contains(t, logs.String(), `"required_groups":["warden-admins","platform-admins"]`)
+		assert.Contains(t, logs.String(), `"received_group_count":0`)
+		pending, err := service.PendingIdentities(t.Context())
+		require.NoError(t, err)
+		assert.Empty(t, pending)
+	})
+
+	t.Run("nonmatching groups", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		service := proxyService(t, logger)
+		request := httptest.NewRequest(http.MethodGet, "/?secret=private-query", nil)
+		request.RemoteAddr = "127.0.0.1:12345"
+		request.Header.Set("Authorization", "Bearer private-token")
+		request.Header.Set("Cookie", "private-cookie=secret")
+		request.Header.Set("X-Forwarded-User", "private-subject")
+		request.Header.Set("X-Forwarded-Groups", "private-group")
+
+		_, err := service.Authenticate(request)
+
+		require.ErrorIs(t, err, appkitauth.ErrForbidden)
+		assert.Contains(t, logs.String(), `"level":"DEBUG"`)
+		assert.Contains(t, logs.String(), `"auth_mode":"proxy"`)
+		assert.Contains(t, logs.String(), `"event":"external_authorization_rejected"`)
+		assert.Contains(t, logs.String(), `"reason":"group_mismatch"`)
+		assert.NotContains(t, logs.String(), "private-subject")
+		assert.NotContains(t, logs.String(), "private-group")
+		assert.NotContains(t, logs.String(), "private-token")
+		assert.NotContains(t, logs.String(), "private-cookie")
+		assert.NotContains(t, logs.String(), "private-query")
+		assert.Contains(t, logs.String(), `"required_groups":["warden-admins","platform-admins"]`)
+		assert.Contains(t, logs.String(), `"received_group_count":1`)
+		pending, err := service.PendingIdentities(t.Context())
+		require.NoError(t, err)
+		assert.Empty(t, pending)
+	})
+
+	t.Run("missing administrator mapping", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		service := proxyService(t, logger)
+		request := httptest.NewRequest(http.MethodGet, "/?secret=private-query", nil)
+		request.RemoteAddr = "127.0.0.1:12345"
+		request.Header.Set("Authorization", "Bearer private-token")
+		request.Header.Set("Cookie", "private-cookie=secret")
+		request.Header.Set("X-Forwarded-User", "private-subject")
+		request.Header.Set("X-Forwarded-Groups", "warden-admins")
+
+		_, err := service.Authenticate(request)
+
+		require.ErrorIs(t, err, appkitauth.ErrForbidden)
+		assert.Contains(t, logs.String(), `"level":"DEBUG"`)
+		assert.Contains(t, logs.String(), `"auth_mode":"proxy"`)
+		assert.Contains(t, logs.String(), `"event":"external_authorization_rejected"`)
+		assert.Contains(t, logs.String(), `"reason":"no_enabled_account_mapping"`)
+		assert.NotContains(t, logs.String(), "private-subject")
+		assert.NotContains(t, logs.String(), "private-group")
+		assert.NotContains(t, logs.String(), "private-token")
+		assert.NotContains(t, logs.String(), "private-cookie")
+		assert.NotContains(t, logs.String(), "private-query")
+	})
+
+	t.Run("debug disabled suppresses expected rejection", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&logs, nil))
+		service := proxyService(t, logger)
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.RemoteAddr = "127.0.0.1:12345"
+		request.Header.Set("X-Forwarded-User", "operator")
+		request.Header.Set("X-Forwarded-Groups", "other")
+
+		_, err := service.Authenticate(request)
+
+		require.ErrorIs(t, err, appkitauth.ErrForbidden)
+		assert.Empty(t, logs.String())
+	})
+
+	t.Run("successful authentication does not log a rejection", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		service := proxyService(t, logger)
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.RemoteAddr = "127.0.0.1:12345"
+		request.Header.Set("X-Forwarded-User", "operator")
+		request.Header.Set("X-Forwarded-Groups", "warden-admins")
+
+		user, err := service.Authenticate(request)
+
+		require.NoError(t, err)
+		assert.Equal(t, "local-admin", user.Name)
+		assert.Empty(t, logs.String())
+	})
 }

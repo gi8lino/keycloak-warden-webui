@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -153,4 +155,47 @@ func TestLocalAuthentication(t *testing.T) {
 
 		require.ErrorIs(t, err, appkitauth.ErrUnauthenticated)
 	})
+}
+
+func TestSetupLocalDiagnostics(t *testing.T) {
+	t.Parallel()
+
+	var logs bytes.Buffer
+	cfg := localConfig()
+	cfg.Logger = slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	service, err := New(t.Context(), cfg, authStore(t))
+	require.NoError(t, err)
+
+	request := httptest.NewRequest(http.MethodPost, "/setup", nil)
+	err = service.SetupLocal(httptest.NewRecorder(), request, "wrong-private-token", "private-user", "private-password")
+	require.ErrorIs(t, err, appkitauth.ErrForbidden)
+	assert.Contains(t, logs.String(), `"reason":"invalid_setup_authorization"`)
+	assert.True(t, service.SetupRequired())
+
+	require.NoError(t, service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "private-user", "private-password"))
+	assert.Contains(t, logs.String(), `"event":"initial_setup_completed"`)
+	assert.Contains(t, logs.String(), `"external_identity_linked":false`)
+	assert.False(t, service.SetupRequired())
+	assert.NotContains(t, logs.String(), testSetupToken)
+	assert.NotContains(t, logs.String(), "wrong-private-token")
+	assert.NotContains(t, logs.String(), "private-user")
+	assert.NotContains(t, logs.String(), "private-password")
+}
+
+func TestSignInLocalDiagnostics(t *testing.T) {
+	t.Parallel()
+
+	var logs bytes.Buffer
+	cfg := localConfig()
+	cfg.Logger = slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	service, err := New(t.Context(), cfg, authStore(t))
+	require.NoError(t, err)
+
+	request := httptest.NewRequest(http.MethodPost, "/login", nil)
+	err = service.SignInLocal(httptest.NewRecorder(), request, "private-user", "private-password")
+
+	require.ErrorIs(t, err, appkitauth.ErrInvalidCredentials)
+	assert.Contains(t, logs.String(), `"reason":"credentials_rejected"`)
+	assert.NotContains(t, logs.String(), "private-user")
+	assert.NotContains(t, logs.String(), "private-password")
 }

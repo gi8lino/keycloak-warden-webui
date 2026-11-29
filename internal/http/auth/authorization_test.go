@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"bytes"
+	"log/slog"
 	"testing"
 
 	appkitauth "github.com/containeroo/appkit/auth"
@@ -114,4 +116,31 @@ func TestExternalAuthorization(t *testing.T) {
 		require.NoError(t, err)
 		assert.False(t, policy.permits(appkitauth.ExternalIdentity{}))
 	})
+}
+
+func TestAuthorizeExternalDiagnostics(t *testing.T) {
+	t.Parallel()
+
+	var logs bytes.Buffer
+	cfg := localConfig()
+	cfg.Logger = slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	cfg.Mode = appkitauth.ModeOIDC
+	cfg.LocalLogin = true
+	cfg.OIDC.Issuer = "https://provider.example"
+	cfg.OIDC.GroupClaim = "groups"
+	cfg.AdminGroups = []string{"admins"}
+	service, err := New(t.Context(), cfg, authStore(t))
+	require.NoError(t, err)
+
+	_, err = service.authorizeExternal(t.Context(), appkitauth.ExternalIdentity{
+		Issuer:  cfg.OIDC.Issuer,
+		Subject: "private-subject",
+		Groups:  []string{"private-group"},
+	})
+
+	require.ErrorIs(t, err, appkitauth.ErrForbidden)
+	assert.Contains(t, logs.String(), `"auth_mode":"oidc"`)
+	assert.Contains(t, logs.String(), `"reason":"group_mismatch"`)
+	assert.NotContains(t, logs.String(), "private-subject")
+	assert.NotContains(t, logs.String(), "private-group")
 }

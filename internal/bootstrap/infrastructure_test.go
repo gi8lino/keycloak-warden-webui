@@ -39,10 +39,9 @@ func TestBootstrapComposesRuntime(t *testing.T) {
 	infrastructure, err := NewInfrastructure(t.Context(), cfg)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = infrastructure.Close() })
-	application, err := NewApplication(t.Context(), cfg, infrastructure)
-	require.NoError(t, err)
-
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	application, err := NewApplication(t.Context(), cfg, infrastructure, logger)
+	require.NoError(t, err)
 	httpConfig, err := NewHTTPConfig(web.Assets, cfg, infrastructure, application, logger, "test")
 	require.NoError(t, err)
 

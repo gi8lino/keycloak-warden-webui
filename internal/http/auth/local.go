@@ -92,12 +92,30 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 	}
 
 	if err != nil {
+		switch {
+		case errors.Is(err, appkitauth.ErrForbidden):
+			s.logger.DebugContext(r.Context(), "initial setup rejected",
+				"event", "initial_setup_rejected",
+				"reason", "invalid_setup_authorization",
+			)
+		case errors.Is(err, ErrInvalidLocalInput):
+			s.logger.DebugContext(r.Context(), "initial setup rejected",
+				"event", "initial_setup_rejected",
+				"reason", "invalid_local_input",
+			)
+		}
+
 		return err
 	}
 
 	// Disable setup as soon as the database commit succeeds, even if the
 	// subsequent session creation fails.
 	s.setupRequired.Store(false)
+
+	s.logger.InfoContext(r.Context(), "initial administrator created",
+		"event", "initial_setup_completed",
+		"external_identity_linked", link != nil,
+	)
 
 	if link != nil {
 		return nil
@@ -116,11 +134,22 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 // SignInLocal verifies persisted bcrypt credentials and issues a browser session.
 func (s *Service) SignInLocal(w http.ResponseWriter, r *http.Request, username, password string) error {
 	if !s.LocalLoginEnabled() {
+		s.logger.DebugContext(r.Context(), "local sign-in rejected",
+			"event", "local_authentication_rejected",
+			"reason", "local_login_disabled",
+		)
 		return appkitauth.ErrForbidden
 	}
 
 	_, sessionToken, err := s.local.SignIn(r.Context(), username, password)
 	if err != nil {
+		if errors.Is(err, appkitauth.ErrInvalidCredentials) || errors.Is(err, appkitauth.ErrForbidden) {
+			s.logger.DebugContext(r.Context(), "local sign-in rejected",
+				"event", "local_authentication_rejected",
+				"reason", "credentials_rejected",
+			)
+		}
+
 		return err
 	}
 

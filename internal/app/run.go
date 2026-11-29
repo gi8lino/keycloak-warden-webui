@@ -59,7 +59,7 @@ func Run(ctx context.Context, args []string, assets fs.FS, version string, stdou
 	}
 	defer infrastructure.Close() // nolint:errcheck
 
-	application, err := bootstrap.NewApplication(ctx, flags, infrastructure)
+	application, err := bootstrap.NewApplication(ctx, flags, infrastructure, logger)
 	if err != nil {
 		setupLogger.Error(
 			"initialize application",

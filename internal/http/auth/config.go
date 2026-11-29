@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"log/slog"
 	"time"
 
 	appkitauth "github.com/containeroo/appkit/auth"
@@ -10,6 +11,8 @@ import (
 
 // Config contains resolved browser authentication policy, independent of CLI parsing.
 type Config struct {
+	// Logger records authentication diagnostics; nil uses the default logger.
+	Logger *slog.Logger
 	// Mode selects the primary sign-in method.
 	Mode appkitauth.Mode
 	// PublicURL is the browser-visible application URL.

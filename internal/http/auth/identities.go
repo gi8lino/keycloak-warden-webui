@@ -40,6 +40,11 @@ func (s *Service) lookupAdministrator(ctx context.Context, id provisioning.Ident
 			return User{}, err
 		}
 
+		s.logger.DebugContext(ctx, "external authorization rejected",
+			"event", "external_authorization_rejected",
+			"reason", "no_enabled_account_mapping",
+		)
+
 		return User{}, appkitauth.ErrForbidden
 	}
 	if err != nil {

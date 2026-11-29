@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -18,6 +19,8 @@ import (
 
 // Service owns the selected authentication mode and its application-specific policy.
 type Service struct {
+	// logger records authentication outcomes without exposing credentials.
+	logger *slog.Logger
 	// mode is the configured browser authentication method.
 	mode appkitauth.Mode
 	// routePrefix scopes OIDC redirects to the application.
@@ -64,7 +67,7 @@ func (s *Service) Authenticate(r *http.Request) (User, error) {
 		Session: s.sessionOrigin,
 	}
 	if s.proxy != nil {
-		provider.Primary = s.proxy
+		provider.Primary = appkitauth.AuthenticatorFunc[User](s.authenticateProxy)
 	}
 
 	return provider.Authenticate(r)

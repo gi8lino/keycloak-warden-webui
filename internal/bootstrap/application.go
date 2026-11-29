@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"slices"
 
 	appkitauth "github.com/containeroo/appkit/auth"
@@ -19,11 +20,18 @@ type Application struct {
 }
 
 // NewApplication initializes browser authentication.
-func NewApplication(ctx context.Context, cfg cli.Flags, infrastructure *Infrastructure) (*Application, error) {
+func NewApplication(
+	ctx context.Context,
+	cfg cli.Flags,
+	infrastructure *Infrastructure,
+	logger *slog.Logger,
+) (*Application, error) {
 	settings, err := authenticationConfig(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("resolve authentication settings: %w", err)
 	}
+
+	settings.Logger = logger
 
 	identity, err := auth.New(ctx, settings, infrastructure.store)
 	if err != nil {

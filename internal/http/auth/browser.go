@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/oidc"
@@ -23,8 +24,11 @@ func New(ctx context.Context, cfg Config, repository *sqlite.Store) (*Service, e
 		return nil, err
 	}
 
+	logger := cfg.Logger
+
 	manager, cookies := newSessions(repository, cfg.SessionLifetime, cfg.PublicURL, cfg.RoutePrefix)
 	service := &Service{
+		logger:        logger.With("component", "authentication", "auth_mode", cfg.Mode),
 		mode:          cfg.Mode,
 		recovery:      cfg.LocalLogin,
 		local:         newLocal(repository, manager),
