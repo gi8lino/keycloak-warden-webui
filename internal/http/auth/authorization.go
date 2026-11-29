@@ -75,13 +75,6 @@ func (s *Service) authorizeExternal(ctx context.Context, identity appkitauth.Ext
 		return User{}, appkitauth.ErrForbidden
 	}
 
-	user, err := s.resolveExternal(ctx, identity.Issuer, identity.Subject)
-	if s.mode == appkitauth.ModeOIDC && err != nil && !errors.Is(err, appkitauth.ErrForbidden) {
-		s.logger.ErrorContext(ctx, "external account resolution failed",
-			"event", "external_authorization_failed",
-			"reason", "account_resolution_failed",
-		)
-	}
-
-	return user, err
+	// The caller owns operational failures; this shared policy logs only rejections.
+	return s.resolveExternal(ctx, identity.Issuer, identity.Subject)
 }

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 
-	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/proxy"
 )
 
@@ -24,14 +23,15 @@ func newTrustedProxy(cfg proxy.Config, resolve proxy.Resolver[User]) (*proxy.Aut
 // authenticateProxy logs why Appkit could not extract a trusted identity.
 func (s *Service) authenticateProxy(r *http.Request) (User, error) {
 	user, err := s.proxy.Authenticate(r)
-	if !errors.Is(err, appkitauth.ErrUnauthenticated) {
-		return user, err
-	}
-
-	// Recheck the pure peer predicate only on rejection; Appkit owns the authentication decision.
-	reason := "missing_identity_headers"
-	if !s.proxy.Trust(r) {
+	var reason string
+	switch {
+	case errors.Is(err, proxy.ErrUntrustedProxy):
 		reason = "untrusted_proxy"
+	case errors.Is(err, proxy.ErrMissingIdentity):
+		reason = "missing_identity_headers"
+	default:
+		// The request middleware owns unexpected authentication errors.
+		return user, err
 	}
 
 	s.logger.DebugContext(r.Context(), "trusted proxy authentication rejected",

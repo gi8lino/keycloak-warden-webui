@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	appkitauth "github.com/containeroo/appkit/auth"
@@ -48,10 +49,15 @@ func (s *Service) oidcFlow(ctx context.Context) (*oidc.Flow, error) {
 }
 
 // BeginOIDC redirects to the configured provider with signed state and PKCE.
+// It owns failure logging for the public login endpoint.
 func (s *Service) BeginOIDC(w http.ResponseWriter, r *http.Request) error {
 	flow, err := s.oidcFlow(r.Context())
 	if err != nil {
-		s.logger.DebugContext(r.Context(), "OIDC login unavailable",
+		if errors.Is(err, appkitauth.ErrForbidden) {
+			return err
+		}
+
+		s.logger.ErrorContext(r.Context(), "OIDC login unavailable",
 			"event", "oidc_authentication_failed",
 			"reason", "provider_discovery_failed",
 		)
@@ -60,7 +66,7 @@ func (s *Service) BeginOIDC(w http.ResponseWriter, r *http.Request) error {
 
 	err = flow.Begin(w, r, s.routePrefix+"/")
 	if err != nil {
-		s.logger.DebugContext(r.Context(), "OIDC login unavailable",
+		s.logger.ErrorContext(r.Context(), "OIDC login unavailable",
 			"event", "oidc_authentication_failed",
 			"reason", "authorization_start_failed",
 		)
@@ -70,10 +76,15 @@ func (s *Service) BeginOIDC(w http.ResponseWriter, r *http.Request) error {
 }
 
 // CompleteOIDC checks verified administrator group membership and creates a browser session.
+// It owns operational failure logging for the public callback endpoint.
 func (s *Service) CompleteOIDC(w http.ResponseWriter, r *http.Request) error {
 	flow, err := s.oidcFlow(r.Context())
 	if err != nil {
-		s.logger.DebugContext(r.Context(), "OIDC login unavailable",
+		if errors.Is(err, appkitauth.ErrForbidden) {
+			return err
+		}
+
+		s.logger.ErrorContext(r.Context(), "OIDC login unavailable",
 			"event", "oidc_authentication_failed",
 			"reason", "provider_discovery_failed",
 		)
@@ -82,7 +93,16 @@ func (s *Service) CompleteOIDC(w http.ResponseWriter, r *http.Request) error {
 
 	identity, _, err := flow.Complete(w, r)
 	if err != nil {
-		s.logger.DebugContext(r.Context(), "OIDC callback rejected",
+		// Provider errors can include token endpoint response bodies; log only the stage.
+		if errors.Is(err, appkitauth.ErrInvalidCredentials) {
+			s.logger.DebugContext(r.Context(), "OIDC callback rejected",
+				"event", "oidc_authentication_failed",
+				"reason", "callback_verification_failed",
+			)
+			return err
+		}
+
+		s.logger.ErrorContext(r.Context(), "OIDC callback failed",
 			"event", "oidc_authentication_failed",
 			"reason", "callback_verification_failed",
 		)
@@ -91,6 +111,14 @@ func (s *Service) CompleteOIDC(w http.ResponseWriter, r *http.Request) error {
 
 	user, err := s.authorizeExternal(r.Context(), identity)
 	if err != nil {
+		// The public callback owns operational errors; shared authorization logs denials only.
+		if !errors.Is(err, appkitauth.ErrForbidden) {
+			s.logger.ErrorContext(r.Context(), "external account resolution failed",
+				"event", "external_authorization_failed",
+				"reason", "account_resolution_failed",
+			)
+		}
+
 		return err
 	}
 

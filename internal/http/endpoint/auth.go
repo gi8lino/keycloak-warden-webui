@@ -27,6 +27,7 @@ func LoginPage(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			}
 
 			if err := identity.BeginOIDC(w, r); err != nil {
+				// BeginOIDC owns failure diagnostics; render only the public response.
 				pages.Problem(r, w, http.StatusServiceUnavailable, "OIDC login unavailable.")
 			}
 		case appkitauth.ModeLocal:
@@ -98,6 +99,7 @@ func LoginLocal(identity *auth.Service, pages *Pages) http.HandlerFunc {
 func OIDCCallback(identity *auth.Service, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if err := identity.CompleteOIDC(w, r); err != nil {
+			// CompleteOIDC owns failure diagnostics; do not log the provider error again.
 			pages.Problem(r, w, http.StatusForbidden, "OIDC authentication failed or administrator group missing.")
 			return
 		}

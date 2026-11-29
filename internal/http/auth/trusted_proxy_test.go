@@ -261,6 +261,12 @@ func TestAuthenticateProxyDiagnostics(t *testing.T) {
 		var logs bytes.Buffer
 		logger := slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 		service := proxyService(t, logger)
+		trust := service.proxy.Trust
+		calls := 0
+		service.proxy.Trust = func(r *http.Request) bool {
+			calls++
+			return trust(r)
+		}
 		request := httptest.NewRequest(http.MethodGet, "/?secret=private-query", nil)
 		request.RemoteAddr = "198.51.100.10:12345"
 		request.Header.Set("Authorization", "Bearer private-token")
@@ -271,6 +277,8 @@ func TestAuthenticateProxyDiagnostics(t *testing.T) {
 		_, err := service.Authenticate(request)
 
 		require.ErrorIs(t, err, appkitauth.ErrUnauthenticated)
+		require.ErrorIs(t, err, proxy.ErrUntrustedProxy)
+		assert.Equal(t, 1, calls)
 		assert.Contains(t, logs.String(), `"level":"DEBUG"`)
 		assert.Contains(t, logs.String(), `"auth_mode":"proxy"`)
 		assert.Contains(t, logs.String(), `"event":"proxy_authentication_rejected"`)
@@ -297,6 +305,7 @@ func TestAuthenticateProxyDiagnostics(t *testing.T) {
 		_, err := service.Authenticate(request)
 
 		require.ErrorIs(t, err, appkitauth.ErrUnauthenticated)
+		require.ErrorIs(t, err, proxy.ErrMissingIdentity)
 		assert.Contains(t, logs.String(), `"level":"DEBUG"`)
 		assert.Contains(t, logs.String(), `"auth_mode":"proxy"`)
 		assert.Contains(t, logs.String(), `"event":"proxy_authentication_rejected"`)
