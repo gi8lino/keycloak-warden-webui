@@ -63,5 +63,6 @@ func authenticationConfig(cfg cli.Flags) (auth.Config, error) {
 	}
 
 	settings.Proxy = resolved
+
 	return settings, nil
 }

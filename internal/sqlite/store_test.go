@@ -15,7 +15,7 @@ import (
 func testStore(t *testing.T) *Store {
 	t.Helper()
 
-	store, err := Open(t.Context(), filepath.Join(t.TempDir(), "warden-webui.db"))
+	store, err := Open(t.Context(), filepath.Join(t.TempDir(), "state.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 
@@ -25,16 +25,24 @@ func testStore(t *testing.T) *Store {
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
+	t.Run("rejects an empty database path", func(t *testing.T) {
+		t.Parallel()
+
+		store, err := Open(t.Context(), "")
+		require.ErrorContains(t, err, "database path is required")
+		assert.Nil(t, store)
+	})
+
 	t.Run("rejects another store until the owner closes", func(t *testing.T) {
 		t.Parallel()
 
-		path := filepath.Join(t.TempDir(), "webui.db")
+		path := filepath.Join(t.TempDir(), "state.db")
 		first, err := Open(t.Context(), path)
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = first.Close() })
 
 		second, err := Open(t.Context(), path)
-		require.ErrorContains(t, err, "another Warden Web UI instance owns database")
+		require.ErrorContains(t, err, "another instance owns database")
 		assert.Nil(t, second)
 		require.NoError(t, first.Close())
 
@@ -45,7 +53,7 @@ func TestOpen(t *testing.T) {
 		// A second Close on the old store must not affect the new owner's lock.
 		require.NoError(t, first.Close())
 		third, err := Open(t.Context(), path)
-		require.ErrorContains(t, err, "another Warden Web UI instance owns database")
+		require.ErrorContains(t, err, "another instance owns database")
 		assert.Nil(t, third)
 	})
 
@@ -53,7 +61,7 @@ func TestOpen(t *testing.T) {
 		t.Parallel()
 
 		root := t.TempDir()
-		path := filepath.Join(root, "webui.db")
+		path := filepath.Join(root, "state.db")
 		store, err := Open(t.Context(), path)
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, store.Close()) })
@@ -62,7 +70,7 @@ func TestOpen(t *testing.T) {
 		require.NoError(t, os.Symlink(path, alias))
 
 		second, err := Open(t.Context(), alias)
-		require.ErrorContains(t, err, "another Warden Web UI instance owns database")
+		require.ErrorContains(t, err, "another instance owns database")
 		assert.Nil(t, second)
 	})
 
@@ -82,10 +90,13 @@ func TestOpen(t *testing.T) {
 	t.Run("releases ownership after a failed migration", func(t *testing.T) {
 		t.Parallel()
 
-		path := filepath.Join(t.TempDir(), "webui.db")
+		path := filepath.Join(t.TempDir(), "state.db")
 		store, err := Open(t.Context(), path)
 		require.NoError(t, err)
-		_, err = store.db.ExecContext(t.Context(), "INSERT INTO schema_migrations VALUES (999999, 1)")
+		futureVersion := latestMigrationVersion(t) + 1
+		_, err = store.db.ExecContext(t.Context(), `
+INSERT INTO schema_migrations (version, applied_at) VALUES (?, 1)
+`, futureVersion)
 		require.NoError(t, err)
 		require.NoError(t, store.Close())
 
@@ -95,7 +106,7 @@ func TestOpen(t *testing.T) {
 
 		db, err := sql.Open("sqlite", path)
 		require.NoError(t, err)
-		_, err = db.ExecContext(t.Context(), "DELETE FROM schema_migrations WHERE version = 999999")
+		_, err = db.ExecContext(t.Context(), "DELETE FROM schema_migrations WHERE version = ?", futureVersion)
 		require.NoError(t, err)
 		require.NoError(t, db.Close())
 
@@ -107,7 +118,7 @@ func TestOpen(t *testing.T) {
 	t.Run("releases ownership after canceled startup", func(t *testing.T) {
 		t.Parallel()
 
-		path := filepath.Join(t.TempDir(), "webui.db")
+		path := filepath.Join(t.TempDir(), "state.db")
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 
@@ -123,7 +134,7 @@ func TestOpen(t *testing.T) {
 	t.Run("creates the database directory and retains the lock file", func(t *testing.T) {
 		t.Parallel()
 
-		path := filepath.Join(t.TempDir(), "nested", "webui.db")
+		path := filepath.Join(t.TempDir(), "nested", "state.db")
 		store, err := Open(t.Context(), path)
 		require.NoError(t, err)
 		require.NoError(t, store.Close())

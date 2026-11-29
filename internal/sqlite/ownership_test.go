@@ -15,8 +15,6 @@ import (
 )
 
 func TestDatabaseOwnership(t *testing.T) {
-	t.Parallel()
-
 	const childPath = "WARDEN_WEBUI_TEST_LOCK_OWNER_PATH"
 	if path := os.Getenv(childPath); path != "" {
 		store, err := Open(t.Context(), path)
@@ -28,7 +26,9 @@ func TestDatabaseOwnership(t *testing.T) {
 		return
 	}
 
-	path := filepath.Join(t.TempDir(), "webui.db")
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "state.db")
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
 
@@ -49,7 +49,7 @@ func TestDatabaseOwnership(t *testing.T) {
 	require.Equal(t, "locked", ready.Text())
 
 	store, err := Open(ctx, path)
-	require.ErrorContains(t, err, "another Warden Web UI instance owns database")
+	require.ErrorContains(t, err, "another instance owns database")
 	assert.Nil(t, store)
 
 	require.NoError(t, cmd.Process.Kill())

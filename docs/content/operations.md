@@ -56,6 +56,8 @@ Migration files live in `internal/sqlite/migrations`. Add new changes as a new n
 
 Like Warden, `make merge-migrations` generates and validates a consolidated baseline under `build/migrations`; `make cleanup-migrations` explicitly replaces the source migrations with it. Before adopting a consolidated baseline, existing installations must first reach the version it replaces. `make test-migrations` tests these maintenance tools.
 
+The Go migration tests discover the embedded migration versions and any `*_baseline.sql` automatically. `make verify` includes the Python consolidation regression tests; the application schema tests do not depend on historical migration filenames.
+
 #### Upgrade an unversioned database
 
 Stop Web UI and back up its SQLite database (including any outstanding WAL data). Use the `sqlite3` CLI on the Web UI database, not Warden's database. From the repository root, set `DB` to the existing Web UI database path:

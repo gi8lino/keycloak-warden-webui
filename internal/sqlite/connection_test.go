@@ -14,23 +14,27 @@ func TestConnectionReplacementPreservesPragmas(t *testing.T) {
 	store.db.SetMaxIdleConns(0)
 
 	var foreignKeys, busyTimeout int
-	require.NoError(t, store.db.QueryRow("PRAGMA foreign_keys").Scan(&foreignKeys))
+	require.NoError(t, store.db.QueryRowContext(t.Context(), "PRAGMA foreign_keys").Scan(&foreignKeys))
 	require.Equal(t, 1, foreignKeys)
-	require.NoError(t, store.db.QueryRow("PRAGMA busy_timeout").Scan(&busyTimeout))
+	require.NoError(t, store.db.QueryRowContext(t.Context(), "PRAGMA busy_timeout").Scan(&busyTimeout))
 	require.Equal(t, 5000, busyTimeout)
 }
 
 func TestDatabaseFilenameEscapesQueryCharacters(t *testing.T) {
 	t.Parallel()
 
-	filename := filepath.Join(t.TempDir(), "webui?mode=ro.db")
+	filename := filepath.Join(t.TempDir(), "state?mode=ro.db")
 	store, err := Open(t.Context(), filename)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
-	require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
+	var actual string
+	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT file FROM pragma_database_list WHERE name = 'main'").Scan(&actual))
+	canonical, err := filepath.EvalSymlinks(filename)
+	require.NoError(t, err)
+	require.Equal(t, canonical, actual)
 }
 
-// TestConnectionConfiguration verifies the same WAL and single-connection policy as Warden.
+// TestConnectionConfiguration verifies the WAL and single-connection policy.
 func TestConnectionConfiguration(t *testing.T) {
 	t.Parallel()
 

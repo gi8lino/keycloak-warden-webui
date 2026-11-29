@@ -25,7 +25,7 @@ var ErrSetupComplete = errors.New("initial setup is already complete")
 type Store struct {
 	// db owns the single SQLite connection used for state changes.
 	db *sql.DB
-	// lock holds exclusive Web UI ownership until the SQLite connection closes.
+	// lock holds exclusive database ownership until the SQLite connection closes.
 	lock *flock.Flock
 }
 
@@ -60,10 +60,10 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	lock := flock.New(canonical+".lock", flock.SetPermissions(0o600))
 	acquired, err := lock.TryLock()
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("lock Web UI database %q: %w", canonical, err), lock.Close())
+		return nil, errors.Join(fmt.Errorf("lock database %q: %w", canonical, err), lock.Close())
 	}
 	if !acquired {
-		return nil, errors.Join(fmt.Errorf("another Warden Web UI instance owns database %q", canonical), lock.Close())
+		return nil, errors.Join(fmt.Errorf("another instance owns database %q", canonical), lock.Close())
 	}
 
 	db, err := openDatabase(ctx, canonical)
@@ -93,11 +93,11 @@ func openDatabase(ctx context.Context, path string) (*sql.DB, error) {
 
 	// WAL persists in the database and allows readers alongside a writer.
 	if _, err := db.ExecContext(ctx, "PRAGMA journal_mode = WAL"); err != nil {
-		return nil, errors.Join(fmt.Errorf("configure Web UI database: %w", err), db.Close())
+		return nil, errors.Join(fmt.Errorf("configure sqlite database: %w", err), db.Close())
 	}
 
 	if err := migrate(ctx, db); err != nil {
-		return nil, errors.Join(fmt.Errorf("migrate Web UI database: %w", err), db.Close())
+		return nil, errors.Join(fmt.Errorf("migrate sqlite database: %w", err), db.Close())
 	}
 
 	if _, err := db.ExecContext(ctx, "PRAGMA optimize = 0x10002"); err != nil {
