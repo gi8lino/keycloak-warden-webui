@@ -37,10 +37,10 @@ func (s *Store) CreateFounder(ctx context.Context, username, passwordHash string
 	defer tx.Rollback() // nolint:errcheck
 
 	result, err := tx.ExecContext(ctx, `
-INSERT INTO local_users (id, username, password_hash)
-VALUES (1, ?, ?)
+INSERT INTO local_users (id, username)
+VALUES (1, ?)
 ON CONFLICT (id) DO NOTHING
-`, username, passwordHash)
+`, username)
 	if err != nil {
 		return fmt.Errorf("create initial administrator: %w", err)
 	}
@@ -51,6 +51,12 @@ ON CONFLICT (id) DO NOTHING
 	}
 	if created == 0 {
 		return ErrSetupComplete
+	}
+
+	if _, err := tx.ExecContext(ctx, `
+INSERT INTO local_credentials (username, password_hash) VALUES (?, ?)
+`, username, passwordHash); err != nil {
+		return err
 	}
 
 	if link != nil {
@@ -70,7 +76,8 @@ func (s *Store) LookupCredential(ctx context.Context, username string) (string, 
 	var hash string
 	err := s.db.QueryRowContext(ctx, `
 SELECT password_hash
-FROM local_users
+FROM local_credentials
+JOIN local_users USING (username)
 WHERE username = ?
   AND enabled = 1
 `, username).Scan(&hash)
@@ -90,11 +97,11 @@ func (s *Store) ChangePassword(ctx context.Context, username, previousHash, pass
 	defer tx.Rollback() // nolint:errcheck
 
 	result, err := tx.ExecContext(ctx, `
-UPDATE local_users
+UPDATE local_credentials
 SET password_hash = ?
 WHERE username = ?
   AND password_hash = ?
-  AND enabled = 1
+  AND EXISTS (SELECT 1 FROM local_users u WHERE u.username = local_credentials.username AND u.enabled = 1)
 `, passwordHash, username, previousHash)
 	if err != nil {
 		return fmt.Errorf("update password: %w", err)

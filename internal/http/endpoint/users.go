@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 
+	appkitauth "github.com/containeroo/appkit/auth"
+
 	"github.com/gi8lino/warden-webui/internal/http/auth"
 )
 
@@ -28,6 +30,8 @@ func Users(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			}
 
 			switch {
+			case errors.Is(err, appkitauth.ErrForbidden):
+				pages.Problem(r, w, http.StatusForbidden, "This operation is not available.")
 			case errors.Is(err, auth.ErrIdentityLinked):
 				pages.Problem(r, w, http.StatusConflict, "Identity already linked or account unavailable.")
 			case errors.Is(err, auth.ErrUsernameTaken):
@@ -35,7 +39,7 @@ func Users(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			case errors.Is(err, auth.ErrAccountUnavailable):
 				pages.Problem(r, w, http.StatusConflict, "This account cannot be changed.")
 			case errors.Is(err, auth.ErrInvalidLocalInput):
-				pages.Problem(r, w, http.StatusBadRequest, "Check the username and password requirements.")
+				pages.Problem(r, w, http.StatusBadRequest, "Check the submitted account details and any password requirements.")
 			default:
 				pages.failure(r, w, err, "Unable to update user.")
 			}
@@ -61,7 +65,16 @@ func Users(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		pages.render(r, w, http.StatusOK, pageData{Title: "User administration", Page: "users", User: actor.Name, Users: users, Links: links, Pending: pending})
+		pages.render(r, w, http.StatusOK, pageData{
+			Title:               "User administration",
+			Page:                "users",
+			User:                actor.Name,
+			Users:               users,
+			Links:               links,
+			Pending:             pending,
+			LocalLoginEnabled:   identity.LocalLoginEnabled(),
+			RegistrationEnabled: identity.RegistrationEnabled(),
+		})
 	}
 }
 
@@ -71,6 +84,8 @@ func updateUser(identity *auth.Service, r *http.Request, actor auth.User) error 
 	switch r.PostForm.Get("operation") {
 	case "link", "unlink":
 		return identity.UpdateIdentity(r.Context(), actor, name, r.PostForm.Get("subject"), r.PostForm.Get("operation") == "link")
+	case "approve":
+		return identity.ApproveExternalAccount(r.Context(), actor, name, r.PostForm.Get("subject"))
 	case "create":
 		return identity.CreateLocalUser(r.Context(), actor, name, r.PostForm.Get("password"))
 	case "enable":

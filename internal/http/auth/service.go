@@ -27,6 +27,8 @@ type Service struct {
 	routePrefix string
 	// authorization is the shared external identity access policy.
 	authorization externalAuthorization
+	// registration allows eligible unknown external identities to create accounts.
+	registration bool
 	// repository owns persisted administrator credentials and session hashes.
 	repository *sqlite.Store
 	// setupRequired caches the persisted bootstrap state until first setup commits.
@@ -104,6 +106,11 @@ func (s *Service) sessionOrigin(r *http.Request) (User, browser.Origin, error) {
 
 // LocalLoginEnabled reports whether password authentication is available.
 func (s *Service) LocalLoginEnabled() bool { return s.policy().LocalEnabled() }
+
+// RegistrationEnabled reports whether automatic external account provisioning is enabled.
+func (s *Service) RegistrationEnabled() bool {
+	return s.mode != appkitauth.ModeLocal && s.registration
+}
 
 // SetupRequired reports the startup-loaded setup state without accessing SQLite.
 func (s *Service) SetupRequired() bool {

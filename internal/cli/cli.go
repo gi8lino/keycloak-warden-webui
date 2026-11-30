@@ -52,6 +52,8 @@ type Flags struct {
 	SetupToken string
 	// SetupSubject optionally links the initial administrator to the configured external provider.
 	SetupSubject string
+	// AllowUserRegistration provisions eligible external administrators on first sign-in.
+	AllowUserRegistration bool
 	// AdminGroups lists external groups eligible for administrator access.
 	AdminGroups []string
 	// AllowAnyExternalGroup explicitly disables the external group requirement.
@@ -123,6 +125,11 @@ func RegisterAuthentication(tf *tinyflags.FlagSet, cfg *Flags) func() {
 
 	appkitconfig.RegisterProxy(tf, &cfg.Proxy)
 	appkitconfig.RegisterOIDC(tf, &cfg.OIDC)
+
+	tf.BoolVar(&cfg.AllowUserRegistration, "allow-user-registration", false,
+		"Automatically provision eligible external administrators").
+		Section(appkitconfig.SectionAuthentication).
+		Strict()
 
 	tf.StringSliceVar(&cfg.AdminGroups, "admin-groups", nil, "External groups eligible for administration (any match)").
 		Section(appkitconfig.SectionAuthentication).

@@ -14,8 +14,10 @@ var ErrUsernameTaken = errors.New("username is already registered")
 // LocalUsers lists accounts without exposing credential material.
 func (s *Store) LocalUsers(ctx context.Context) ([]accounts.LocalUser, error) {
 	rows, err := s.db.QueryContext(ctx, `
-SELECT username, enabled, id = 1
-FROM local_users
+SELECT u.username, u.enabled, u.id = 1, c.username IS NOT NULL,
+       EXISTS (SELECT 1 FROM identity_links i WHERE i.username = u.username)
+FROM local_users u
+LEFT JOIN local_credentials c USING (username)
 ORDER BY username
 `)
 	if err != nil {
@@ -26,7 +28,7 @@ ORDER BY username
 	var users []accounts.LocalUser
 	for rows.Next() {
 		var u accounts.LocalUser
-		if err := rows.Scan(&u.Username, &u.Enabled, &u.Founder); err != nil {
+		if err := rows.Scan(&u.Username, &u.Enabled, &u.Founder, &u.HasLocalCredentials, &u.HasExternalIdentity); err != nil {
 			return nil, err
 		}
 
@@ -38,26 +40,41 @@ ORDER BY username
 
 // CreateLocalUser persists an additional administrator after initial setup.
 func (s *Store) CreateLocalUser(ctx context.Context, name, hash string) error {
-	result, err := s.db.ExecContext(ctx, `
-INSERT INTO local_users (username, password_hash)
-SELECT ?, ?
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() // nolint:errcheck
+
+	result, err := tx.ExecContext(ctx, `
+INSERT INTO local_users (username)
+SELECT ?
 WHERE EXISTS (
     SELECT 1
     FROM local_users
     WHERE id = 1
 )
 ON CONFLICT (username) DO NOTHING
-`, name, hash)
+`, name)
 	if err != nil {
 		return err
 	}
 
 	count, err := result.RowsAffected()
-	if err == nil && count == 0 {
+	if err != nil {
+		return err
+	}
+	if count == 0 {
 		return ErrUsernameTaken
 	}
 
-	return err
+	if _, err := tx.ExecContext(ctx, `
+INSERT INTO local_credentials (username, password_hash) VALUES (?, ?)
+`, name, hash); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
 // SetLocalAccess updates an additional account and invalidates its sessions when disabled.

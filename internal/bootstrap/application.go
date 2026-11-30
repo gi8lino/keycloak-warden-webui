@@ -49,6 +49,7 @@ func authenticationConfig(cfg cli.Flags) (auth.Config, error) {
 		RoutePrefix:           cfg.Server.RoutePrefix,
 		SessionLifetime:       cfg.Authentication.SessionLifetime,
 		LocalLogin:            cfg.Authentication.LocalLogin,
+		AllowUserRegistration: cfg.AllowUserRegistration,
 		AdminGroups:           slices.Clone(cfg.AdminGroups),
 		AllowAnyExternalGroup: cfg.AllowAnyExternalGroup,
 		SetupToken:            cfg.SetupToken,

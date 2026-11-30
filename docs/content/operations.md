@@ -66,7 +66,7 @@ Use `make test` for Go unit tests, `make test-race` for the race detector, and `
 
 Web UI applies embedded, numbered SQL migrations automatically on startup. Each upgrade and its `schema_migrations` records commit together; a failed migration rolls back the upgrade. Existing unversioned databases require the one-time manual upgrade below. A database from a newer schema version is rejected rather than opened by an older binary. Back up the database before upgrading; downgrades require a compatible backup.
 
-Migration files live in `internal/sqlite/migrations`. Add new changes as a new numbered SQL file instead of editing an applied migration. Connection setup stays in `store.go`, migration execution in `migrations.go`, and account/session queries in their respective files.
+Migration files live in `internal/sqlite/migrations`. Add new changes as a new numbered SQL file instead of editing an applied migration. The external-account migration preserves existing password hashes in `local_credentials`, along with accounts, identity mappings, preferences and sessions. New external accounts need no local credential row. It also records explicitly unlinked identities to prevent automatic re-registration. Connection setup stays in `store.go`, migration execution in `migrations.go`, and account/session queries in their respective files.
 
 Like Warden, `make merge-migrations` generates and validates a consolidated baseline under `build/migrations`; `make cleanup-migrations` explicitly replaces the source migrations with it. Before adopting a consolidated baseline, existing installations must first reach the version it replaces. `make test-migrations` tests these maintenance tools.
 

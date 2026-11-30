@@ -33,6 +33,9 @@ func newExternalAuthorization(cfg Config) (externalAuthorization, error) {
 	}
 
 	if policy.allowAnyGroup {
+		if cfg.AllowUserRegistration {
+			return externalAuthorization{}, errors.New("allow-user-registration requires admin-groups")
+		}
 		if len(policy.groups) != 0 {
 			return externalAuthorization{}, errors.New("admin-groups and allow-any-external-group are mutually exclusive")
 		}
@@ -76,5 +79,5 @@ func (s *Service) authorizeExternal(ctx context.Context, identity appkitauth.Ext
 	}
 
 	// The caller owns operational failures; this shared policy logs only rejections.
-	return s.resolveExternal(ctx, identity.Issuer, identity.Subject)
+	return s.resolveExternal(ctx, identity)
 }

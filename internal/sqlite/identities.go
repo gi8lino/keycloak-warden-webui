@@ -34,7 +34,13 @@ ON CONFLICT (issuer, subject) DO NOTHING
 
 // UnlinkIdentity drops the mapping and invalidates sessions bound to it by foreign key.
 func (s *Store) UnlinkIdentity(ctx context.Context, link accounts.IdentityLink) error {
-	result, err := s.db.ExecContext(ctx, `
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() // nolint:errcheck
+
+	result, err := tx.ExecContext(ctx, `
 DELETE FROM identity_links
 WHERE issuer = ?
   AND subject = ?
@@ -45,11 +51,22 @@ WHERE issuer = ?
 	}
 
 	n, err := result.RowsAffected()
-	if err == nil && n == 0 {
+	if err != nil {
+		return err
+	}
+	if n == 0 {
 		return ErrNotFound
 	}
 
-	return err
+	if _, err := tx.ExecContext(ctx, `
+INSERT INTO revoked_identities (issuer, subject) VALUES (?, ?)
+ON CONFLICT DO NOTHING
+`, link.Issuer, link.Subject); err != nil {
+		return err
+	}
+
+	// Removing session_links by cascade invalidates the associated sessions.
+	return tx.Commit()
 }
 
 // ResolveIdentity finds the enabled local administrator owning a verified identity.
@@ -159,6 +176,132 @@ WHERE p.issuer = ?
 	if err == nil && count == 0 {
 		return ErrNotFound
 	}
+
+	return err
+}
+
+// ResolveExternalAccount resolves an existing enabled account or atomically provisions
+// a new passwordless account. Revoked identities require explicit approval again.
+func (s *Store) ResolveExternalAccount(ctx context.Context, link accounts.IdentityLink, fallback string, registration bool) (string, error) {
+	// Existing linked users take the read-only path on every proxy request.
+	name, err := s.ResolveIdentity(ctx, link.Issuer, link.Subject)
+	if err == nil {
+		return name, nil
+	}
+	if !errors.Is(err, ErrNotFound) {
+		return "", err
+	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback() // nolint:errcheck
+
+	// Recheck ownership in the transaction, including disabled accounts.
+	var enabled bool
+	err = tx.QueryRowContext(ctx, `
+SELECT username, enabled
+FROM identity_links JOIN local_users USING (username)
+WHERE issuer = ? AND subject = ?
+`, link.Issuer, link.Subject).Scan(&name, &enabled)
+	if err == nil {
+		if !enabled {
+			return "", ErrNotFound
+		}
+		return name, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", err
+	}
+
+	var eligible bool
+	if err := tx.QueryRowContext(ctx, `
+SELECT EXISTS (SELECT 1 FROM local_users WHERE id = 1)
+   AND NOT EXISTS (SELECT 1 FROM revoked_identities WHERE issuer = ? AND subject = ?)
+`, link.Issuer, link.Subject).Scan(&eligible); err != nil {
+		return "", err
+	}
+
+	if registration && eligible {
+		// A username collision never grants ownership of an existing account.
+		err = insertExternalAccount(ctx, tx, link)
+		if errors.Is(err, ErrUsernameTaken) && link.Username != fallback {
+			link.Username = fallback
+			err = insertExternalAccount(ctx, tx, link)
+		}
+		if err == nil {
+			if err := tx.Commit(); err != nil {
+				return "", err
+			}
+			return link.Username, nil
+		}
+		if !errors.Is(err, ErrUsernameTaken) {
+			return "", err
+		}
+	}
+
+	if _, err := tx.ExecContext(ctx, `
+INSERT INTO pending_identities (issuer, subject)
+SELECT ?, ?
+WHERE EXISTS (SELECT 1 FROM local_users WHERE id = 1)
+ON CONFLICT DO NOTHING
+`, link.Issuer, link.Subject); err != nil {
+		return "", err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", err
+	}
+
+	return "", ErrNotFound
+}
+
+// ApproveExternalAccount creates a passwordless account for a previously verified pending subject.
+func (s *Store) ApproveExternalAccount(ctx context.Context, link accounts.IdentityLink) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() // nolint:errcheck
+
+	var pending bool
+	if err := tx.QueryRowContext(ctx, `
+SELECT EXISTS (SELECT 1 FROM pending_identities WHERE issuer = ? AND subject = ?)
+   AND EXISTS (SELECT 1 FROM local_users WHERE id = 1)
+`, link.Issuer, link.Subject).Scan(&pending); err != nil {
+		return err
+	}
+	if !pending {
+		return ErrNotFound
+	}
+
+	if err := insertExternalAccount(ctx, tx, link); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+// insertExternalAccount creates the account and mapping in the caller's transaction.
+func insertExternalAccount(ctx context.Context, tx *sql.Tx, link accounts.IdentityLink) error {
+	result, err := tx.ExecContext(ctx, `
+INSERT INTO local_users (username) VALUES (?)
+ON CONFLICT (username) DO NOTHING
+`, link.Username)
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return ErrUsernameTaken
+	}
+
+	_, err = tx.ExecContext(ctx, `
+INSERT INTO identity_links (issuer, subject, username) VALUES (?, ?, ?)
+`, link.Issuer, link.Subject, link.Username)
 
 	return err
 }

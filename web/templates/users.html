@@ -1,8 +1,9 @@
 {{define "users"}}
 <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70" aria-labelledby="administrators-heading">
   <header class="border-b border-zinc-800 px-6 py-5">
-    <h2 id="administrators-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Local administrators</h2>
+    <h2 id="administrators-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Administrators</h2>
     <p class="mt-1 text-sm text-zinc-400">Accounts authorized to administer Warden.</p>
+    <p class="mt-1 text-sm text-zinc-400">Local login: {{if .LocalLoginEnabled}}Enabled{{else}}Disabled{{end}}{{if ne .Mode "local"}} · Automatic registration: {{if .RegistrationEnabled}}Enabled{{else}}Disabled{{end}}{{end}}</p>
   </header>
   {{if .Users}}
     <div class="overflow-x-auto">
@@ -12,6 +13,7 @@
             <th scope="col" class="px-6 py-3">Username</th>
             <th scope="col" class="px-6 py-3">Status</th>
             <th scope="col" class="px-6 py-3">Account</th>
+            <th scope="col" class="px-6 py-3">Authentication</th>
             <th scope="col" class="px-6 py-3 text-right">Actions</th>
           </tr>
         </thead>
@@ -27,6 +29,10 @@
               <td class="px-6 py-3 text-zinc-300">
                 {{if .Founder}}Initial administrator{{else}}Administrator{{end}}
                 {{if eq .Username $.User}}<span class="block text-xs text-zinc-500">Current account</span>{{end}}
+              </td>
+              <td class="px-6 py-3 text-zinc-300">
+                {{if .HasExternalIdentity}}<span class="block">External identity</span>{{end}}
+                {{if .HasLocalCredentials}}Local password{{else}}<span class="text-xs text-zinc-400">No local password</span>{{end}}
               </td>
               <td class="px-6 py-3 text-right">
                 {{if and (not .Founder) (ne .Username $.User)}}
@@ -107,7 +113,7 @@
   <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70" aria-labelledby="pending-heading">
     <header class="border-b border-zinc-800 px-6 py-5">
       <h2 id="pending-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Pending sign-ins</h2>
-      <p class="mt-1 text-sm text-zinc-400">Assign a verified identity to an enabled administrator account to approve access.</p>
+      <p class="mt-1 text-sm text-zinc-400">Create a passwordless administrator or link the verified identity to an existing enabled account.</p>
     </header>
     {{if .Pending}}
       <div class="overflow-x-auto">
@@ -115,27 +121,38 @@
           <thead class="bg-zinc-800/60 text-xs font-semibold uppercase tracking-wider text-zinc-400">
             <tr>
               <th scope="col" class="px-6 py-3">{{if eq .Mode "oidc"}}OIDC subject{{else}}Proxy username{{end}}</th>
-              <th scope="col" class="px-6 py-3">Local account</th>
-              <th scope="col" class="px-6 py-3 text-right">Actions</th>
+              <th scope="col" class="px-6 py-3">New account</th>
+              <th scope="col" class="px-6 py-3">Existing account</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-zinc-800">
-            {{range $index, $subject := .Pending}}
+            {{range $subject := .Pending}}
               <tr class="hover:bg-zinc-800/60">
                 <th scope="row" class="break-all px-6 py-3 font-medium text-zinc-100">{{$subject}}</th>
                 <td class="px-6 py-3">
-                  <form id="pending-{{$index}}" method="post" action="{{$.Prefix}}/admin/users">
+                  <form method="post" action="{{$.Prefix}}/admin/users" class="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="subject" value="{{$subject}}" />
+                    <input type="hidden" name="operation" value="approve" />
+                    <input
+                      name="username"
+                      required
+                      maxlength="64"
+                      aria-label="New account for {{$subject}}"
+                      placeholder="Username"
+                      class="min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-cyan-500 focus:outline-none"
+                    />
+                    <button type="submit" class="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-zinc-950 hover:bg-cyan-400">Approve sign-in</button>
+                  </form>
+                </td>
+                <td class="px-6 py-3">
+                  <form method="post" action="{{$.Prefix}}/admin/users" class="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="subject" value="{{$subject}}" />
                     <input type="hidden" name="operation" value="link" />
                     <select
                       name="username"
                       required
-                      aria-label="Local account for {{$subject}}"
-                      class="
-                        w-full min-w-0 rounded-lg border border-zinc-700 bg-zinc-950
-                        px-3 py-2 text-sm text-zinc-100 focus:border-cyan-500
-                        focus:outline-none
-                      "
+                      aria-label="Existing account for {{$subject}}"
+                      class="min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-cyan-500 focus:outline-none"
                     >
                       <option value="">Choose an account</option>
                       {{range $.Users}}
@@ -144,18 +161,8 @@
                         {{end}}
                       {{end}}
                     </select>
+                    <button type="submit" class="rounded-lg border border-zinc-700 px-3 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800">Link account</button>
                   </form>
-                </td>
-                <td class="px-6 py-3 text-right">
-                  <button
-                    type="submit"
-                    form="pending-{{$index}}"
-                    class="
-                      rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold
-                      text-zinc-950 hover:bg-cyan-400 focus-visible:outline-2
-                      focus-visible:outline-cyan-300
-                    "
-                  >Approve sign-in</button>
                 </td>
               </tr>
             {{end}}
@@ -168,9 +175,10 @@
   </section>
 {{end}}
 
+{{if .LocalLoginEnabled}}
 <section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6" aria-labelledby="add-administrator-heading">
-  <h2 id="add-administrator-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Add administrator</h2>
-  <p class="mt-1 text-sm text-zinc-400">This user can manage bans and other local administrators.</p>
+  <h2 id="add-administrator-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Add local administrator</h2>
+  <p class="mt-1 text-sm text-zinc-400">Create an administrator with a password for local sign-in.</p>
   <form method="post" action="{{.Prefix}}/admin/users" class="mt-4 grid gap-4 sm:grid-cols-2">
     <input type="hidden" name="operation" value="create" />
     <label class="grid gap-2 text-sm font-medium text-zinc-300" for="administrator-username">
@@ -214,4 +222,5 @@
     </div>
   </form>
 </section>
+{{end}}
 {{end}}

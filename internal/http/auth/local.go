@@ -117,7 +117,7 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 		"external_identity_linked", link != nil,
 	)
 
-	if link != nil {
+	if link != nil || !s.LocalLoginEnabled() {
 		return nil
 	}
 	// A setup commit cannot be rolled back if issuing a session fails; normal login remains available.
@@ -207,7 +207,7 @@ func (s *Service) LocalUsers(ctx context.Context, actor User) ([]accounts.LocalU
 
 // CreateLocalUser validates and hashes the new administrator's initial password.
 func (s *Service) CreateLocalUser(ctx context.Context, actor User, name, password string) error {
-	if actor.Name == "" {
+	if actor.Name == "" || !s.LocalLoginEnabled() {
 		return appkitauth.ErrForbidden
 	}
 
@@ -235,7 +235,12 @@ func (s *Service) SetLocalAccess(ctx context.Context, actor User, name string, e
 
 // validLocalCredentials checks the username and password policy for new accounts.
 func validLocalCredentials(name, password string) bool {
-	return name != "" && len(name) <= maxUsernameLength && validLocalPassword(password)
+	return validUsername(name) && validLocalPassword(password)
+}
+
+// validUsername bounds an account name and excludes control characters.
+func validUsername(name string) bool {
+	return strings.TrimSpace(name) != "" && len(name) <= maxUsernameLength && !strings.ContainsAny(name, "\x00\r\n\t")
 }
 
 // validateSetupCredentials applies the local administrator credential limits.

@@ -33,6 +33,7 @@ func New(ctx context.Context, cfg Config, repository *sqlite.Store) (*Service, e
 		local:         newLocal(repository, manager),
 		routePrefix:   cfg.RoutePrefix,
 		authorization: authorization,
+		registration:  cfg.AllowUserRegistration,
 		repository:    repository,
 		setupSubject:  cfg.SetupSubject,
 		setupDigest:   sha256.Sum256([]byte(cfg.SetupToken)),
@@ -84,13 +85,13 @@ func New(ctx context.Context, cfg Config, repository *sqlite.Store) (*Service, e
 	}
 
 	if required && service.needsSetupIdentity() {
-		return nil, errors.New("initial external setup requires --setup-subject or --local-login")
+		return nil, errors.New("initial external setup requires --setup-subject, --local-login or --allow-user-registration")
 	}
 
 	return service, nil
 }
 
-// needsSetupIdentity identifies external-only deployments without a founder mapping.
+// needsSetupIdentity identifies deployments without a path to administrator access after setup.
 func (s *Service) needsSetupIdentity() bool {
-	return s.mode != appkitauth.ModeLocal && s.setupSubject == "" && !s.recovery
+	return s.mode != appkitauth.ModeLocal && s.setupSubject == "" && !s.recovery && !s.registration
 }

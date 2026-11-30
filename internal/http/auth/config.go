@@ -11,7 +11,7 @@ import (
 
 // Config contains resolved browser authentication policy, independent of CLI parsing.
 type Config struct {
-	// Logger records authentication diagnostics; nil uses the default logger.
+	// Logger records authentication diagnostics; must not be nil.
 	Logger *slog.Logger
 	// Mode selects the primary sign-in method.
 	Mode appkitauth.Mode
@@ -23,9 +23,11 @@ type Config struct {
 	SessionLifetime time.Duration
 	// LocalLogin enables password recovery alongside external authentication.
 	LocalLogin bool
+	// AllowUserRegistration enables automatic provisioning after external authorization.
+	AllowUserRegistration bool
 	// AdminGroups lists external groups eligible for administrator access.
 	AdminGroups []string
-	// AllowAnyExternalGroup explicitly disables group checks, not identity approval.
+	// AllowAnyExternalGroup explicitly disables group checks, not identity approval or local account requirements.
 	AllowAnyExternalGroup bool
 	// SetupToken authorizes creation of the first administrator.
 	SetupToken string

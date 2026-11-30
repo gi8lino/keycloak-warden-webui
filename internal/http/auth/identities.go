@@ -2,7 +2,9 @@ package auth
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"strings"
 
 	appkitauth "github.com/containeroo/appkit/auth"
@@ -13,33 +15,44 @@ import (
 )
 
 // resolveExternal binds the verified subject to an enabled local administrator.
-func (s *Service) resolveExternal(ctx context.Context, issuer, subject string) (User, error) {
-	accounts := provisioning.Accounts[User]{
+func (s *Service) resolveExternal(ctx context.Context, identity appkitauth.ExternalIdentity) (User, error) {
+	if s.SetupRequired() {
+		return User{}, appkitauth.ErrUnauthenticated
+	}
+
+	resolver := provisioning.Accounts[User]{
 		Resolve:         s.lookupAdministrator,
 		IsAdministrator: func(u User) bool { return u.Name != "" },
 	}
 
-	return accounts.Login(
+	return resolver.Login(
 		ctx,
 		provisioning.AccessPolicy{
 			RequireAdministrator: true,
+			AllowRegistration:    s.RegistrationEnabled(),
 		},
 		provisioning.Identity{
-			Issuer:   issuer,
-			Subject:  subject,
-			Username: subject,
+			Issuer:   identity.Issuer,
+			Subject:  identity.Subject,
+			Username: identity.Username,
 		})
 }
 
-// lookupAdministrator resolves explicit links from the local administrator directory.
-func (s *Service) lookupAdministrator(ctx context.Context, id provisioning.Identity, _ bool) (User, error) {
-	issuer, subject := id.Issuer, id.Subject
-	name, err := s.repository.ResolveIdentity(ctx, issuer, subject)
-	if errors.Is(err, sqlite.ErrNotFound) {
-		if err := s.repository.RecordPendingIdentity(ctx, issuer, subject); err != nil {
-			return User{}, err
-		}
+// lookupAdministrator resolves a verified subject without adopting accounts by name.
+func (s *Service) lookupAdministrator(ctx context.Context, id provisioning.Identity, registration bool) (User, error) {
+	// Preserve opaque identity keys; use the provider username only as a display label.
+	fallback := externalUsername(id.Issuer, id.Subject)
+	name := strings.TrimSpace(id.Username)
+	if !validUsername(name) {
+		name = fallback
+	}
 
+	name, err := s.repository.ResolveExternalAccount(ctx, accounts.IdentityLink{
+		Issuer:   id.Issuer,
+		Subject:  id.Subject,
+		Username: name,
+	}, fallback, registration)
+	if errors.Is(err, sqlite.ErrNotFound) {
 		s.logger.DebugContext(ctx, "external authorization rejected",
 			"event", "external_authorization_rejected",
 			"reason", "no_enabled_account_mapping",
@@ -51,7 +64,27 @@ func (s *Service) lookupAdministrator(ctx context.Context, id provisioning.Ident
 		return User{}, err
 	}
 
-	return User{Name: name, Issuer: issuer, Subject: subject}, nil
+	return User{Name: name, Issuer: id.Issuer, Subject: id.Subject}, nil
+}
+
+// externalUsername provides a stable alternative for invalid or already-used names.
+func externalUsername(issuer, subject string) string {
+	digest := sha256.Sum256([]byte(fmt.Sprintf("%d:%s%s", len(issuer), issuer, subject)))
+	return fmt.Sprintf("external-%x", digest[:16])
+}
+
+// ApproveExternalAccount creates an administrator without a local password.
+func (s *Service) ApproveExternalAccount(ctx context.Context, actor User, name, subject string) error {
+	name = strings.TrimSpace(name)
+	if !s.canUpdateIdentity(actor, subject) || !validUsername(name) {
+		return ErrInvalidLocalInput
+	}
+
+	return accountOperationError(s.repository.ApproveExternalAccount(ctx, accounts.IdentityLink{
+		Username: name,
+		Issuer:   s.issuer,
+		Subject:  subject,
+	}))
 }
 
 // IdentityLinks lists explicit mappings for the authenticated administration page.

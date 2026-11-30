@@ -45,9 +45,9 @@ Use **Release** to release all active sources of an existing decision. This can 
 
 ## User administration
 
-Open **User administration** to create additional local administrator accounts and enable or disable them. The first (founder) account cannot be disabled; administrators cannot disable their own account through the UI. Each account has administrator-level access rather than a separate per-role permission set.
+Open **User administration** to review administrator accounts, local credentials, and external identity mappings and enable or disable accounts. Additional password-based administrators can only be created when local sign-in is available. The first (founder) account cannot be disabled; administrators cannot disable their own account through the UI. Each account has administrator-level access rather than a separate per-role permission set.
 
-For OIDC or trusted proxy mode, a user who authenticates successfully at the identity provider but has no approved local mapping is recorded under **Pending sign-ins**. You can approve that verified subject for a chosen account. After approval, ask the user to sign in again. Linked identities are scoped to the active provider; unlinking a subject removes its access and invalidates sessions associated with the mapping.
+For OIDC or trusted proxy mode, eligible external identities without an approved mapping can appear under **Pending sign-ins**. When automatic registration is disabled, you can approve that verified subject by creating a passwordless account or linking an existing enabled account. When enabled, new eligible subjects are normally provisioned automatically; explicitly unlinked identities still require approval. After approval, ask the user to sign in again. Linked identities are scoped to the active provider; unlinking a subject removes its access and invalidates sessions associated with the mapping.
 
 For local accounts, the user menu provides **Preferences** and **Sign out**. Local password changes are offered when local password authentication is available. For recovery scenarios under external authentication, see [Authentication](authentication.md).
 

@@ -7,6 +7,7 @@ import (
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	appkitconfig "github.com/containeroo/appkit/config"
+	"github.com/gi8lino/warden-webui/internal/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -143,4 +144,77 @@ func TestAuthorizeExternalDiagnostics(t *testing.T) {
 	assert.Contains(t, logs.String(), `"reason":"group_mismatch"`)
 	assert.NotContains(t, logs.String(), "private-subject")
 	assert.NotContains(t, logs.String(), "private-group")
+}
+
+func TestExternalRegistration(t *testing.T) {
+	t.Parallel()
+
+	t.Run("registration without an administrator group is rejected", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := newExternalAuthorization(Config{
+			Mode:                  appkitauth.ModeProxy,
+			AllowAnyExternalGroup: true,
+			AllowUserRegistration: true,
+		})
+
+		require.ErrorContains(t, err, "allow-user-registration requires admin-groups")
+	})
+
+	t.Run("eligible external identity is provisioned without a password", func(t *testing.T) {
+		t.Parallel()
+
+		cfg := localConfig()
+		cfg.Mode = appkitauth.ModeOIDC
+		cfg.LocalLogin = true
+		cfg.AllowUserRegistration = true
+		cfg.AdminGroups = []string{"admins"}
+		cfg.OIDC.Issuer = "https://provider.example"
+		cfg.OIDC.GroupClaim = "groups"
+		store := authStore(t)
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "founder", "hash"))
+		service, err := New(t.Context(), cfg, store)
+		require.NoError(t, err)
+
+		identity := appkitauth.ExternalIdentity{
+			Issuer:   cfg.OIDC.Issuer,
+			Subject:  "stable-subject",
+			Username: "alice",
+			Groups:   []string{"admins"},
+		}
+		user, err := service.authorizeExternal(t.Context(), identity)
+		require.NoError(t, err)
+		assert.Equal(t, "alice", user.Name)
+		assert.False(t, user.Local)
+		_, err = store.LookupCredential(t.Context(), user.Name)
+		require.ErrorIs(t, err, sqlite.ErrNotFound)
+	})
+
+	t.Run("ineligible external identity cannot register or request approval", func(t *testing.T) {
+		t.Parallel()
+
+		cfg := localConfig()
+		cfg.Mode = appkitauth.ModeProxy
+		cfg.Proxy = testProxyConfig()
+		cfg.AllowUserRegistration = true
+		cfg.AdminGroups = []string{"admins"}
+		store := authStore(t)
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "founder", "hash"))
+		service, err := New(t.Context(), cfg, store)
+		require.NoError(t, err)
+
+		_, err = service.authorizeExternal(t.Context(), appkitauth.ExternalIdentity{
+			Issuer:   proxyIssuer,
+			Subject:  "subject",
+			Username: "alice",
+			Groups:   []string{"readers"},
+		})
+		require.ErrorIs(t, err, appkitauth.ErrForbidden)
+		users, err := store.LocalUsers(t.Context())
+		require.NoError(t, err)
+		assert.Len(t, users, 1)
+		pending, err := service.PendingIdentities(t.Context())
+		require.NoError(t, err)
+		assert.Empty(t, pending)
+	})
 }

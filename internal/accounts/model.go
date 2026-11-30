@@ -5,6 +5,10 @@ package accounts
 type LocalUser struct {
 	// Username is the local sign-in identifier.
 	Username string
+	// HasLocalCredentials indicates that the account has a local password.
+	HasLocalCredentials bool
+	// HasExternalIdentity indicates that an external identity is linked to the account.
+	HasExternalIdentity bool
 	// Enabled determines whether the account can sign in.
 	Enabled bool
 	// Founder identifies the bootstrap administrator whose access is protected.

@@ -79,7 +79,8 @@ LEFT JOIN identity_links i
     AND i.username = s.username
 WHERE s.token_hash = ?
   AND s.expires_at > ?
-  AND (s.is_local = 1 OR i.username IS NOT NULL)
+  AND ((s.is_local = 1 AND EXISTS (SELECT 1 FROM local_credentials c WHERE c.username = s.username))
+       OR (s.is_local = 0 AND i.username IS NOT NULL))
 `, hash, time.Now().UnixNano()).Scan(&user.Name, &local, &user.Issuer, &user.Subject)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Session{}, ErrNotFound

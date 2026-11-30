@@ -100,7 +100,11 @@ type pageData struct {
 	Overview overviewNavigation
 	// LocalUser permits local account actions only for local sessions.
 	LocalUser bool
-	// Users lists local accounts on the administration page.
+	// LocalLoginEnabled permits creation of local password accounts.
+	LocalLoginEnabled bool
+	// RegistrationEnabled indicates whether external accounts are automatically provisioned.
+	RegistrationEnabled bool
+	// Users lists administrator accounts on the administration page.
 	Users []accounts.LocalUser
 	// Links shows the verified identities assigned to accounts.
 	Links []accounts.IdentityLink

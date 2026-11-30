@@ -50,7 +50,16 @@ func TestParse(t *testing.T) {
 		assert.Equal(t, appkitauth.ModeLocal, cfg.Mode())
 		assert.Empty(t, cfg.AdminGroups)
 		assert.False(t, cfg.AllowAnyExternalGroup)
+		assert.False(t, cfg.AllowUserRegistration)
 		assert.Equal(t, "/data/test.db", cfg.Database)
+	})
+
+	t.Run("automatic registration is explicitly enabled", func(t *testing.T) {
+		t.Parallel()
+
+		cfg, err := Parse([]string{"--allow-user-registration=true"}, "dev")
+		require.NoError(t, err)
+		assert.True(t, cfg.AllowUserRegistration)
 	})
 
 	t.Run("accepts multiple administrator groups", func(t *testing.T) {

@@ -19,6 +19,8 @@ Web UI has **one CLI flag set** (no subcommands). All options are available as f
 | `WARDEN_WEBUI__PUBLIC_URL`                 | Exact browser-visible URL, including scheme, host, port, and any path prefix                                                   |
 | `WARDEN_WEBUI__ROUTE_PREFIX`               | Optional application mount path, such as `/ui`                                                                                 |
 | `WARDEN_WEBUI__AUTH_MODE`                  | Authentication mode: `local` (default), `oidc`, or `proxy`                                                                     |
+| `WARDEN_WEBUI__ALLOW_USER_REGISTRATION`    | Automatically provision eligible external administrators (default `false`; requires groups)                                    |
+| `WARDEN_WEBUI__LOCAL_LOGIN`                | Enable local password recovery alongside external authentication (default `false`)                                             |
 | `WARDEN_WEBUI__ADMIN_GROUPS`               | Comma-separated eligible external groups (any match; no default)                                                               |
 | `WARDEN_WEBUI__ALLOW_ANY_EXTERNAL_GROUP`   | Explicitly waive the group gate for approved external administrators (default `false`; mutually exclusive with `ADMIN_GROUPS`) |
 

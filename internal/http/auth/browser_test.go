@@ -33,10 +33,15 @@ func authStore(t *testing.T) *sqlite.Store {
 	return store
 }
 
+// testLogger discards authentication diagnostics unless a test explicitly captures them.
+func testLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
+
 // localConfig supplies the deployment settings for password authentication tests.
 func localConfig() Config {
 	return Config{
-		Logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Logger:          testLogger(),
 		PublicURL:       "http://127.0.0.1:8082",
 		Mode:            appkitauth.ModeLocal,
 		SessionLifetime: time.Hour,
@@ -72,11 +77,8 @@ func TestNew(t *testing.T) {
 	t.Run("defaults to local mode", func(t *testing.T) {
 		t.Parallel()
 
-		cfg := localConfig()
-
-		service, err := New(t.Context(), cfg, authStore(t))
+		service, err := New(t.Context(), localConfig(), authStore(t))
 		require.NoError(t, err)
-		require.NotNil(t, service.logger)
 		assert.Equal(t, appkitauth.ModeLocal, service.Mode())
 		assert.True(t, service.SetupRequired())
 	})
@@ -101,6 +103,31 @@ func TestNew(t *testing.T) {
 		cfg.SetupToken = ""
 		_, err := New(t.Context(), cfg, store)
 		require.NoError(t, err)
+	})
+
+	t.Run("registration permits external setup without a linked founder or recovery", func(t *testing.T) {
+		t.Parallel()
+
+		cfg := localConfig()
+		cfg.Mode = appkitauth.ModeProxy
+		cfg.Proxy = testProxyConfig()
+		cfg.AdminGroups = []string{"admins"}
+		cfg.AllowUserRegistration = true
+		service, err := New(t.Context(), cfg, authStore(t))
+		require.NoError(t, err)
+
+		response := httptest.NewRecorder()
+		request := httptest.NewRequest(http.MethodPost, "/setup", nil)
+		require.NoError(t, service.SetupLocal(response, request, testSetupToken, "founder", "correct-password"))
+		assert.Empty(t, response.Result().Cookies())
+		assert.False(t, service.SetupRequired())
+
+		request.RemoteAddr = "127.0.0.1:12345"
+		request.Header.Set("X-Forwarded-User", "alice")
+		request.Header.Set("X-Forwarded-Groups", "admins")
+		user, err := service.Authenticate(request)
+		require.NoError(t, err)
+		assert.Equal(t, "alice", user.Name)
 	})
 
 	t.Run("requires repository", func(t *testing.T) {
@@ -271,4 +298,38 @@ type failingSessionStore struct {
 // Create simulates unavailable session persistence after the administrator has committed.
 func (s failingSessionStore) Create(context.Context, string, User, time.Time) error {
 	return s.err
+}
+
+func TestProxyRecoveryLogin(t *testing.T) {
+	t.Parallel()
+
+	cfg := localConfig()
+	cfg.Mode = appkitauth.ModeProxy
+	cfg.Proxy = testProxyConfig()
+	cfg.AdminGroups = []string{"admins"}
+	cfg.LocalLogin = true
+	cfg.AllowUserRegistration = true
+	service, err := New(t.Context(), cfg, authStore(t))
+	require.NoError(t, err)
+
+	request := httptest.NewRequest(http.MethodPost, "/setup", nil)
+	require.NoError(t, service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "founder", "correct-password"))
+
+	response := httptest.NewRecorder()
+	require.NoError(t, service.SignInLocal(response, request, "founder", "correct-password"))
+	cookies := response.Result().Cookies()
+	require.Len(t, cookies, 1)
+
+	// A recovery session does not depend on the external proxy's identity headers.
+	authenticated := httptest.NewRequest(http.MethodGet, "/", nil)
+	authenticated.AddCookie(cookies[0])
+	user, err := service.Authenticate(authenticated)
+	require.NoError(t, err)
+	assert.True(t, user.Local)
+	assert.Equal(t, "founder", user.Name)
+	require.NoError(t, service.CreateLocalUser(t.Context(), user, "recovery-admin", "correct-password"))
+
+	service.recovery = false
+	_, err = service.Authenticate(authenticated)
+	require.ErrorIs(t, err, appkitauth.ErrUnauthenticated)
 }

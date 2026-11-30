@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -53,6 +54,60 @@ func TestMigrate(t *testing.T) {
 		t.Cleanup(func() { require.NoError(t, store.Close()) })
 
 		assert.Equal(t, before, migrationHistory(t, store.db))
+	})
+
+	t.Run("preserves legacy password credentials and account state", func(t *testing.T) {
+		t.Parallel()
+
+		// Discover the initial migration rather than depending on its filename or version.
+		db := baselineDatabase(t)
+		planned, err := planMigrations(migrationFiles)
+		require.NoError(t, err)
+		name := path.Join("migrations", planned[0].name)
+		body, err := fs.ReadFile(migrationFiles, name)
+		require.NoError(t, err)
+		require.NoError(t, migrateFrom(t.Context(), db, fstest.MapFS{name: {Data: body}}))
+
+		var legacy bool
+		require.NoError(t, db.QueryRowContext(t.Context(), `
+SELECT EXISTS (SELECT 1 FROM pragma_table_info('local_users') WHERE name = 'password_hash')
+`).Scan(&legacy))
+		if !legacy {
+			t.Skip("legacy credential schema has been consolidated")
+		}
+
+		_, err = db.ExecContext(t.Context(), `
+INSERT INTO local_users (id, username, password_hash) VALUES (1, 'founder', 'old-hash');
+INSERT INTO identity_links (issuer, subject, username) VALUES ('issuer', 'subject', 'founder');
+INSERT INTO user_themes (username, theme) VALUES ('founder', 'Dark');
+`)
+		require.NoError(t, err)
+		_, err = db.ExecContext(t.Context(), `
+INSERT INTO sessions (token_hash, username, is_local, expires_at) VALUES ('local-token', 'founder', 1, ?), ('external-token', 'founder', 0, ?)
+`, time.Now().Add(time.Hour).UnixNano(), time.Now().Add(time.Hour).UnixNano())
+		require.NoError(t, err)
+		_, err = db.ExecContext(t.Context(), `
+INSERT INTO session_links (token_hash, issuer, subject) VALUES ('external-token', 'issuer', 'subject')
+`)
+		require.NoError(t, err)
+
+		require.NoError(t, migrate(t.Context(), db))
+		store := &Store{db: db}
+		hash, err := store.LookupCredential(t.Context(), "founder")
+		require.NoError(t, err)
+		assert.Equal(t, "old-hash", hash)
+		name, err = store.ResolveIdentity(t.Context(), "issuer", "subject")
+		require.NoError(t, err)
+		assert.Equal(t, "founder", name)
+		theme, err := store.Theme(t.Context(), "founder")
+		require.NoError(t, err)
+		assert.Equal(t, "Dark", theme)
+		localSession, err := store.LookupSession(t.Context(), "local-token")
+		require.NoError(t, err)
+		assert.True(t, localSession.Local)
+		externalSession, err := store.LookupSession(t.Context(), "external-token")
+		require.NoError(t, err)
+		assert.Equal(t, "subject", externalSession.Subject)
 	})
 
 	t.Run("rolls back schema and history together", func(t *testing.T) {
