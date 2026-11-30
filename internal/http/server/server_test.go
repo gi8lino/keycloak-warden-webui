@@ -36,11 +36,11 @@ type fakeAPI struct {
 	// incidentFilter captures the forwarded rule and cursor.
 	incidentFilter client.IncidentFilter
 	// notificationBeforeID captures the forwarded notification cursor.
-	notificationBeforeID int64
+	notificationBeforeID string
 	// attemptBeforeNumber captures the forwarded attempt cursor.
 	attemptBeforeNumber int64
 	// notificationID captures the requested retry delivery.
-	notificationID atomic.Int64
+	notificationID atomic.Pointer[string]
 	// notificationActor captures the authenticated retry actor.
 	notificationActor string
 	// workersError simulates an upstream worker status failure.
@@ -49,7 +49,7 @@ type fakeAPI struct {
 
 // List returns a deterministic active decision.
 func (*fakeAPI) List(context.Context) ([]model.Record, error) {
-	return []model.Record{{Decision: model.Decision{ID: "one", IP: "203.0.113.1", State: "banned"}}}, nil
+	return []model.Record{{Decision: model.Decision{ID: "018f1234-5678-7000-8000-000000000001", IP: "203.0.113.1", State: "banned"}}}, nil
 }
 
 // ListDecisionHistory supplies the audit view for routing tests.
@@ -80,31 +80,31 @@ func (a *fakeAPI) ListIncidents(_ context.Context, filter client.IncidentFilter)
 	a.incidentFilter = filter
 
 	return model.IncidentPage{Items: []model.Incident{{
-		ID:        42,
+		ID:        "018f1234-5678-7000-8000-000000000042",
 		Rule:      "brute-force",
 		EventKind: "user",
 		EventType: "LOGIN_ERROR",
 		Count:     5,
 		Threshold: 5,
-	}}, NextBeforeID: 42}, nil
+	}}, NextBeforeID: "018f1234-5678-7000-8000-000000000042"}, nil
 }
 
 // ListNotifications returns an exhausted notification.
-func (a *fakeAPI) ListNotifications(_ context.Context, beforeID int64) (model.NotificationPage, error) {
+func (a *fakeAPI) ListNotifications(_ context.Context, beforeID string) (model.NotificationPage, error) {
 	a.notificationBeforeID = beforeID
 
 	return model.NotificationPage{Items: []model.NotificationDelivery{{
-		ID:          7,
-		IncidentID:  42,
+		ID:          "018f1234-5678-7000-8000-000000000007",
+		IncidentID:  "018f1234-5678-7000-8000-000000000042",
 		Destination: "slack-security",
 		Status:      model.DeliveryExhausted,
 		LastError:   "<script>alert(1)</script>",
-	}}, NextBeforeID: 7}, nil
+	}}, NextBeforeID: "018f1234-5678-7000-8000-000000000007"}, nil
 }
 
 // NotificationAttempts returns one failed send.
-func (a *fakeAPI) NotificationAttempts(_ context.Context, id, beforeNumber int64) (model.NotificationAttemptPage, error) {
-	a.notificationID.Store(id)
+func (a *fakeAPI) NotificationAttempts(_ context.Context, id string, beforeNumber int64) (model.NotificationAttemptPage, error) {
+	a.notificationID.Store(&id)
 	a.attemptBeforeNumber = beforeNumber
 
 	return model.NotificationAttemptPage{Items: []model.NotificationAttempt{{
@@ -114,8 +114,8 @@ func (a *fakeAPI) NotificationAttempts(_ context.Context, id, beforeNumber int64
 }
 
 // RetryNotification records a requested incident delivery retry.
-func (a *fakeAPI) RetryNotification(_ context.Context, id int64, request model.NotificationRetryRequest) error {
-	a.notificationID.Store(id)
+func (a *fakeAPI) RetryNotification(_ context.Context, id string, request model.NotificationRetryRequest) error {
+	a.notificationID.Store(&id)
 	a.notificationActor = request.Actor
 
 	return nil
@@ -123,7 +123,7 @@ func (a *fakeAPI) RetryNotification(_ context.Context, id int64, request model.N
 
 // Get returns an existing decision.
 func (*fakeAPI) Get(context.Context, string) (model.Record, error) {
-	return model.Record{Decision: model.Decision{ID: "one", IP: "203.0.113.1", State: "banned"}}, nil
+	return model.Record{Decision: model.Decision{ID: "018f1234-5678-7000-8000-000000000001", IP: "203.0.113.1", State: "banned"}}, nil
 }
 
 // GetPageThroughRevision supplies decision history for browser pagination tests.
@@ -268,7 +268,7 @@ func TestPages(t *testing.T) {
 
 		app, _, _ := testHandlers(t, "")
 		recorder := httptest.NewRecorder()
-		app.ServeHTTP(recorder, authenticatedRequest(http.MethodGet, "/bans/one", ""))
+		app.ServeHTTP(recorder, authenticatedRequest(http.MethodGet, "/bans/018f1234-5678-7000-8000-000000000001", ""))
 
 		assert.Equal(t, http.StatusOK, recorder.Code)
 		assert.Contains(t, recorder.Body.String(), "203.0.113.1")

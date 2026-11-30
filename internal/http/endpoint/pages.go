@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
-	"strings"
 	"time"
 
 	appkitauth "github.com/containeroo/appkit/auth"
@@ -91,7 +90,7 @@ type pageData struct {
 	// Notifications contains the selected notification delivery page.
 	Notifications model.NotificationPage
 	// NotificationID identifies the selected notification delivery.
-	NotificationID int64
+	NotificationID string
 	// NotificationAttempts contains the selected page of recorded sends.
 	NotificationAttempts model.NotificationAttemptPage
 	// Cursor provides navigation for cursor-paginated listings.
@@ -194,13 +193,9 @@ func parseForm(w http.ResponseWriter, r *http.Request) error {
 	return r.ParseForm()
 }
 
-// validID ensures downstream decision IDs occupy one safe URL path segment.
+// validID checks canonical UUIDv7 entity identifiers.
 func validID(id string) bool {
-	if id == "" || id == "." || id == ".." || len(id) > 128 {
-		return false
-	}
-
-	return !strings.ContainsAny(id, "/%?#\\")
+	return model.ValidID(id)
 }
 
 // formatTime presents UTC timestamps with an unambiguous timezone.

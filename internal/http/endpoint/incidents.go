@@ -11,7 +11,7 @@ import (
 // Incidents displays recorded threshold hits independently of ban decisions.
 func Incidents(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		values, before, err := parseCursorQuery(r.URL.RawQuery, "before-id", "rule", "kind")
+		values, before, err := parseIDCursorQuery(r.URL.RawQuery, "rule", "kind")
 		if err != nil {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid incident filters.")
 			return

@@ -29,7 +29,7 @@
       <tbody class="divide-y divide-zinc-800">
         {{range .Notifications.Items}}
           <tr>
-            <td class="px-6 py-4 text-zinc-300">#{{.ID}}<p class="text-xs text-zinc-400">Incident #{{.IncidentID}}</p></td>
+            <td class="px-6 py-4 text-zinc-300"><span class="break-all font-mono text-xs">{{.ID}}</span><p class="text-xs text-zinc-400">Incident <span class="break-all font-mono">{{.IncidentID}}</span></p></td>
             <td class="px-4 py-4 text-zinc-300 break-words">{{.Destination}}</td>
             <td class="px-4 py-4">
               {{template "delivery-status" .Status}}

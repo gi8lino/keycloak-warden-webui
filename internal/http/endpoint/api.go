@@ -21,11 +21,11 @@ type API interface {
 	// ListIncidents reads named detection rule threshold hits.
 	ListIncidents(context.Context, client.IncidentFilter) (model.IncidentPage, error)
 	// ListNotifications reads retained incident delivery records.
-	ListNotifications(context.Context, int64) (model.NotificationPage, error)
+	ListNotifications(context.Context, string) (model.NotificationPage, error)
 	// NotificationAttempts reads completed sends for a notification.
-	NotificationAttempts(context.Context, int64, int64) (model.NotificationAttemptPage, error)
+	NotificationAttempts(context.Context, string, int64) (model.NotificationAttemptPage, error)
 	// RetryNotification queues an exhausted notification with the authenticated actor.
-	RetryNotification(context.Context, int64, model.NotificationRetryRequest) error
+	RetryNotification(context.Context, string, model.NotificationRetryRequest) error
 	Get(context.Context, string) (model.Record, error)
 	// GetPageThroughRevision retrieves a bounded delivery-history page.
 	GetPageThroughRevision(context.Context, string, int, int64) (model.Record, error)

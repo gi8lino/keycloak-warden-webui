@@ -9,7 +9,7 @@ test("security incidents use the new API and cursor pagination", async ({
     0: {
       items: [
         {
-          id: 42,
+          id: "018f1234-5678-7000-8000-000000000042",
           rule: "brute-force",
           eventKind: "user",
           eventType: "LOGIN_ERROR",
@@ -22,12 +22,12 @@ test("security incidents use the new API and cursor pagination", async ({
           observeOnly: true,
         },
       ],
-      nextBeforeId: 42,
+      nextBeforeId: "018f1234-5678-7000-8000-000000000042",
     },
-    42: {
+    "018f1234-5678-7000-8000-000000000042": {
       items: [
         {
-          id: 7,
+          id: "018f1234-5678-7000-8000-000000000007",
           rule: "admin-audit",
           eventKind: "admin",
           operationType: "DELETE",
@@ -56,8 +56,13 @@ test("security incidents use the new API and cursor pagination", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Older results" }).click();
   await expect(page.getByText("admin-audit")).toBeVisible();
-  await expect(page.getByText("No ban requested", { exact: true })).toBeVisible();
-  expect(lab.incidentRequests).toEqual(["", "?before-id=42"]);
+  await expect(
+    page.getByText("No ban requested", { exact: true }),
+  ).toBeVisible();
+  expect(lab.incidentRequests).toEqual([
+    "",
+    "?before-id=018f1234-5678-7000-8000-000000000042",
+  ]);
   await page.goto(lab.url + "/observations");
   await expect(
     page.getByRole("heading", { name: "Incidents", level: 1 }),

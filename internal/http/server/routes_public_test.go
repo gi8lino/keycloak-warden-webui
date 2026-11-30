@@ -582,7 +582,7 @@ func TestExternalFirstRunSetup(t *testing.T) {
 		t.Parallel()
 
 		app := freshExternalHandlers(t, appkitauth.ModeProxy, "", false)
-		request := authenticatedRequest(http.MethodGet, "/bans/one", "")
+		request := authenticatedRequest(http.MethodGet, "/bans/018f1234-5678-7000-8000-000000000001", "")
 		request.Header.Set("X-Forwarded-Groups", "other-group")
 		response := httptest.NewRecorder()
 

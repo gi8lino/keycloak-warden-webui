@@ -81,7 +81,7 @@
       <tbody class="divide-y divide-zinc-800">
         {{range .Incidents.Items}}
           <tr>
-            <td class="px-6 py-4 text-zinc-300">#{{.ID}}<br>{{fmtTime .At}}</td>
+            <td class="px-6 py-4 text-zinc-300"><span class="break-all font-mono text-xs">{{.ID}}</span><br>{{fmtTime .At}}</td>
             <td class="px-4 py-4 text-zinc-300">
               <p class="font-medium text-zinc-100 break-words">{{.Rule}}</p>
               <p>{{.EventKind}} · {{if eq .EventKind "admin"}}{{.OperationType}} {{.ResourceType}}{{else}}{{.EventType}}{{end}}</p>

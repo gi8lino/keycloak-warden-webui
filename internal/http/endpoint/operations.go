@@ -85,7 +85,7 @@ func DecisionTimeline(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if !validID(id) {
-			NotFound(pages)(w, r)
+			pages.Problem(r, w, http.StatusBadRequest, "Invalid decision ID.")
 			return
 		}
 

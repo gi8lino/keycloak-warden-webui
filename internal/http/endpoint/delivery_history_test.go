@@ -88,28 +88,28 @@ func TestHistoryNavigation(t *testing.T) {
 	t.Run("pins both directions to the original revision", func(t *testing.T) {
 		t.Parallel()
 
-		view := historyView("/ui", "one", 2, 9, 3, nil, nil)
+		view := historyView("/ui", "018f1234-5678-7000-8000-000000000001", 2, 9, 3, nil, nil)
 
-		assert.Equal(t, "/ui/bans/one?history-page=1&history-through-revision=9#delivery-history", view.Previous)
-		assert.Equal(t, "/ui/bans/one?history-page=3&history-through-revision=9#delivery-history", view.Next)
+		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=1&history-through-revision=9#delivery-history", view.Previous)
+		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=3&history-through-revision=9#delivery-history", view.Next)
 	})
 
 	t.Run("refreshes the latest page at the history section", func(t *testing.T) {
 		t.Parallel()
 
-		view := historyView("/ui", "one", 2, 9, 0, nil, nil)
+		view := historyView("/ui", "018f1234-5678-7000-8000-000000000001", 2, 9, 0, nil, nil)
 
-		assert.Equal(t, "/ui/bans/one#delivery-history", view.Latest)
+		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001#delivery-history", view.Latest)
 		assert.Empty(t, view.Next)
 	})
 
 	t.Run("later pages still navigate within the pinned revision", func(t *testing.T) {
 		t.Parallel()
 
-		view := historyView("/ui", "one", 3, 9, 4, nil, nil)
+		view := historyView("/ui", "018f1234-5678-7000-8000-000000000001", 3, 9, 4, nil, nil)
 
-		assert.Equal(t, "/ui/bans/one?history-page=2&history-through-revision=9#delivery-history", view.Previous)
-		assert.Equal(t, "/ui/bans/one?history-page=4&history-through-revision=9#delivery-history", view.Next)
+		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=2&history-through-revision=9#delivery-history", view.Previous)
+		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=4&history-through-revision=9#delivery-history", view.Next)
 	})
 }
 
@@ -117,13 +117,13 @@ func TestDeliveryHistoryPage(t *testing.T) {
 	t.Parallel()
 
 	record := model.Record{
-		Decision:          model.Decision{ID: "one", Revision: 9},
+		Decision:          model.Decision{ID: "018f1234-5678-7000-8000-000000000001", Revision: 9},
 		Deliveries:        []model.Acknowledgement{{Destination: "webhook.receiver", Revision: 8}},
 		CurrentDeliveries: []model.Delivery{{Destination: "webhook.receiver", Revision: 9, Status: model.DeliveryRetrying}},
 		DeliveryHistory:   []model.Delivery{{Destination: "webhook.receiver", Revision: 9, Status: model.DeliveryRetrying}},
 	}
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, "/bans/one", r.URL.Path)
+		assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
 
 		response := record
 
@@ -154,8 +154,8 @@ func TestDeliveryHistoryPage(t *testing.T) {
 	pages, err := NewPages(web.Assets, "/ui", appkitauth.ModeLocal, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, "", "test")
 	require.NoError(t, err)
 
-	request := httptest.NewRequest(http.MethodGet, "/ui/bans/one?history-page=2&history-through-revision=8", nil)
-	request.SetPathValue("id", "one")
+	request := httptest.NewRequest(http.MethodGet, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=2&history-through-revision=8", nil)
+	request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 	response := httptest.NewRecorder()
 	BanDetails(api, pages)(response, request)
 
@@ -171,8 +171,8 @@ func TestDeliveryHistoryPage(t *testing.T) {
 	assert.Contains(t, body, `lg:grid-cols-2`)
 	assert.Contains(t, body, "Revision 8")
 	assert.Contains(t, body, "Older attempts in this group were omitted")
-	assert.Contains(t, body, "/ui/bans/one?history-page=3&amp;history-through-revision=8#delivery-history")
-	assert.Contains(t, body, "/ui/bans/one#delivery-history")
+	assert.Contains(t, body, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=3&amp;history-through-revision=8#delivery-history")
+	assert.Contains(t, body, "/ui/bans/018f1234-5678-7000-8000-000000000001#delivery-history")
 	assert.Contains(t, body, "&lt;script&gt;unsafe()&lt;/script&gt;")
 	assert.NotContains(t, body, "<script>unsafe()")
 }
@@ -185,7 +185,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 
 		latest := model.Record{
 			Decision: model.Decision{
-				ID:       "one",
+				ID:       "018f1234-5678-7000-8000-000000000001",
 				IP:       "203.0.113.11",
 				Revision: 11,
 			},
@@ -198,7 +198,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 		}
 		historical := model.Record{
 			Decision: model.Decision{
-				ID:       "one",
+				ID:       "018f1234-5678-7000-8000-000000000001",
 				IP:       "203.0.113.8",
 				Revision: 8,
 			},
@@ -211,7 +211,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 		}
 
 		backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			assert.Equal(t, "/bans/one", r.URL.Path)
+			assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
 
 			w.Header().Set("Content-Type", "application/json")
 
@@ -231,8 +231,8 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 		pages, err := NewPages(web.Assets, "", appkitauth.ModeLocal, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, "", "test")
 		require.NoError(t, err)
 
-		request := httptest.NewRequest(http.MethodGet, "/bans/one?history-page=2&history-through-revision=8", nil)
-		request.SetPathValue("id", "one")
+		request := httptest.NewRequest(http.MethodGet, "/bans/018f1234-5678-7000-8000-000000000001?history-page=2&history-through-revision=8", nil)
+		request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 		response := httptest.NewRecorder()
 
 		BanDetails(api, pages)(response, request)
@@ -254,7 +254,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 
 		latest := model.Record{
 			Decision: model.Decision{
-				ID:       "one",
+				ID:       "018f1234-5678-7000-8000-000000000001",
 				IP:       "203.0.113.9",
 				Revision: 9,
 			},
@@ -262,7 +262,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 		}
 		advanced := model.Record{
 			Decision: model.Decision{
-				ID:       "one",
+				ID:       "018f1234-5678-7000-8000-000000000001",
 				IP:       "203.0.113.10",
 				Revision: 10,
 			},
@@ -274,7 +274,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 		}
 
 		backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			assert.Equal(t, "/bans/one", r.URL.Path)
+			assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
 
 			w.Header().Set("Content-Type", "application/json")
 
@@ -294,8 +294,8 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 		pages, err := NewPages(web.Assets, "/ui", appkitauth.ModeLocal, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, "", "test")
 		require.NoError(t, err)
 
-		request := httptest.NewRequest(http.MethodGet, "/ui/bans/one?history-page=2", nil)
-		request.SetPathValue("id", "one")
+		request := httptest.NewRequest(http.MethodGet, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=2", nil)
+		request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 		response := httptest.NewRecorder()
 
 		BanDetails(api, pages)(response, request)
@@ -307,7 +307,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 		assert.Contains(t, body, "203.0.113.9")
 		assert.NotContains(t, body, "203.0.113.10")
 		assert.Contains(t, body, "Revision 8")
-		assert.Contains(t, body, "/ui/bans/one?history-page=3&amp;history-through-revision=9#delivery-history")
+		assert.Contains(t, body, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=3&amp;history-through-revision=9#delivery-history")
 	})
 }
 
@@ -316,7 +316,7 @@ func TestDeliveryHistoryWithoutAcknowledgements(t *testing.T) {
 
 	record := model.Record{
 		Decision: model.Decision{
-			ID:       "one",
+			ID:       "018f1234-5678-7000-8000-000000000001",
 			Revision: 3,
 		},
 		CurrentDeliveries: []model.Delivery{
@@ -326,7 +326,7 @@ func TestDeliveryHistoryWithoutAcknowledgements(t *testing.T) {
 	}
 
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, "/bans/one", r.URL.Path)
+		assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
 
 		w.Header().Set("Content-Type", "application/json")
 
@@ -340,8 +340,8 @@ func TestDeliveryHistoryWithoutAcknowledgements(t *testing.T) {
 	pages, err := NewPages(web.Assets, "", appkitauth.ModeLocal, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, "", "test")
 	require.NoError(t, err)
 
-	request := httptest.NewRequest(http.MethodGet, "/bans/one", nil)
-	request.SetPathValue("id", "one")
+	request := httptest.NewRequest(http.MethodGet, "/bans/018f1234-5678-7000-8000-000000000001", nil)
+	request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 	response := httptest.NewRecorder()
 
 	BanDetails(api, pages)(response, request)
@@ -542,8 +542,8 @@ func TestHistoryFailure(t *testing.T) {
 	pages, err := NewPages(web.Assets, "", appkitauth.ModeLocal, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, "", "test")
 	require.NoError(t, err)
 
-	request := httptest.NewRequest(http.MethodGet, "/bans/one?history-page=2", nil)
-	request.SetPathValue("id", "one")
+	request := httptest.NewRequest(http.MethodGet, "/bans/018f1234-5678-7000-8000-000000000001?history-page=2", nil)
+	request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 	response := httptest.NewRecorder()
 	BanDetails(missingHistoryAPI{}, pages)(response, request)
 

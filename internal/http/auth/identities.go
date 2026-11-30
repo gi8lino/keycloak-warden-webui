@@ -69,7 +69,7 @@ func (s *Service) lookupAdministrator(ctx context.Context, id provisioning.Ident
 
 // externalUsername provides a stable alternative for invalid or already-used names.
 func externalUsername(issuer, subject string) string {
-	digest := sha256.Sum256([]byte(fmt.Sprintf("%d:%s%s", len(issuer), issuer, subject)))
+	digest := sha256.Sum256(fmt.Appendf(nil, "%d:%s%s", len(issuer), issuer, subject))
 	return fmt.Sprintf("external-%x", digest[:16])
 }
 

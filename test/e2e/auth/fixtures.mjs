@@ -154,7 +154,11 @@ export const test = base.extend({
               .end(JSON.stringify(notificationPage || { items: [] }));
             return;
           }
-          if (/^\/notifications\/\d+\/attempts$/.test(requested.pathname)) {
+          if (
+            /^\/notifications\/[0-9a-f-]{36}\/attempts$/.test(
+              requested.pathname,
+            )
+          ) {
             res
               .writeHead(200, { "Content-Type": "application/json" })
               .end(JSON.stringify(notificationAttempts || { items: [] }));

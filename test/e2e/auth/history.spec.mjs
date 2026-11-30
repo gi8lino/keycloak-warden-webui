@@ -6,7 +6,7 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
   page,
 }) => {
   const decision = {
-    id: "history-test",
+    id: "018f1234-5678-7000-8000-000000000104",
     ipAddress: "203.0.113.42",
     revision: 3,
     state: "unbanned",
@@ -100,7 +100,7 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
     page.getByRole("heading", { name: "Active bans", exact: true }),
   ).toBeVisible();
 
-  await page.goto(lab.url + "/bans/history-test");
+  await page.goto(lab.url + "/bans/018f1234-5678-7000-8000-000000000104");
   const history = page.locator("#delivery-history");
   const current = page.locator("#current-deliveries");
   const unacknowledged = current.locator(
@@ -175,7 +175,9 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
   await history
     .getByRole("link", { name: "Refresh latest delivery history" })
     .click();
-  await expect(page).toHaveURL(/\/bans\/history-test#delivery-history$/);
+  await expect(page).toHaveURL(
+    /\/bans\/018f1234-5678-7000-8000-000000000104#delivery-history$/,
+  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
   );

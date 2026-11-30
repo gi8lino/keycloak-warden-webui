@@ -17,14 +17,14 @@ func TestIncidentAndNotificationRoutes(t *testing.T) {
 
 		app, _, api := testHandlers(t, "/ui")
 		response := httptest.NewRecorder()
-		app.ServeHTTP(response, authenticatedRequest(http.MethodGet, "/ui/incidents?rule=brute-force&kind=user&before-id=90", ""))
+		app.ServeHTTP(response, authenticatedRequest(http.MethodGet, "/ui/incidents?rule=brute-force&kind=user&before-id=018f1234-5678-7000-8000-000000000090", ""))
 
-		assert.Equal(t, int64(90), api.incidentFilter.BeforeID)
+		assert.Equal(t, "018f1234-5678-7000-8000-000000000090", api.incidentFilter.BeforeID)
 		assert.Equal(t, "brute-force", api.incidentFilter.Rule)
 		assert.Equal(t, "user", api.incidentFilter.Kind)
 		require.Equal(t, http.StatusOK, response.Code)
 		assert.Contains(t, response.Body.String(), "LOGIN_ERROR")
-		assert.Contains(t, response.Body.String(), "/ui/incidents?before-id=42&amp;kind=user&amp;rule=brute-force")
+		assert.Contains(t, response.Body.String(), "/ui/incidents?before-id=018f1234-5678-7000-8000-000000000042&amp;kind=user&amp;rule=brute-force")
 	})
 
 	t.Run("rejects duplicate cursor", func(t *testing.T) {
@@ -52,15 +52,15 @@ func TestIncidentAndNotificationRoutes(t *testing.T) {
 
 		app, _, api := testHandlers(t, "/ui")
 		response := httptest.NewRecorder()
-		app.ServeHTTP(response, authenticatedRequest(http.MethodGet, "/ui/notifications?before-id=10", ""))
+		app.ServeHTTP(response, authenticatedRequest(http.MethodGet, "/ui/notifications?before-id=018f1234-5678-7000-8000-000000000010", ""))
 
-		assert.Equal(t, int64(10), api.notificationBeforeID)
+		assert.Equal(t, "018f1234-5678-7000-8000-000000000010", api.notificationBeforeID)
 		require.Equal(t, http.StatusOK, response.Code)
 		assert.Contains(t, response.Body.String(), "slack-security")
 		assert.Contains(t, response.Body.String(), "&lt;script&gt;alert(1)&lt;/script&gt;")
 		assert.NotContains(t, response.Body.String(), "<script>alert(1)</script>")
-		assert.Contains(t, response.Body.String(), "/ui/notifications/7/retry")
-		assert.Contains(t, response.Body.String(), "/ui/notifications?before-id=7")
+		assert.Contains(t, response.Body.String(), "/ui/notifications/018f1234-5678-7000-8000-000000000007/retry")
+		assert.Contains(t, response.Body.String(), "/ui/notifications?before-id=018f1234-5678-7000-8000-000000000007")
 	})
 
 	t.Run("shows notification attempts", func(t *testing.T) {
@@ -68,20 +68,20 @@ func TestIncidentAndNotificationRoutes(t *testing.T) {
 
 		app, _, api := testHandlers(t, "/ui")
 		response := httptest.NewRecorder()
-		app.ServeHTTP(response, authenticatedRequest(http.MethodGet, "/ui/notifications/7/attempts?before-number=4", ""))
+		app.ServeHTTP(response, authenticatedRequest(http.MethodGet, "/ui/notifications/018f1234-5678-7000-8000-000000000007/attempts?before-number=4", ""))
 
-		assert.Equal(t, int64(7), api.notificationID.Load())
+		assert.Equal(t, new("018f1234-5678-7000-8000-000000000007"), api.notificationID.Load())
 		assert.Equal(t, int64(4), api.attemptBeforeNumber)
 		require.Equal(t, http.StatusOK, response.Code)
 		assert.Contains(t, response.Body.String(), "receiver unavailable")
-		assert.Contains(t, response.Body.String(), "/ui/notifications/7/attempts?before-number=3")
+		assert.Contains(t, response.Body.String(), "/ui/notifications/018f1234-5678-7000-8000-000000000007/attempts?before-number=3")
 	})
 
 	t.Run("retry uses authenticated identity", func(t *testing.T) {
 		t.Parallel()
 
 		app, _, api := testHandlers(t, "/ui")
-		request := authenticatedRequest(http.MethodPost, "/ui/notifications/7/retry", "actor=forged")
+		request := authenticatedRequest(http.MethodPost, "/ui/notifications/018f1234-5678-7000-8000-000000000007/retry", "actor=forged")
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		request.Header.Set("Origin", "http://127.0.0.1:8082")
 		response := httptest.NewRecorder()
@@ -89,7 +89,7 @@ func TestIncidentAndNotificationRoutes(t *testing.T) {
 
 		require.Equal(t, http.StatusSeeOther, response.Code)
 		assert.Equal(t, "/ui/notifications?notice=retry-queued", response.Header().Get("Location"))
-		assert.Equal(t, int64(7), api.notificationID.Load())
+		assert.Equal(t, new("018f1234-5678-7000-8000-000000000007"), api.notificationID.Load())
 		assert.Equal(t, "operator", api.notificationActor)
 	})
 
@@ -97,14 +97,14 @@ func TestIncidentAndNotificationRoutes(t *testing.T) {
 		t.Parallel()
 
 		app, _, api := testHandlers(t, "")
-		request := authenticatedRequest(http.MethodPost, "/notifications/7/retry", "")
+		request := authenticatedRequest(http.MethodPost, "/notifications/018f1234-5678-7000-8000-000000000007/retry", "")
 		request.Header.Set("Origin", "https://attacker.example")
 		request.Header.Set("Sec-Fetch-Site", "cross-site")
 		response := httptest.NewRecorder()
 		app.ServeHTTP(response, request)
 
 		assert.Equal(t, http.StatusForbidden, response.Code)
-		assert.Zero(t, api.notificationID.Load())
+		assert.Nil(t, api.notificationID.Load())
 	})
 
 	t.Run("rejects invalid delivery ID", func(t *testing.T) {
@@ -117,7 +117,7 @@ func TestIncidentAndNotificationRoutes(t *testing.T) {
 		app.ServeHTTP(response, request)
 
 		assert.Equal(t, http.StatusBadRequest, response.Code)
-		assert.Zero(t, api.notificationID.Load())
+		assert.Nil(t, api.notificationID.Load())
 	})
 
 	t.Run("requires authentication", func(t *testing.T) {

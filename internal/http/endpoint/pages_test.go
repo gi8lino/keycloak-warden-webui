@@ -58,7 +58,7 @@ func TestValidID(t *testing.T) {
 	t.Run("simple identifier", func(t *testing.T) {
 		t.Parallel()
 
-		assert.True(t, validID("decision-123"))
+		assert.True(t, validID("018f1234-5678-7000-8000-000000000123"))
 	})
 
 	t.Run("path traversal", func(t *testing.T) {

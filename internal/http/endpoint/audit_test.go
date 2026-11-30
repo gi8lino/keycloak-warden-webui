@@ -105,10 +105,10 @@ func assertActionLogs(t *testing.T, operation administrativeAction, failure erro
 
 		assert.Contains(t, output.String(), `"ip_address":"203.0.113.1"`)
 	case actionUnban:
-		request.SetPathValue("id", "decision-one")
+		request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 		ReleaseBan(api, pages)(response, request)
 
-		assert.Contains(t, output.String(), `"decision_id":"decision-one"`)
+		assert.Contains(t, output.String(), `"decision_id":"018f1234-5678-7000-8000-000000000001"`)
 	default:
 		request.SetPathValue("operation", "optimize")
 		RunMaintenance(api, pages)(response, request)

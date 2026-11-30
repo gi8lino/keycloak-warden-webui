@@ -182,7 +182,12 @@ WHERE p.issuer = ?
 
 // ResolveExternalAccount resolves an existing enabled account or atomically provisions
 // a new passwordless account. Revoked identities require explicit approval again.
-func (s *Store) ResolveExternalAccount(ctx context.Context, link accounts.IdentityLink, fallback string, registration bool) (string, error) {
+func (s *Store) ResolveExternalAccount(
+	ctx context.Context,
+	link accounts.IdentityLink,
+	fallback string,
+	registration bool,
+) (string, error) {
 	// Existing linked users take the read-only path on every proxy request.
 	name, err := s.ResolveIdentity(ctx, link.Issuer, link.Subject)
 	if err == nil {

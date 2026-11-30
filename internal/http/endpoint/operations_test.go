@@ -45,16 +45,16 @@ func TestRetryDelivery(t *testing.T) {
 		require.NoError(t, err)
 
 		api := &retryAPI{}
-		request := httptest.NewRequest(http.MethodPost, "/bans/one/retry", strings.NewReader("revision=3&destination=webhook.edge&actor=forged"))
+		request := httptest.NewRequest(http.MethodPost, "/bans/018f1234-5678-7000-8000-000000000001/retry", strings.NewReader("revision=3&destination=webhook.edge&actor=forged"))
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		request.SetPathValue("id", "one")
+		request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 		request = auth.WithUser(request, auth.User{Name: "operator", Local: true})
 		response := httptest.NewRecorder()
 		RetryDelivery(api, pages)(response, request)
 
 		assert.Equal(t, http.StatusSeeOther, response.Code)
 		assert.Equal(t, "/deliveries?notice=retry-queued", response.Header().Get("Location"))
-		assert.Equal(t, model.RetryRequest{DecisionID: "one", Revision: 3, Destination: "webhook.edge", Actor: "operator"}, api.request)
+		assert.Equal(t, model.RetryRequest{DecisionID: "018f1234-5678-7000-8000-000000000001", Revision: 3, Destination: "webhook.edge", Actor: "operator"}, api.request)
 	})
 
 	t.Run("rejects duplicate revision selector", func(t *testing.T) {
@@ -64,9 +64,9 @@ func TestRetryDelivery(t *testing.T) {
 		require.NoError(t, err)
 
 		api := &retryAPI{}
-		request := httptest.NewRequest(http.MethodPost, "/bans/one/retry", strings.NewReader("revision=3&revision=4&destination=webhook.edge"))
+		request := httptest.NewRequest(http.MethodPost, "/bans/018f1234-5678-7000-8000-000000000001/retry", strings.NewReader("revision=3&revision=4&destination=webhook.edge"))
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		request.SetPathValue("id", "one")
+		request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 		response := httptest.NewRecorder()
 		RetryDelivery(api, pages)(response, request)
 
@@ -110,20 +110,20 @@ func TestIncidents(t *testing.T) {
 		})
 	}
 
-	api := &incidentAPI{page: model.IncidentPage{NextBeforeID: 7, Items: []model.Incident{
+	api := &incidentAPI{page: model.IncidentPage{NextBeforeID: "018f1234-5678-7000-8000-000000000007", Items: []model.Incident{
 		{Rule: "<script>rule</script>", EventKind: "user", EventType: "LOGIN_ERROR", GroupBy: "ip", GroupKey: "192.0.2.1", At: until, Count: 5, Threshold: 5, BanUntil: &until, ObserveOnly: true},
 		{Rule: "admin-audit", EventKind: "admin", OperationType: "DELETE", ResourceType: "USER", At: until},
 	}}}
-	request := httptest.NewRequest(http.MethodGet, "/warden/incidents?before-id=42", nil)
+	request := httptest.NewRequest(http.MethodGet, "/warden/incidents?before-id=018f1234-5678-7000-8000-000000000042", nil)
 	request = auth.WithUser(request, auth.User{Name: "operator", Local: true})
 	response := httptest.NewRecorder()
 	Incidents(api, pages)(response, request)
 
 	require.Equal(t, http.StatusOK, response.Code)
-	assert.Equal(t, int64(42), api.filter.BeforeID)
+	assert.Equal(t, "018f1234-5678-7000-8000-000000000042", api.filter.BeforeID)
 
 	body := response.Body.String()
-	for _, expected := range []string{"&lt;script&gt;rule&lt;/script&gt;", "LOGIN_ERROR", "DELETE USER", "Hypothetical ban", "No ban requested", "/warden/incidents?before-id=7"} {
+	for _, expected := range []string{"&lt;script&gt;rule&lt;/script&gt;", "LOGIN_ERROR", "DELETE USER", "Hypothetical ban", "No ban requested", "/warden/incidents?before-id=018f1234-5678-7000-8000-000000000007"} {
 		assert.Contains(t, body, expected)
 	}
 

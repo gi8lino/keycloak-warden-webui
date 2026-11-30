@@ -54,7 +54,11 @@ func (s sessionStore) Revoke(ctx context.Context, hash string) error {
 }
 
 // newSessions configures durable session storage and path-scoped browser cookies.
-func newSessions(repository *sqlite.Store, lifetime time.Duration, publicURL, routePrefix string) (session.Manager[User], session.CookieConfig) {
+func newSessions(
+	repository *sqlite.Store,
+	lifetime time.Duration,
+	publicURL, routePrefix string,
+) (session.Manager[User], session.CookieConfig) {
 	manager := session.Manager[User]{
 		Store:    sessionStore{repository: repository},
 		Lifetime: lifetime,

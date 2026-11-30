@@ -2,7 +2,6 @@ package endpoint
 
 import (
 	"net/http"
-	"strconv"
 
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
@@ -10,7 +9,7 @@ import (
 // Notifications displays retained incident deliveries and their current status.
 func Notifications(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		values, before, err := parseCursorQuery(r.URL.RawQuery, "before-id", "notice")
+		values, before, err := parseIDCursorQuery(r.URL.RawQuery, "notice")
 		if err != nil {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid notification page.")
 			return
@@ -41,8 +40,8 @@ func Notifications(api API, pages *Pages) http.HandlerFunc {
 // NotificationAttempts displays completed sends for a single notification.
 func NotificationAttempts(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if err != nil || id < 1 {
+		id := r.PathValue("id")
+		if !model.ValidID(id) {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid notification ID.")
 			return
 		}
@@ -59,14 +58,14 @@ func NotificationAttempts(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		path := "/notifications/" + strconv.FormatInt(id, 10) + "/attempts"
+		path := "/notifications/" + id + "/attempts"
 		pages.render(r, w, http.StatusOK, pageData{
 			Title:                "Notification attempts",
 			Page:                 "notification-attempts",
 			User:                 currentUser(r).Name,
 			NotificationID:       id,
 			NotificationAttempts: result,
-			Cursor:               cursorLinks(pages.prefix, path, "before-number", result.NextBeforeNumber, values),
+			Cursor:               cursorLinks(pages.prefix, path, "before-number", attemptCursor(result.NextBeforeNumber), values),
 		})
 	}
 }
@@ -74,8 +73,8 @@ func NotificationAttempts(api API, pages *Pages) http.HandlerFunc {
 // RetryNotification requests a fresh attempt budget using the verified operator identity.
 func RetryNotification(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if err != nil || id < 1 {
+		id := r.PathValue("id")
+		if !model.ValidID(id) {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid notification ID.")
 			return
 		}
@@ -85,7 +84,7 @@ func RetryNotification(api API, pages *Pages) http.HandlerFunc {
 		}
 
 		request := model.NotificationRetryRequest{Actor: currentUser(r).Name}
-		err = pages.auditAction(r, actionNotificationRetry, func() error {
+		err := pages.auditAction(r, actionNotificationRetry, func() error {
 			return api.RetryNotification(r.Context(), id, request)
 		}, "notification_id", id)
 		if err != nil {

@@ -2,6 +2,7 @@ package endpoint
 
 import (
 	"errors"
+	"github.com/gi8lino/keycloak-warden/pkg/model"
 	"net/url"
 	"slices"
 	"strconv"
@@ -46,7 +47,7 @@ func parseCursorQuery(raw, key string, allowed ...string) (values url.Values, be
 }
 
 // cursorLinks preserves filters while replacing the exclusive cursor.
-func cursorLinks(prefix, path, key string, next int64, filters url.Values) cursorNavigation {
+func cursorLinks(prefix, path, key string, next string, filters url.Values) cursorNavigation {
 	values := url.Values{}
 	for name, entries := range filters {
 		if name != key && name != "notice" {
@@ -63,10 +64,41 @@ func cursorLinks(prefix, path, key string, next int64, filters url.Values) curso
 	}
 	view := cursorNavigation{Refresh: link()}
 
-	if next > 0 {
-		values.Set(key, strconv.FormatInt(next, 10))
+	if next != "" {
+		values.Set(key, next)
 		view.Next = link()
 	}
 
 	return view
+}
+
+// parseIDCursorQuery validates the UUIDv7 cursor and single-valued filters.
+func parseIDCursorQuery(raw string, allowed ...string) (url.Values, string, error) {
+	values, err := url.ParseQuery(raw)
+	if err != nil {
+		return nil, "", err
+	}
+	for key, entries := range values {
+		if len(entries) != 1 {
+			return nil, "", errors.New("duplicate query parameter")
+		}
+		if key == "before-id" {
+			if !model.ValidID(entries[0]) {
+				return nil, "", errors.New("invalid cursor")
+			}
+			continue
+		}
+		if !slices.Contains(allowed, key) {
+			return nil, "", errors.New("unsupported query parameter")
+		}
+	}
+	return values, values.Get("before-id"), nil
+}
+
+// attemptCursor formats a positive attempt number or omits an absent cursor.
+func attemptCursor(next int64) string {
+	if next <= 0 {
+		return ""
+	}
+	return strconv.FormatInt(next, 10)
 }

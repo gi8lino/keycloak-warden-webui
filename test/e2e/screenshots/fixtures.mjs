@@ -1,7 +1,7 @@
 // Fixed fictional data for documentation, using only documentation IP ranges.
-export const decisionID = "7ba6dbd1-f6f2-4d7d-9c8b-5bc49e37bf01";
-const secondID = "7ba6dbd1-f6f2-4d7d-9c8b-5bc49e37bf02";
-const releasedID = "7ba6dbd1-f6f2-4d7d-9c8b-5bc49e37bf03";
+export const decisionID = "018f1234-5678-7000-8000-000000000105";
+const secondID = "018f1234-5678-7000-8000-000000000106";
+const releasedID = "018f1234-5678-7000-8000-000000000107";
 const at = "2026-11-24T12:00:00Z";
 const last = "2026-11-24T12:00:10Z";
 const next = "2026-11-24T12:00:30Z";
@@ -182,8 +182,8 @@ export function populate(lab) {
   lab.setNotifications({
     items: [
       {
-        id: 203,
-        incidentId: 103,
+        id: "018f1234-5678-7000-8000-000000000203",
+        incidentId: "018f1234-5678-7000-8000-000000000103",
         destination: "msteams-operations",
         status: "exhausted",
         attempts: 3,
@@ -192,8 +192,8 @@ export function populate(lab) {
         lastError: "webhook HTTP 503: Service Unavailable",
       },
       {
-        id: 202,
-        incidentId: 102,
+        id: "018f1234-5678-7000-8000-000000000202",
+        incidentId: "018f1234-5678-7000-8000-000000000102",
         destination: "slack-security",
         status: "retrying",
         attempts: 1,
@@ -202,8 +202,8 @@ export function populate(lab) {
         lastError: "webhook HTTP 429: Too Many Requests",
       },
       {
-        id: 201,
-        incidentId: 101,
+        id: "018f1234-5678-7000-8000-000000000201",
+        incidentId: "018f1234-5678-7000-8000-000000000101",
         destination: "slack-security",
         status: "delivered",
         attempts: 1,
@@ -307,7 +307,7 @@ function overview(
 
 function incident(id, rule) {
   return {
-    id,
+    id: `018f1234-5678-7000-8000-${String(id).padStart(12, "0")}`,
     rule,
     realmId: "production",
     source: "keycloak",
