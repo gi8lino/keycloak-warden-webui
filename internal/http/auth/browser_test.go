@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 	"errors"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -34,6 +36,7 @@ func authStore(t *testing.T) *sqlite.Store {
 // localConfig supplies the deployment settings for password authentication tests.
 func localConfig() Config {
 	return Config{
+		Logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
 		PublicURL:       "http://127.0.0.1:8082",
 		Mode:            appkitauth.ModeLocal,
 		SessionLifetime: time.Hour,
@@ -69,8 +72,11 @@ func TestNew(t *testing.T) {
 	t.Run("defaults to local mode", func(t *testing.T) {
 		t.Parallel()
 
-		service, err := New(t.Context(), localConfig(), authStore(t))
+		cfg := localConfig()
+
+		service, err := New(t.Context(), cfg, authStore(t))
 		require.NoError(t, err)
+		require.NotNil(t, service.logger)
 		assert.Equal(t, appkitauth.ModeLocal, service.Mode())
 		assert.True(t, service.SetupRequired())
 	})

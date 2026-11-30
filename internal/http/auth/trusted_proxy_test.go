@@ -2,6 +2,7 @@ package auth
 
 import (
 	"bytes"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -39,7 +40,8 @@ func TestTrustedProxy(t *testing.T) {
 	t.Run("accepts an administrator asserted by a trusted ingress", func(t *testing.T) {
 		t.Parallel()
 
-		service := proxyService(t, nil)
+		logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+		service := proxyService(t, logger)
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		request.RemoteAddr = "127.0.0.1:12345"
 		request.Header.Set("X-Forwarded-User", "operator")
@@ -59,7 +61,8 @@ func TestTrustedProxy(t *testing.T) {
 	t.Run("rejects an untrusted immediate peer", func(t *testing.T) {
 		t.Parallel()
 
-		service := proxyService(t, nil)
+		logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+		service := proxyService(t, logger)
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		request.RemoteAddr = "198.51.100.10:12345"
 		request.Header.Set("X-Forwarded-User", "operator")
@@ -73,7 +76,8 @@ func TestTrustedProxy(t *testing.T) {
 	t.Run("requires exact administrator group membership", func(t *testing.T) {
 		t.Parallel()
 
-		service := proxyService(t, nil)
+		logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+		service := proxyService(t, logger)
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		request.RemoteAddr = "127.0.0.1:12345"
 		request.Header.Set("X-Forwarded-User", "operator")
@@ -87,7 +91,8 @@ func TestTrustedProxy(t *testing.T) {
 	t.Run("refuses local sign-in and logout in proxy mode", func(t *testing.T) {
 		t.Parallel()
 
-		service := proxyService(t, nil)
+		logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+		service := proxyService(t, logger)
 		request := httptest.NewRequest(http.MethodPost, "/login", nil)
 		recorder := httptest.NewRecorder()
 
@@ -102,6 +107,7 @@ func TestTrustedProxy(t *testing.T) {
 		cfg := testProxyConfig()
 		cfg.TrustedCIDRs = nil
 		_, err := New(t.Context(), Config{
+			Logger:      slog.New(slog.NewTextHandler(io.Discard, nil)),
 			Mode:        mode,
 			Proxy:       cfg,
 			AdminGroups: []string{"warden-admins"},
@@ -117,6 +123,7 @@ func TestExternalSetup(t *testing.T) {
 	store := authStore(t)
 	mode := appkitauth.ModeProxy
 	service, err := New(t.Context(), Config{
+		Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Mode:         mode,
 		Proxy:        testProxyConfig(),
 		AdminGroups:  []string{"admins"},
@@ -218,6 +225,7 @@ func TestTrustedProxyWithoutGroupRequirement(t *testing.T) {
 		cfg := testProxyConfig()
 		cfg.GroupHeaders = nil
 		service, err := New(t.Context(), Config{
+			Logger:                slog.New(slog.NewTextHandler(io.Discard, nil)),
 			Mode:                  appkitauth.ModeProxy,
 			Proxy:                 cfg,
 			AllowAnyExternalGroup: true,

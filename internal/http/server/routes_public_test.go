@@ -48,6 +48,7 @@ func newLocalServerConfig(t *testing.T, prefix string, store *sqlite.Store) Conf
 	t.Helper()
 
 	cfg := auth.Config{
+		Logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
 		PublicURL:       "http://127.0.0.1:8082" + prefix,
 		RoutePrefix:     prefix,
 		Mode:            appkitauth.ModeLocal,
@@ -116,6 +117,7 @@ func TestBrowserSetup(t *testing.T) {
 
 		mode := appkitauth.ModeProxy
 		cfg := auth.Config{
+			Logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
 			PublicURL:       "http://127.0.0.1:8082",
 			Mode:            mode,
 			SessionLifetime: time.Hour,
@@ -507,6 +509,7 @@ func freshExternalHandlers(t *testing.T, mode appkitauth.Mode, prefix string, lo
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 
 	cfg := auth.Config{
+		Logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
 		PublicURL:       "http://127.0.0.1:8082" + prefix,
 		RoutePrefix:     prefix,
 		Mode:            mode,

@@ -1,54 +1,196 @@
 {{define "users"}}
-<section class="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
-  <h2 class="text-xl font-semibold">Local administrators</h2>
-  <ul class="space-y-4">
-    {{range .Users}}
-      <li
-        class="
-          flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 py-2
-        "
-      >
-        <div>
-          <strong>{{.Username}}</strong>
-          · {{if .Enabled}}Active{{else}}Disabled{{end}}{{if .Founder}} · Initial administrator{{end}}
-        </div>
-        {{if and (not .Founder) (ne .Username $.User)}}
-          <form method="post" action="{{$.Prefix}}/admin/users">
-            <input type="hidden" name="username" value="{{.Username}}" />
-            <input type="hidden" name="operation" value="{{if .Enabled}}disable{{else}}enable{{end}}" />
-            <button class="rounded-lg border border-zinc-700 px-3 py-2 text-sm hover:bg-zinc-800">
-              {{if .Enabled}}Disable{{else}}Enable{{end}}
-            </button>
-          </form>
-        {{end}}
-      </li>
-    {{end}}
-  </ul>
+<section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70" aria-labelledby="administrators-heading">
+  <header class="border-b border-zinc-800 px-6 py-5">
+    <h2 id="administrators-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Local administrators</h2>
+    <p class="mt-1 text-sm text-zinc-400">Accounts authorized to administer Warden.</p>
+  </header>
+  {{if .Users}}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm" aria-labelledby="administrators-heading">
+        <thead class="bg-zinc-800/60 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          <tr>
+            <th scope="col" class="px-6 py-3">Username</th>
+            <th scope="col" class="px-6 py-3">Status</th>
+            <th scope="col" class="px-6 py-3">Account</th>
+            <th scope="col" class="px-6 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-zinc-800">
+          {{range .Users}}
+            <tr class="hover:bg-zinc-800/60">
+              <th scope="row" class="break-words px-6 py-3 font-medium text-zinc-100">{{.Username}}</th>
+              <td class="px-6 py-3">
+                <span class="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-medium {{if .Enabled}}text-emerald-200{{else}}text-zinc-400{{end}}">
+                  {{if .Enabled}}Active{{else}}Disabled{{end}}
+                </span>
+              </td>
+              <td class="px-6 py-3 text-zinc-300">
+                {{if .Founder}}Initial administrator{{else}}Administrator{{end}}
+                {{if eq .Username $.User}}<span class="block text-xs text-zinc-500">Current account</span>{{end}}
+              </td>
+              <td class="px-6 py-3 text-right">
+                {{if and (not .Founder) (ne .Username $.User)}}
+                  <form method="post" action="{{$.Prefix}}/admin/users">
+                    <input type="hidden" name="username" value="{{.Username}}" />
+                    <input type="hidden" name="operation" value="{{if .Enabled}}disable{{else}}enable{{end}}" />
+                    <button
+                      type="submit"
+                      class="
+                        rounded-lg border border-zinc-700 px-3 py-2 text-sm
+                        font-medium text-zinc-300 hover:bg-zinc-800
+                        focus-visible:outline-2 focus-visible:outline-cyan-400
+                      "
+                    >{{if .Enabled}}Disable{{else}}Enable{{end}}</button>
+                  </form>
+                {{else}}
+                  <span class="text-zinc-500">—</span>
+                {{end}}
+              </td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <p class="px-6 py-4 text-center text-sm text-zinc-400">No administrator accounts.</p>
+  {{end}}
 </section>
-<section
-  class="
-    max-w-lg space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/70 p-6
-  "
->
-  <h2 class="text-xl font-semibold">Add administrator</h2>
-  <p class="text-sm text-zinc-400">This user can manage bans and other local administrators.</p>
-  <form method="post" action="{{.Prefix}}/admin/users" class="grid gap-4">
+
+{{if ne .Mode "local"}}
+  <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70" aria-labelledby="identities-heading">
+    <header class="border-b border-zinc-800 px-6 py-5">
+      <h2 id="identities-heading" class="text-lg font-semibold tracking-tight text-zinc-100">
+        {{if eq .Mode "oidc"}}OIDC identities{{else}}Trusted proxy identities{{end}}
+      </h2>
+      <p class="mt-1 text-sm text-zinc-400">Verified external identities linked to administrator accounts.</p>
+    </header>
+    {{if .Links}}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm" aria-labelledby="identities-heading">
+          <thead class="bg-zinc-800/60 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            <tr>
+              <th scope="col" class="px-6 py-3">Local account</th>
+              <th scope="col" class="px-6 py-3">{{if eq .Mode "oidc"}}OIDC subject{{else}}Proxy username{{end}}</th>
+              <th scope="col" class="px-6 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-800">
+            {{range .Links}}
+              <tr class="hover:bg-zinc-800/60">
+                <th scope="row" class="break-words px-6 py-3 font-medium text-zinc-100">{{.Username}}</th>
+                <td class="break-all px-6 py-3 text-zinc-300">{{.Subject}}</td>
+                <td class="px-6 py-3 text-right">
+                  <form method="post" action="{{$.Prefix}}/admin/users">
+                    <input type="hidden" name="username" value="{{.Username}}" />
+                    <input type="hidden" name="subject" value="{{.Subject}}" />
+                    <input type="hidden" name="operation" value="unlink" />
+                    <button
+                      type="submit"
+                      class="
+                        rounded-lg border border-zinc-700 px-3 py-2 text-sm
+                        font-medium text-zinc-300 hover:bg-zinc-800
+                        focus-visible:outline-2 focus-visible:outline-cyan-400
+                      "
+                    >Unlink</button>
+                  </form>
+                </td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <p class="px-6 py-4 text-center text-sm text-zinc-400">No linked identities.</p>
+    {{end}}
+  </section>
+
+  <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70" aria-labelledby="pending-heading">
+    <header class="border-b border-zinc-800 px-6 py-5">
+      <h2 id="pending-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Pending sign-ins</h2>
+      <p class="mt-1 text-sm text-zinc-400">Assign a verified identity to an enabled administrator account to approve access.</p>
+    </header>
+    {{if .Pending}}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm" aria-labelledby="pending-heading">
+          <thead class="bg-zinc-800/60 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            <tr>
+              <th scope="col" class="px-6 py-3">{{if eq .Mode "oidc"}}OIDC subject{{else}}Proxy username{{end}}</th>
+              <th scope="col" class="px-6 py-3">Local account</th>
+              <th scope="col" class="px-6 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-800">
+            {{range $index, $subject := .Pending}}
+              <tr class="hover:bg-zinc-800/60">
+                <th scope="row" class="break-all px-6 py-3 font-medium text-zinc-100">{{$subject}}</th>
+                <td class="px-6 py-3">
+                  <form id="pending-{{$index}}" method="post" action="{{$.Prefix}}/admin/users">
+                    <input type="hidden" name="subject" value="{{$subject}}" />
+                    <input type="hidden" name="operation" value="link" />
+                    <select
+                      name="username"
+                      required
+                      aria-label="Local account for {{$subject}}"
+                      class="
+                        w-full min-w-0 rounded-lg border border-zinc-700 bg-zinc-950
+                        px-3 py-2 text-sm text-zinc-100 focus:border-cyan-500
+                        focus:outline-none
+                      "
+                    >
+                      <option value="">Choose an account</option>
+                      {{range $.Users}}
+                        {{if .Enabled}}
+                          <option value="{{.Username}}">{{.Username}}</option>
+                        {{end}}
+                      {{end}}
+                    </select>
+                  </form>
+                </td>
+                <td class="px-6 py-3 text-right">
+                  <button
+                    type="submit"
+                    form="pending-{{$index}}"
+                    class="
+                      rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold
+                      text-zinc-950 hover:bg-cyan-400 focus-visible:outline-2
+                      focus-visible:outline-cyan-300
+                    "
+                  >Approve sign-in</button>
+                </td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <p class="px-6 py-4 text-center text-sm text-zinc-400">No sign-ins awaiting approval.</p>
+    {{end}}
+  </section>
+{{end}}
+
+<section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6" aria-labelledby="add-administrator-heading">
+  <h2 id="add-administrator-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Add administrator</h2>
+  <p class="mt-1 text-sm text-zinc-400">This user can manage bans and other local administrators.</p>
+  <form method="post" action="{{.Prefix}}/admin/users" class="mt-4 grid gap-4 sm:grid-cols-2">
     <input type="hidden" name="operation" value="create" />
-    <label class="grid gap-2">
+    <label class="grid gap-2 text-sm font-medium text-zinc-300" for="administrator-username">
       Username
       <input
+        id="administrator-username"
         name="username"
         required
         maxlength="64"
         autocomplete="off"
         class="
-          rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2
+          w-full min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-normal
+          text-zinc-100 focus:border-cyan-500 focus:outline-none
         "
       />
     </label>
-    <label class="grid gap-2">
+    <label class="grid gap-2 text-sm font-medium text-zinc-300" for="administrator-password">
       Initial password (12–72 bytes)
       <input
+        id="administrator-password"
         type="password"
         name="password"
         required
@@ -56,62 +198,20 @@
         maxlength="72"
         autocomplete="new-password"
         class="
-          rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2
+          w-full min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-normal
+          text-zinc-100 focus:border-cyan-500 focus:outline-none
         "
       />
     </label>
-    <button class="rounded-lg bg-cyan-400 px-4 py-2 font-semibold text-zinc-950">Create administrator</button>
+    <div class="text-right sm:col-span-2">
+      <button
+        type="submit"
+        class="
+          rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-cyan-400
+          focus-visible:outline-2 focus-visible:outline-cyan-300
+        "
+      >Create administrator</button>
+    </div>
   </form>
 </section>
-{{if ne .Mode "local"}}
-  <section class="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
-    <h2 class="text-xl font-semibold">
-      {{if eq .Mode "oidc"}}OIDC identities{{else}}Trusted proxy identities{{end}}
-    </h2>
-    {{range .Links}}
-      <form method="post" action="{{$.Prefix}}/admin/users" class="flex flex-wrap items-center gap-3">
-        <strong>{{.Username}}</strong>
-        · {{.Subject}}
-        <input type="hidden" name="username" value="{{.Username}}" />
-        <input type="hidden" name="subject" value="{{.Subject}}" />
-        <button name="operation" value="unlink" class="rounded-lg border border-zinc-700 px-3 py-2">
-          Unlink
-        </button>
-      </form>
-    {{end}}
-    <h3 class="font-semibold">Pending sign-ins</h3>
-    {{range .Pending}}
-      <form method="post" action="{{$.Prefix}}/admin/users" class="grid max-w-lg gap-4">
-        <p>
-          {{if eq $.Mode "oidc"}}Verified OIDC subject{{else}}Verified proxy username{{end}}:
-          <strong>{{.}}</strong>
-        </p>
-        <input type="hidden" name="subject" value="{{.}}" />
-        <label class="grid gap-2">
-          Local account
-          <select name="username" required class="bg-zinc-950">
-            <option value="">Choose an account</option>
-            {{range $.Users}}
-              {{if .Enabled}}
-                <option>{{.Username}}</option>
-              {{end}}
-            {{end}}
-          </select>
-        </label>
-        <button
-          name="operation"
-          value="link"
-          class="
-            rounded-lg bg-cyan-400 px-4 py-2
-            font-semibold text-zinc-950
-          "
-        >
-          Approve sign-in
-        </button>
-      </form>
-    {{else}}
-      <p>No sign-ins awaiting approval.</p>
-    {{end}}
-  </section>
-{{end}}
 {{end}}

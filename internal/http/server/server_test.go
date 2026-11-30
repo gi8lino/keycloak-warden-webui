@@ -198,6 +198,7 @@ func testHandlersWithAPIError(t *testing.T, prefix string, workersError error) (
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	mode := appkitauth.ModeProxy
 	cfg := auth.Config{
+		Logger:      slog.New(slog.NewTextHandler(io.Discard, nil)),
 		PublicURL:   "http://127.0.0.1:8082" + prefix,
 		RoutePrefix: prefix,
 		Mode:        mode,

@@ -20,12 +20,21 @@ async function setup(page, url) {
 }
 
 // Assert the session or proxy identity actually maps to the named local account.
-async function expectFounder(page, url) {
+async function expectFounder(page, url, mode = "Local authentication") {
   const response = await page.goto(url + "/admin/users");
   expect(response.status()).toBe(200);
   await expect(
     page.locator("summary:visible").filter({ hasText: "founder" }),
   ).toBeVisible();
+  await expect(
+    page
+      .getByRole("table", { name: "Local administrators" })
+      .getByRole("row", { name: /founder/ }),
+  ).toContainText("Initial administrator");
+  await expect(page.getByText(mode, { exact: true })).toBeVisible();
+  await page.goto(url + "/");
+  await expect(page.getByText(mode, { exact: true })).toHaveCount(0);
+  await page.goto(url + "/admin/users");
 }
 
 test("local password login, rejection, and logout", async ({ lab, page }) => {
@@ -58,13 +67,56 @@ test("trusted proxy requires the linked identity and administrator group", async
     "--setup-subject=upstream-user",
   ]);
   await setup(page, lab.url);
-  await expectFounder(page, await lab.proxy("upstream-user", "warden-admins"));
+  await expectFounder(
+    page,
+    await lab.proxy("upstream-user", "warden-admins"),
+    "Trusted proxy authentication",
+  );
 
   const wrongGroup = await lab.proxy("upstream-user", "readers");
   await page.setExtraHTTPHeaders({ "X-Forwarded-Groups": "warden-admins" });
   expect((await page.goto(wrongGroup + "/admin/users")).status()).toBe(403);
   const unlinked = await lab.proxy("unknown", "warden-admins");
   expect((await page.goto(unlinked + "/admin/users")).status()).toBe(403);
+
+  // Exercise browser form submissions at the configured origin with trusted loopback headers.
+  await page.setExtraHTTPHeaders({
+    "X-Forwarded-User": "upstream-user",
+    "X-Forwarded-Groups": "warden-admins",
+  });
+  await page.goto(lab.url + "/admin/users");
+  const identities = page.getByRole("table", {
+    name: "Trusted proxy identities",
+  });
+  const pending = page.getByRole("table", { name: "Pending sign-ins" });
+  await expect(
+    identities.getByRole("row", { name: /upstream-user/ }),
+  ).toContainText("founder");
+  const newAccount = page.getByRole("region", { name: "Add administrator" });
+  await newAccount.getByLabel("Username").fill("operator");
+  await newAccount.getByLabel("Initial password").fill(localPassword);
+  await newAccount
+    .getByRole("button", { name: "Create administrator" })
+    .click();
+  await expect(
+    page
+      .getByRole("table", { name: "Local administrators" })
+      .getByRole("row", { name: /operator/ }),
+  ).toContainText("Active");
+
+  const pendingRow = pending.getByRole("row", { name: /unknown/ });
+  await pendingRow.getByRole("combobox").selectOption("operator");
+  await pendingRow.getByRole("button", { name: "Approve sign-in" }).click();
+  await expect(identities.getByRole("row", { name: /unknown/ })).toContainText(
+    "operator",
+  );
+  await expect(page.getByText("No sign-ins awaiting approval.")).toBeVisible();
+
+  await identities
+    .getByRole("row", { name: /unknown/ })
+    .getByRole("button", { name: "Unlink" })
+    .click();
+  await expect(identities.getByRole("row", { name: /unknown/ })).toHaveCount(0);
 });
 
 test("OIDC authorization code login via Keycloak", async ({
@@ -91,7 +143,7 @@ test("OIDC authorization code login via Keycloak", async ({
   );
   await keycloakLogin(page, "operator");
   await expect(page).toHaveURL(lab.url + "/");
-  await expectFounder(page, lab.url);
+  await expectFounder(page, lab.url, "OIDC authentication");
 
   await page.locator("summary:visible").filter({ hasText: "founder" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
