@@ -222,17 +222,13 @@ func testHandlersWithAPIError(t *testing.T, prefix string, workersError error) (
 
 	api := &fakeAPI{workersError: workersError}
 	handlers := New(Config{
-		InfrastructureConfig: InfrastructureConfig{
-			RoutePrefix: prefix,
-			PublicURL:   cfg.PublicURL,
-			Static:      static,
-			Pages:       pages,
-			Logger:      logger,
-		},
-		AuthenticationConfig: AuthenticationConfig{Identity: identity},
-		ApplicationConfig: ApplicationConfig{
-			Warden: api,
-		},
+		RoutePrefix: prefix,
+		PublicURL:   cfg.PublicURL,
+		Static:      static,
+		Pages:       pages,
+		Logger:      logger,
+		Identity:    identity,
+		Warden:      api,
 	})
 
 	return handlers.Application, handlers.Management, api

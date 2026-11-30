@@ -66,16 +66,14 @@ func newLocalServerConfig(t *testing.T, prefix string, store *sqlite.Store) Conf
 	require.NoError(t, err)
 
 	return Config{
-		InfrastructureConfig: InfrastructureConfig{
-			RoutePrefix: prefix,
-			PublicURL:   cfg.PublicURL,
-			Static:      static,
-			Pages:       pages,
-			Logger:      logger,
-			Ready:       store.Ping,
-		},
-		AuthenticationConfig: AuthenticationConfig{Identity: identity},
-		ApplicationConfig:    ApplicationConfig{Warden: &fakeAPI{}},
+		RoutePrefix: prefix,
+		PublicURL:   cfg.PublicURL,
+		Static:      static,
+		Pages:       pages,
+		Logger:      logger,
+		Ready:       store.Ping,
+		Identity:    identity,
+		Warden:      &fakeAPI{},
 	}
 }
 
@@ -137,14 +135,12 @@ func TestBrowserSetup(t *testing.T) {
 		require.NoError(t, err)
 
 		app := New(Config{
-			InfrastructureConfig: InfrastructureConfig{
-				PublicURL: cfg.PublicURL,
-				Static:    static,
-				Pages:     pages,
-				Logger:    logger,
-			},
-			AuthenticationConfig: AuthenticationConfig{Identity: identity},
-			ApplicationConfig:    ApplicationConfig{Warden: &fakeAPI{}},
+			PublicURL: cfg.PublicURL,
+			Static:    static,
+			Pages:     pages,
+			Logger:    logger,
+			Identity:  identity,
+			Warden:    &fakeAPI{},
 		}).Application
 
 		before := httptest.NewRecorder()
@@ -541,15 +537,13 @@ func freshExternalHandlers(t *testing.T, mode appkitauth.Mode, prefix string, lo
 	require.NoError(t, err)
 
 	handlers := New(Config{
-		InfrastructureConfig: InfrastructureConfig{
-			RoutePrefix: prefix,
-			PublicURL:   cfg.PublicURL,
-			Static:      static,
-			Pages:       pages,
-			Logger:      logger,
-		},
-		AuthenticationConfig: AuthenticationConfig{Identity: identity},
-		ApplicationConfig:    ApplicationConfig{Warden: &fakeAPI{}},
+		RoutePrefix: prefix,
+		PublicURL:   cfg.PublicURL,
+		Static:      static,
+		Pages:       pages,
+		Logger:      logger,
+		Identity:    identity,
+		Warden:      &fakeAPI{},
 	})
 
 	return handlers.Application

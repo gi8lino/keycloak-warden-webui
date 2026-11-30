@@ -74,6 +74,14 @@ PUBLIC_URL ?= http://127.0.0.1:$(WEBUI_ASSIGNED_PORT)
 DATABASE ?= warden-webui.db
 RUN_ARGS ?=
 
+.PHONY: modernize
+modernize: ## Show Go code modernization opportunities.
+	go fix -diff ./...
+
+.PHONY: modernize-fix
+modernize-fix: ## Apply Go code modernization fixes.
+	go fix ./...
+
 ## Documentation Configuration
 
 SITE_CONFIG ?= docs/site.toml
