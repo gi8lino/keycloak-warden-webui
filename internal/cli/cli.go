@@ -5,7 +5,6 @@ import (
 	"net"
 	"time"
 
-	appkitauth "github.com/containeroo/appkit/auth"
 	appkitconfig "github.com/containeroo/appkit/config"
 	"github.com/containeroo/tinyflags"
 	"github.com/gi8lino/keycloak-warden/pkg/client"
@@ -50,23 +49,10 @@ type Flags struct {
 	ThemeDirectory string
 	// SetupToken authorizes creation of the initial local administrator.
 	SetupToken string
-	// AllowUserRegistration provisions eligible external administrators on first sign-in.
-	AllowUserRegistration bool
-	// AdminGroups lists external groups eligible for administrator access.
+	// AdminGroups restricts external administrator access to any matching group; empty disables the group gate.
 	AdminGroups []string
-	// AllowAnyExternalGroup explicitly disables the external group requirement.
-	AllowAnyExternalGroup bool
 	// Overrides describes values explicitly supplied by flags or environment variables.
 	Overrides tinyflags.Overrides
-}
-
-// Mode returns the effective browser authentication mode; unauthenticated mode is never enabled.
-func (c Flags) Mode() appkitauth.Mode {
-	if c.Authentication.ModeOverride != nil {
-		return *c.Authentication.ModeOverride
-	}
-
-	return appkitauth.ModeLocal
 }
 
 // Parse registers Appkit's shared flags alongside Warden Web UI's own settings.
@@ -109,6 +95,12 @@ func Parse(args []string, version string) (flags Flags, err error) {
 	finalizeServer()
 	finalizeAuthentication()
 	finalizeLogging()
+
+	// An explicitly empty group flag is parsed as a single empty string.
+	if len(flags.AdminGroups) == 1 && flags.AdminGroups[0] == "" {
+		flags.AdminGroups = nil
+	}
+
 	flags.Overrides = tf.Overrides()
 
 	return flags, nil
@@ -124,21 +116,18 @@ func RegisterAuthentication(tf *tinyflags.FlagSet, cfg *Flags) func() {
 	appkitconfig.RegisterProxy(tf, &cfg.Proxy)
 	appkitconfig.RegisterOIDC(tf, &cfg.OIDC)
 
-	tf.BoolVar(&cfg.AllowUserRegistration, "allow-user-registration", false,
-		"Automatically provision eligible external administrators").
-		Section(appkitconfig.SectionAuthentication).
-		Strict()
-
-	tf.StringSliceVar(&cfg.AdminGroups, "admin-groups", nil, "External groups eligible for administration (any match)").
+	tf.StringSliceVar(&cfg.AdminGroups, "admin-groups", nil, "External administrator groups (any match; empty permits all verified identities)").
 		Section(appkitconfig.SectionAuthentication).
 		Placeholder("GROUP...").
 		AllowEmpty().
-		Value()
+		FinalizeAll(func(values []string) ([]string, error) {
+			if len(values) == 1 && values[0] == "" {
+				return nil, nil
+			}
 
-	tf.BoolVar(&cfg.AllowAnyExternalGroup, "allow-any-external-group", false,
-		"Permit approved external identities without a group requirement").
-		Section(appkitconfig.SectionAuthentication).
-		Strict()
+			return values, nil
+		}).
+		Value()
 
 	return finalizeAuthentication
 }

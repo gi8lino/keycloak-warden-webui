@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/proxy"
@@ -119,12 +120,13 @@ func TestExternalSetup(t *testing.T) {
 	store := authStore(t)
 	mode := appkitauth.ModeProxy
 	cfg := Config{
-		Logger:      testLogger(),
-		Mode:        mode,
-		Proxy:       testProxyConfig(),
-		AdminGroups: []string{"admins"},
-		SetupToken:  testSetupToken,
-		LocalLogin:  true,
+		Logger:          testLogger(),
+		Mode:            mode,
+		Proxy:           testProxyConfig(),
+		AdminGroups:     []string{"admins"},
+		SetupToken:      testSetupToken,
+		LocalLogin:      true,
+		SessionLifetime: time.Hour,
 	}
 	service, err := New(t.Context(), cfg, store)
 	require.NoError(t, err)
@@ -241,10 +243,9 @@ func TestTrustedProxyWithoutGroupRequirement(t *testing.T) {
 		cfg := testProxyConfig()
 		cfg.GroupHeaders = nil
 		service, err := New(t.Context(), Config{
-			Logger:                testLogger(),
-			Mode:                  appkitauth.ModeProxy,
-			Proxy:                 cfg,
-			AllowAnyExternalGroup: true,
+			Logger: testLogger(),
+			Mode:   appkitauth.ModeProxy,
+			Proxy:  cfg,
 		}, store)
 		require.NoError(t, err)
 

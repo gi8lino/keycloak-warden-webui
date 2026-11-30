@@ -44,14 +44,13 @@ func NewApplication(
 // authenticationConfig translates parsed deployment settings into effective authentication policy.
 func authenticationConfig(cfg cli.Flags) (auth.Config, error) {
 	settings := auth.Config{
-		Mode:                  cfg.Mode(),
+		Mode:                  cfg.Authentication.Mode,
 		PublicURL:             cfg.Server.PublicURL,
 		RoutePrefix:           cfg.Server.RoutePrefix,
 		SessionLifetime:       cfg.Authentication.SessionLifetime,
 		LocalLogin:            cfg.Authentication.LocalLogin,
-		AllowUserRegistration: cfg.AllowUserRegistration,
+		AllowUserRegistration: cfg.Authentication.AllowUserRegistration,
 		AdminGroups:           slices.Clone(cfg.AdminGroups),
-		AllowAnyExternalGroup: cfg.AllowAnyExternalGroup,
 		SetupToken:            cfg.SetupToken,
 		OIDC:                  cfg.OIDC,
 	}

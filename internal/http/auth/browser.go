@@ -87,6 +87,12 @@ func New(ctx context.Context, cfg Config, repository *sqlite.Store) (*Service, e
 		return nil, errors.New("initial external setup requires --local-login or --allow-user-registration")
 	}
 
+	if service.RegistrationEnabled() && len(service.authorization.groups) == 0 {
+		service.logger.WarnContext(ctx, "automatic administrator registration enabled without group restrictions",
+			"event", "unrestricted_external_registration",
+		)
+	}
+
 	return service, nil
 }
 

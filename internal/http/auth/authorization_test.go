@@ -3,6 +3,9 @@ package auth
 import (
 	"bytes"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	appkitauth "github.com/containeroo/appkit/auth"
@@ -46,12 +49,14 @@ func TestExternalAuthorization(t *testing.T) {
 		assert.False(t, policy.permits(appkitauth.ExternalIdentity{}))
 	})
 
-	t.Run("requires an explicit external group policy", func(t *testing.T) {
+	t.Run("OIDC permits verified identities without a configured group claim", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := newExternalAuthorization(Config{Mode: appkitauth.ModeOIDC})
+		policy, err := newExternalAuthorization(Config{Mode: appkitauth.ModeOIDC})
 
-		require.ErrorContains(t, err, "requires admin-groups")
+		require.NoError(t, err)
+		assert.True(t, policy.permits(appkitauth.ExternalIdentity{}))
+		assert.True(t, policy.permits(appkitauth.ExternalIdentity{Groups: []string{"readers"}}))
 	})
 
 	t.Run("rejects blank configured groups", func(t *testing.T) {
@@ -63,18 +68,6 @@ func TestExternalAuthorization(t *testing.T) {
 		})
 
 		require.ErrorContains(t, err, "blank groups")
-	})
-
-	t.Run("rejects simultaneous group restrictions and opt in", func(t *testing.T) {
-		t.Parallel()
-
-		_, err := newExternalAuthorization(Config{
-			Mode:                  appkitauth.ModeOIDC,
-			AdminGroups:           []string{"admins"},
-			AllowAnyExternalGroup: true,
-		})
-
-		require.ErrorContains(t, err, "mutually exclusive")
 	})
 
 	t.Run("rejects missing group headers with restricted proxy access", func(t *testing.T) {
@@ -99,12 +92,11 @@ func TestExternalAuthorization(t *testing.T) {
 		require.ErrorContains(t, err, "oidc-group-claim")
 	})
 
-	t.Run("explicit opt in permits identities without groups", func(t *testing.T) {
+	t.Run("proxy permits verified identities without configured group headers", func(t *testing.T) {
 		t.Parallel()
 
 		policy, err := newExternalAuthorization(Config{
-			Mode:                  appkitauth.ModeProxy,
-			AllowAnyExternalGroup: true,
+			Mode: appkitauth.ModeProxy,
 		})
 		require.NoError(t, err)
 		assert.True(t, policy.permits(appkitauth.ExternalIdentity{}))
@@ -115,7 +107,7 @@ func TestExternalAuthorization(t *testing.T) {
 
 		policy, err := newExternalAuthorization(Config{Mode: appkitauth.ModeLocal})
 		require.NoError(t, err)
-		assert.False(t, policy.permits(appkitauth.ExternalIdentity{}))
+		assert.Empty(t, policy.groups)
 	})
 }
 
@@ -149,22 +141,106 @@ func TestAuthorizeExternalDiagnostics(t *testing.T) {
 func TestExternalRegistration(t *testing.T) {
 	t.Parallel()
 
-	t.Run("registration without an administrator group is rejected", func(t *testing.T) {
+	t.Run("proxy registers an identity without group headers", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := newExternalAuthorization(Config{
-			Mode:                  appkitauth.ModeProxy,
-			AllowAnyExternalGroup: true,
-			AllowUserRegistration: true,
-		})
+		var logs bytes.Buffer
+		cfg := localConfig()
+		cfg.Logger = slog.New(slog.NewJSONHandler(&logs, nil))
+		cfg.Mode = appkitauth.ModeProxy
+		cfg.Proxy = testProxyConfig()
+		cfg.Proxy.GroupHeaders = nil
+		cfg.AllowUserRegistration = true
+		store := authStore(t)
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "founder", "hash"))
+		service, err := New(t.Context(), cfg, store)
+		require.NoError(t, err)
+		assert.Contains(t, logs.String(), `"level":"WARN"`)
+		assert.Contains(t, logs.String(), `"event":"unrestricted_external_registration"`)
+		assert.Contains(t, logs.String(), `"auth_mode":"proxy"`)
 
-		require.ErrorContains(t, err, "allow-user-registration requires admin-groups")
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.RemoteAddr = "127.0.0.1:12345"
+		request.Header.Set("X-Forwarded-User", "alice")
+		user, err := service.Authenticate(request)
+		require.NoError(t, err)
+		assert.Equal(t, "alice", user.Name)
+		assert.False(t, user.Local)
+		_, err = store.LookupCredential(t.Context(), user.Name)
+		require.ErrorIs(t, err, sqlite.ErrNotFound)
+		assert.Equal(t, 1, strings.Count(logs.String(), `"event":"unrestricted_external_registration"`))
+
+		request.RemoteAddr = "198.51.100.10:12345"
+		request.Header.Set("X-Forwarded-User", "untrusted")
+		_, err = service.Authenticate(request)
+		require.ErrorIs(t, err, appkitauth.ErrUnauthenticated)
+		users, err := store.LocalUsers(t.Context())
+		require.NoError(t, err)
+		assert.Len(t, users, 2)
+	})
+
+	t.Run("OIDC registers a verified identity without a group claim", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		cfg := localConfig()
+		cfg.Logger = slog.New(slog.NewJSONHandler(&logs, nil))
+		cfg.Mode = appkitauth.ModeOIDC
+		cfg.OIDC.Issuer = "https://provider.example"
+		cfg.LocalLogin = true
+		cfg.AllowUserRegistration = true
+		store := authStore(t)
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "founder", "hash"))
+		service, err := New(t.Context(), cfg, store)
+		require.NoError(t, err)
+		assert.Contains(t, logs.String(), `"event":"unrestricted_external_registration"`)
+		assert.Contains(t, logs.String(), `"auth_mode":"oidc"`)
+
+		user, err := service.authorizeExternal(t.Context(), appkitauth.ExternalIdentity{
+			Issuer:   cfg.OIDC.Issuer,
+			Subject:  "stable-subject",
+			Username: "alice",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, "alice", user.Name)
+		_, err = store.LookupCredential(t.Context(), user.Name)
+		require.ErrorIs(t, err, sqlite.ErrNotFound)
+	})
+
+	t.Run("registration disabled does not warn without groups", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		cfg := localConfig()
+		cfg.Logger = slog.New(slog.NewJSONHandler(&logs, nil))
+		cfg.Mode = appkitauth.ModeProxy
+		cfg.Proxy = testProxyConfig()
+		cfg.LocalLogin = true
+		_, err := New(t.Context(), cfg, authStore(t))
+
+		require.NoError(t, err)
+		assert.NotContains(t, logs.String(), "unrestricted_external_registration")
+	})
+
+	t.Run("local mode never warns about external registration", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		cfg := localConfig()
+		cfg.Logger = slog.New(slog.NewJSONHandler(&logs, nil))
+		cfg.AllowUserRegistration = true
+		_, err := New(t.Context(), cfg, authStore(t))
+
+		require.NoError(t, err)
+		assert.NotContains(t, logs.String(), "unrestricted_external_registration")
 	})
 
 	t.Run("eligible external identity is provisioned without a password", func(t *testing.T) {
 		t.Parallel()
 
+		var logs bytes.Buffer
 		cfg := localConfig()
+		cfg.Logger = slog.New(slog.NewJSONHandler(&logs, nil))
 		cfg.Mode = appkitauth.ModeOIDC
 		cfg.LocalLogin = true
 		cfg.AllowUserRegistration = true
@@ -188,6 +264,7 @@ func TestExternalRegistration(t *testing.T) {
 		assert.False(t, user.Local)
 		_, err = store.LookupCredential(t.Context(), user.Name)
 		require.ErrorIs(t, err, sqlite.ErrNotFound)
+		assert.NotContains(t, logs.String(), "unrestricted_external_registration")
 	})
 
 	t.Run("ineligible external identity cannot register or request approval", func(t *testing.T) {

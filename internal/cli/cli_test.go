@@ -25,6 +25,7 @@ func TestParse(t *testing.T) {
 		assert.True(t, tinyflags.IsHelpRequested(err))
 		assert.Contains(t, err.Error(), "Usage: warden-webui [flags]")
 		assert.Contains(t, err.Error(), "--management-listen-address")
+		assert.Contains(t, err.Error(), "--allow-user-registration")
 		assert.Contains(t, err.Error(), "--warden-request-timeout")
 		assert.Contains(t, err.Error(), "--warden-maintenance-timeout")
 		assert.Contains(t, err.Error(), "--warden-max-response-bytes")
@@ -47,10 +48,9 @@ func TestParse(t *testing.T) {
 		assert.Equal(t, ":9001", cfg.Server.ManagementListenAddress)
 		assert.Equal(t, "/ui", cfg.Server.RoutePrefix)
 		assert.Equal(t, "http://127.0.0.1:8082/ui", cfg.Server.PublicURL)
-		assert.Equal(t, appkitauth.ModeLocal, cfg.Mode())
+		assert.Equal(t, appkitauth.ModeLocal, cfg.Authentication.Mode)
 		assert.Empty(t, cfg.AdminGroups)
-		assert.False(t, cfg.AllowAnyExternalGroup)
-		assert.False(t, cfg.AllowUserRegistration)
+		assert.False(t, cfg.Authentication.AllowUserRegistration)
 		assert.Equal(t, "/data/test.db", cfg.Database)
 	})
 
@@ -67,7 +67,16 @@ func TestParse(t *testing.T) {
 
 		cfg, err := Parse([]string{"--allow-user-registration=true"}, "dev")
 		require.NoError(t, err)
-		assert.True(t, cfg.AllowUserRegistration)
+		assert.True(t, cfg.Authentication.AllowUserRegistration)
+	})
+
+	t.Run("automatic registration is explicitly disabled", func(t *testing.T) {
+		t.Parallel()
+
+		cfg, err := Parse([]string{"--allow-user-registration=false"}, "dev")
+
+		require.NoError(t, err)
+		assert.False(t, cfg.Authentication.AllowUserRegistration)
 	})
 
 	t.Run("accepts multiple administrator groups", func(t *testing.T) {
@@ -78,13 +87,30 @@ func TestParse(t *testing.T) {
 		assert.Equal(t, []string{"warden-admins", "platform-admins"}, cfg.AdminGroups)
 	})
 
-	t.Run("allows group independent authentication explicitly", func(t *testing.T) {
+	t.Run("omitted administrator groups are optional", func(t *testing.T) {
 		t.Parallel()
 
-		cfg, err := Parse([]string{"--allow-any-external-group=true"}, "dev")
+		cfg, err := Parse([]string{"--auth-mode=proxy", "--allow-user-registration=true"}, "dev")
 		require.NoError(t, err)
-		assert.True(t, cfg.AllowAnyExternalGroup)
 		assert.Empty(t, cfg.AdminGroups)
+		assert.True(t, cfg.Authentication.AllowUserRegistration)
+	})
+
+	t.Run("explicitly empty administrator groups disable the group gate", func(t *testing.T) {
+		t.Parallel()
+
+		cfg, err := Parse([]string{"--auth-mode=proxy", "--admin-groups="}, "dev")
+
+		require.NoError(t, err)
+		assert.Nil(t, cfg.AdminGroups)
+	})
+
+	t.Run("rejects removed group opt in flag", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := Parse([]string{"--allow-any-external-group=true"}, "dev")
+
+		require.Error(t, err)
 	})
 
 	t.Run("disallows non-loopback HTTP by default", func(t *testing.T) {
@@ -213,6 +239,8 @@ func TestParseEnvironment(t *testing.T) {
 	// Environment changes cannot share parallel execution with other tests.
 	t.Setenv("WARDEN_WEBUI__WARDEN_ADMIN_TOKEN", "env-secret")
 	t.Setenv("WARDEN_WEBUI__ADMIN_GROUPS", "warden-admins,platform-admins")
+	t.Setenv("WARDEN_WEBUI__ALLOW_USER_REGISTRATION", "true")
+	t.Setenv("WARDEN_WEBUI__AUTH_MODE", "proxy")
 	t.Setenv("WARDEN_WEBUI__SETUP_TOKEN", "abcdefghijklmnopqrstuvwxyz012345")
 	t.Setenv("WARDEN_WEBUI__ALLOW_INSECURE_WARDEN_HTTP", "true")
 	t.Setenv("WARDEN_WEBUI__WARDEN_REQUEST_TIMEOUT", "20s")
@@ -222,9 +250,21 @@ func TestParseEnvironment(t *testing.T) {
 	cfg, err := Parse(nil, "dev")
 	require.NoError(t, err)
 	assert.Equal(t, "env-secret", cfg.WardenToken)
+	assert.Equal(t, appkitauth.ModeProxy, cfg.Authentication.Mode)
+	assert.True(t, cfg.Authentication.AllowUserRegistration)
 	assert.Equal(t, []string{"warden-admins", "platform-admins"}, cfg.AdminGroups)
 	assert.True(t, cfg.AllowInsecureWardenHTTP)
 	assert.Equal(t, 20*time.Second, cfg.WardenRequestTimeout)
 	assert.Equal(t, time.Minute, cfg.WardenMaintenanceTimeout)
 	assert.Equal(t, 4194304, cfg.WardenMaxResponseBytes)
+}
+
+func TestParseEmptyAdminGroupsEnvironment(t *testing.T) {
+	// Environment changes cannot share parallel execution with other tests.
+	t.Setenv("WARDEN_WEBUI__ADMIN_GROUPS", "")
+
+	cfg, err := Parse([]string{"--auth-mode=proxy"}, "dev")
+
+	require.NoError(t, err)
+	assert.Empty(t, cfg.AdminGroups)
 }

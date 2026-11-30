@@ -46,6 +46,8 @@ For Kubernetes, use a single replica per database and `Recreate` update strategy
 
 Enable `--access-log` to see HTTP requests, and `--debug` for additional diagnostics. For errors retrieving bans or maintenance information, verify Warden's application URL, token, API compatibility, and network connectivity. An inaccessible Warden API does not grant browser users direct administrative access.
 
+Startup logs warn with `unrestricted_external_registration` when automatic external registration is enabled without administrator groups.
+
 For authentication failures, temporarily set `WARDEN_WEBUI__DEBUG=true` (or `--debug`). Structured authentication events identify the failed stage without including passwords, tokens, cookies, raw identity headers, subjects or received group names. Check `reason`:
 
 | Reason                                                                                    | What to check                                                                                       |

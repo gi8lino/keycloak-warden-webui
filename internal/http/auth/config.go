@@ -25,10 +25,8 @@ type Config struct {
 	LocalLogin bool
 	// AllowUserRegistration enables automatic provisioning after external authorization.
 	AllowUserRegistration bool
-	// AdminGroups lists external groups eligible for administrator access.
+	// AdminGroups restricts external administrator access to any matching group; empty disables the group gate.
 	AdminGroups []string
-	// AllowAnyExternalGroup explicitly disables group checks, not identity approval or local account requirements.
-	AllowAnyExternalGroup bool
 	// SetupToken authorizes creation of the first administrator.
 	SetupToken string
 	// OIDC configures the external authorization-code provider.

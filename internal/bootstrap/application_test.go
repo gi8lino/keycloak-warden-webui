@@ -5,6 +5,7 @@ import (
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/proxy"
+	appkitconfig "github.com/containeroo/appkit/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -17,7 +18,10 @@ func TestAuthenticationConfig(t *testing.T) {
 	t.Run("local mode does not require proxy configuration", func(t *testing.T) {
 		t.Parallel()
 
-		cfg, err := authenticationConfig(cli.Flags{SetupToken: "bootstrap"})
+		cfg, err := authenticationConfig(cli.Flags{
+			Authentication: appkitconfig.Authentication{Mode: appkitauth.ModeLocal},
+			SetupToken:     "bootstrap",
+		})
 		require.NoError(t, err)
 		assert.Equal(t, appkitauth.ModeLocal, cfg.Mode)
 		assert.Equal(t, "bootstrap", cfg.SetupToken)
@@ -28,6 +32,7 @@ func TestAuthenticationConfig(t *testing.T) {
 
 		flags, err := cli.Parse([]string{
 			"--auth-mode=proxy",
+			"--allow-user-registration=true",
 			"--admin-groups=warden-admins,platform-admins",
 			"--trusted-proxy-cidrs=127.0.0.1/32",
 			"--trusted-username-headers=X-Verified-User",
@@ -42,14 +47,15 @@ func TestAuthenticationConfig(t *testing.T) {
 		assert.Equal(t, []string{"X-Verified-Groups"}, cfg.Proxy.GroupHeaders)
 		assert.Equal(t, []string{"warden-admins", "platform-admins"}, cfg.AdminGroups)
 		assert.Equal(t, proxy.Defaults().EmailHeaders, cfg.Proxy.EmailHeaders)
+		assert.True(t, cfg.AllowUserRegistration)
 	})
 
 	t.Run("proxy mode rejects missing trust boundary", func(t *testing.T) {
 		t.Parallel()
 
-		mode := appkitauth.ModeProxy
-		flags := cli.Flags{}
-		flags.Authentication.ModeOverride = &mode
+		flags := cli.Flags{
+			Authentication: appkitconfig.Authentication{Mode: appkitauth.ModeProxy},
+		}
 
 		_, err := authenticationConfig(flags)
 

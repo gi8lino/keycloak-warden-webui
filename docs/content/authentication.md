@@ -23,9 +23,9 @@ WARDEN_WEBUI__OIDC_GROUP_CLAIM=groups
 WARDEN_WEBUI__ADMIN_GROUPS=warden-admins,platform-admins
 ```
 
-In Keycloak, register **`https://warden-ui.example.com/auth/callback`** as the allowed redirect URI. Include the Web UI route prefix if configured. The OIDC client must use the authorization-code flow (PKCE) and expose at least one configured administrative group in the configured ID-token claim. Web UI verifies the OIDC identity and required group before using the local account mapping.
+In Keycloak, register **`https://warden-ui.example.com/auth/callback`** as the allowed redirect URI. Include the Web UI route prefix if configured. The OIDC client must use the authorization-code flow (PKCE) and, when `ADMIN_GROUPS` is configured, expose at least one matching administrative group in the configured ID-token claim. Web UI verifies the OIDC identity and required group before using the local account mapping.
 
-By default, eligible users must have an approved identity mapping. Enable `--allow-user-registration=true` to provision passwordless administrator accounts automatically after verified group membership.
+By default, eligible users must have an approved identity mapping. Enable `--allow-user-registration=true` to provision passwordless administrator accounts automatically after verified identity and any configured group requirement.
 
 ## Trusted proxy
 
@@ -37,17 +37,17 @@ WARDEN_WEBUI__TRUSTED_PROXY_CIDRS=10.0.5.12/32
 WARDEN_WEBUI__ADMIN_GROUPS=warden-admins,platform-admins
 ```
 
-The default identity headers include `X-Forwarded-User` and `X-Forwarded-Groups`. The proxy **must replace or remove headers supplied by clients**, and traffic must reach Web UI only through explicitly trusted proxy IP ranges. Do not trust the general internet or unrestricted CIDRs. At least one configured group and an enabled administrator account are necessary for access. With registration disabled, unknown identities require explicit approval. Group header names are alternatives in priority order; repeated values of the first nonblank header are combined, not values from other names.
+The default identity headers include `X-Forwarded-User` and `X-Forwarded-Groups`. The proxy **must replace or remove headers supplied by clients**, and traffic must reach Web UI only through explicitly trusted proxy IP ranges. Do not trust the general internet or unrestricted CIDRs. An enabled administrator account is necessary for access; at least one group must match if `ADMIN_GROUPS` is configured. With registration disabled, unknown identities require explicit approval. Group header names are alternatives in priority order; repeated values of the first nonblank header are combined, not values from other names.
 
 ## External authorization policy
 
-Both OIDC and trusted proxy use `--admin-groups` (`WARDEN_WEBUI__ADMIN_GROUPS`), a comma-separated list of exact, case-sensitive group names. At least one membership must match. External modes require an explicit policy; there is no implicit administrator group. On upgrade, replace `WARDEN_WEBUI__ADMIN_GROUP` (or `--admin-group`) with the plural option, even if you previously relied on the `warden-admins` default. Remove the former Appkit-specific `trusted-admin-group` and `oidc-admin-group` options as well.
+Both OIDC and trusted proxy use the optional `--admin-groups` (`WARDEN_WEBUI__ADMIN_GROUPS`), a comma-separated list of exact, case-sensitive group names. If configured, at least one membership must match, and the corresponding proxy group headers or OIDC group claim must be configured. If omitted or empty, WebUI skips group authorization. Identity verification, trusted-peer validation and enabled account requirements still apply.
 
-If your provider does not supply groups, omit `ADMIN_GROUPS` and explicitly set `WARDEN_WEBUI__ALLOW_ANY_EXTERNAL_GROUP=true` (`--allow-any-external-group=true`). The options are mutually exclusive. With this setting, the group check is skipped, but identity verification, trusted-peer validation, and the approved enabled local administrator mapping remain mandatory. Automatic registration cannot be combined with this option.
+**Upgrade:** The former `--allow-any-external-group` (`WARDEN_WEBUI__ALLOW_ANY_EXTERNAL_GROUP`) option has been removed. Remove it from deployment configuration. To retain group restrictions, explicitly set `ADMIN_GROUPS`; omitting it now permits any verified external identity to proceed to account resolution. Replace any older singular `ADMIN_GROUP` or provider-specific group options with `ADMIN_GROUPS` before upgrading.
 
 ### Automatic registration and recovery
 
-Set `WARDEN_WEBUI__ALLOW_USER_REGISTRATION=true` (`--allow-user-registration=true`) to provision an account and identity link atomically on the first eligible OIDC or proxy sign-in. The default is `false`. This never exposes public password registration, and has no effect in local mode. Registration requires `ADMIN_GROUPS`; it cannot be combined with `ALLOW_ANY_EXTERNAL_GROUP`. Account ownership is determined only by verified issuer and subject. A conflicting or invalid provider username receives a deterministic alternative name, never ownership of an existing account. Disabled accounts are denied, and unlinked subjects must be explicitly approved again even with registration enabled. Existing mappings continue to work when registration is disabled.
+Set `WARDEN_WEBUI__ALLOW_USER_REGISTRATION=true` (`--allow-user-registration=true`) to provision an account and identity link atomically on the first eligible OIDC or proxy sign-in. The default is `false`. This never exposes public password registration, and has no effect in local mode. Without `ADMIN_GROUPS`, automatic registration grants administrator access to every verified external identity that reaches WebUI and is not disabled or revoked. WebUI logs a startup warning (`unrestricted_external_registration`) in this configuration. Use it only when upstream authorization already restricts access to intended administrators. Account ownership is determined only by verified issuer and subject. A conflicting or invalid provider username receives a deterministic alternative name, never ownership of an existing account. Disabled accounts are denied, and unlinked subjects must be explicitly approved again even with registration enabled. Existing mappings continue to work when registration is disabled.
 
 `WARDEN_WEBUI__LOCAL_LOGIN=true` independently enables local password recovery at `/auth/local`. External accounts have no password unless explicitly linked to an existing password account. Existing password hashes are preserved on upgrade. If ingress authentication is unavailable, recovery requires a separately secured route to WebUI that does not depend on that provider; never expose a trusted-proxy listener to untrusted peers.
 
@@ -67,6 +67,6 @@ The former `--setup-subject` (`WARDEN_WEBUI__SETUP_SUBJECT`) option has been rem
 
 When running OIDC or proxy mode, `WARDEN_WEBUI__LOCAL_LOGIN=true` enables an explicit password-based recovery route at `/auth/local`. Recovery is off by default. Secure this route behind appropriate network and ingress policy; it is not a substitute for securing the external provider.
 
-An externally authenticated subject that passes the configured group policy but has no approved mapping is recorded as **pending** and denied access. An administrator can review verified pending identities in **User administration**, create a passwordless account or link an existing enabled account, and have the user sign in again. Removing an identity mapping or disabling an account revokes that identity's access.
+An externally authenticated subject that passes the configured group policy but has no approved mapping is recorded as **pending** and denied access when automatic registration is disabled or the identity was previously unlinked. An administrator can review verified pending identities in **User administration**, create a passwordless account or link an existing enabled account, and have the user sign in again. Removing an identity mapping or disabling an account revokes that identity's access.
 
 Read [Configuration](configuration.md) for public URL, route prefix, and session storage settings.

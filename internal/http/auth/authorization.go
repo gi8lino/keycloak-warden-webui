@@ -11,10 +11,8 @@ import (
 
 // externalAuthorization defines the application-owned group gate for external login.
 type externalAuthorization struct {
-	// groups lists eligible administrator groups.
+	// groups lists eligible administrator groups; empty disables the group gate.
 	groups []string
-	// allowAnyGroup explicitly permits external identities without group membership.
-	allowAnyGroup bool
 }
 
 // newExternalAuthorization validates and copies the external authorization policy.
@@ -23,7 +21,7 @@ func newExternalAuthorization(cfg Config) (externalAuthorization, error) {
 		return externalAuthorization{}, nil
 	}
 
-	policy := externalAuthorization{allowAnyGroup: cfg.AllowAnyExternalGroup}
+	policy := externalAuthorization{}
 	for _, group := range cfg.AdminGroups {
 		group = strings.TrimSpace(group)
 		if group == "" {
@@ -32,18 +30,8 @@ func newExternalAuthorization(cfg Config) (externalAuthorization, error) {
 		policy.groups = append(policy.groups, group)
 	}
 
-	if policy.allowAnyGroup {
-		if cfg.AllowUserRegistration {
-			return externalAuthorization{}, errors.New("allow-user-registration requires admin-groups")
-		}
-		if len(policy.groups) != 0 {
-			return externalAuthorization{}, errors.New("admin-groups and allow-any-external-group are mutually exclusive")
-		}
-		return policy, nil
-	}
-
 	if len(policy.groups) == 0 {
-		return externalAuthorization{}, errors.New("external authentication requires admin-groups or explicit allow-any-external-group")
+		return policy, nil
 	}
 	if cfg.Mode == appkitauth.ModeProxy && len(cfg.Proxy.GroupHeaders) == 0 {
 		return externalAuthorization{}, errors.New("admin-groups requires trusted-group-headers in proxy mode")
@@ -57,10 +45,10 @@ func newExternalAuthorization(cfg Config) (externalAuthorization, error) {
 
 // permits reports whether a verified external identity passes the group gate.
 func (p externalAuthorization) permits(identity appkitauth.ExternalIdentity) bool {
-	return p.allowAnyGroup || groups.ContainsAny(identity.Groups, p.groups...)
+	return len(p.groups) == 0 || groups.ContainsAny(identity.Groups, p.groups...)
 }
 
-// authorizeExternal checks group membership before resolving an approved local administrator.
+// authorizeExternal checks optional group membership before resolving or provisioning an administrator.
 func (s *Service) authorizeExternal(ctx context.Context, identity appkitauth.ExternalIdentity) (User, error) {
 	if !s.authorization.permits(identity) {
 		reason := "group_mismatch"
