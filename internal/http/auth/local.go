@@ -60,21 +60,13 @@ func validLocalPassword(password string) bool {
 		strings.TrimSpace(password) != ""
 }
 
-// SetupLocal atomically provisions the initial administrator and signs them in.
+// SetupLocal atomically provisions the initial administrator and issues a session in local mode.
 func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, username, password string) error {
 	if !s.SetupRequired() {
 		return sqlite.ErrSetupComplete
 	}
 
 	username = strings.TrimSpace(username)
-	var link *accounts.IdentityLink
-	if s.mode != appkitauth.ModeLocal && s.setupSubject != "" {
-		link = &accounts.IdentityLink{
-			Issuer:   s.issuer,
-			Subject:  s.setupSubject,
-			Username: username,
-		}
-	}
 
 	setup := local.Setup[User]{
 		TokenDigest: &s.setupDigest, Validate: validateSetupCredentials,
@@ -82,7 +74,7 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 			return User{
 				Name:  name,
 				Local: true,
-			}, s.repository.CreateFounder(ctx, name, hash, link)
+			}, s.repository.CreateInitialAdministrator(ctx, name, hash)
 		},
 	}
 	user, err := setup.Bootstrap(r.Context(), token, username, password)
@@ -114,10 +106,10 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 
 	s.logger.InfoContext(r.Context(), "initial administrator created",
 		"event", "initial_setup_completed",
-		"external_identity_linked", link != nil,
 	)
 
-	if link != nil || !s.LocalLoginEnabled() {
+	// External deployments must explicitly choose provider sign-in or local recovery.
+	if s.mode != appkitauth.ModeLocal {
 		return nil
 	}
 	// A setup commit cannot be rolled back if issuing a session fails; normal login remains available.

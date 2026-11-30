@@ -53,7 +53,7 @@ The real-stack test submits signed schema-v2 events to Warden and checks bans, i
 make e2e-oidc-up
 ```
 
-Open **[http://127.0.0.1:18192/setup](http://127.0.0.1:18192/setup)**, initialize the local account with the same demo-only setup token, then continue to Keycloak and sign in as `operator` with password `test-provider-password`. The demo links the initial account to this user. The `visitor` account is intentionally unauthorized.
+Open **[http://127.0.0.1:18192/setup](http://127.0.0.1:18192/setup)**, initialize the local account with the same demo-only setup token, then continue to Keycloak and sign in as `operator` with password `test-provider-password`. The demo automatically provisions a separate passwordless account for this user. The `visitor` account is intentionally unauthorized.
 
 Stop this separate OIDC stack with `make e2e-oidc-down` (or reset with `make e2e-oidc-reset`). Both demos listen on loopback addresses only.
 

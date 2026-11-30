@@ -60,8 +60,8 @@ For OIDC, set `WARDEN_WEBUI__AUTH_MODE=oidc`,
 `WARDEN_WEBUI__OIDC_GROUP_CLAIM`, `WARDEN_WEBUI__ADMIN_GROUPS` in
 `base/webui.env`; supply `WARDEN_WEBUI__OIDC_CLIENT_SECRET` and
 `WARDEN_WEBUI__OIDC_SESSION_SECRET` as Secret-backed environment variables,
-then set `WARDEN_WEBUI__SETUP_SUBJECT` for the initial administrator or enable
-`WARDEN_WEBUI__LOCAL_LOGIN` for recovery. Register the exact HTTPS callback
+then enable `WARDEN_WEBUI__ALLOW_USER_REGISTRATION` for automatic provisioning or
+`WARDEN_WEBUI__LOCAL_LOGIN` for recovery before first setup. Register the exact HTTPS callback
 `<public-url>/auth/callback` with Keycloak. Never put credentials in `.env`.
 
 The deployment images must be changed from `latest` to a tested release tag or immutable digest before production use. Set PVC sizes and StorageClass for the cluster. Configure Warden's own webhook/Cloudflare target details and associated Secrets before enabling the sidecar alternative.

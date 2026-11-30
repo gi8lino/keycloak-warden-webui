@@ -31,8 +31,6 @@ type Config struct {
 	AllowAnyExternalGroup bool
 	// SetupToken authorizes creation of the first administrator.
 	SetupToken string
-	// SetupSubject links the initial administrator to an external subject.
-	SetupSubject string
 	// OIDC configures the external authorization-code provider.
 	OIDC appkitconfig.OIDC
 	// Proxy contains effective peer trust and identity headers.

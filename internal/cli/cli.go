@@ -50,8 +50,6 @@ type Flags struct {
 	ThemeDirectory string
 	// SetupToken authorizes creation of the initial local administrator.
 	SetupToken string
-	// SetupSubject optionally links the initial administrator to the configured external provider.
-	SetupSubject string
 	// AllowUserRegistration provisions eligible external administrators on first sign-in.
 	AllowUserRegistration bool
 	// AdminGroups lists external groups eligible for administrator access.
@@ -181,9 +179,6 @@ func registerLocalFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 	tf.StringVar(&cfg.Database, "database", "warden-webui.db", "Private Web UI SQLite database path").
 		Section(appkitconfig.SectionDatabase).
 		NotBlank()
-
-	tf.StringVar(&cfg.SetupSubject, "setup-subject", "", "External subject for the initial administrator (first setup only)").
-		Section(sectionSetup)
 
 	tf.StringVar(&cfg.SetupToken, "setup-token", "", "One-time setup authorization token (at least 32 characters)").
 		Section(sectionSetup).

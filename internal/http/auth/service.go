@@ -35,8 +35,6 @@ type Service struct {
 	setupRequired atomic.Bool
 	// setupDigest authenticates first-run setup without retaining the plain-text token.
 	setupDigest [32]byte
-	// setupSubject is the deployment-configured initial external identity.
-	setupSubject string
 	// sessions issues and verifies Appkit opaque browser sessions.
 	sessions session.Manager[User]
 	// cookies configures the HTTP-only, path-scoped browser session cookie.

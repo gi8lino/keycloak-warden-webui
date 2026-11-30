@@ -53,7 +53,6 @@ func authenticationConfig(cfg cli.Flags) (auth.Config, error) {
 		AdminGroups:           slices.Clone(cfg.AdminGroups),
 		AllowAnyExternalGroup: cfg.AllowAnyExternalGroup,
 		SetupToken:            cfg.SetupToken,
-		SetupSubject:          cfg.SetupSubject,
 		OIDC:                  cfg.OIDC,
 	}
 	if settings.Mode != appkitauth.ModeProxy {

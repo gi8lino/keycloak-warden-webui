@@ -35,7 +35,6 @@ func New(ctx context.Context, cfg Config, repository *sqlite.Store) (*Service, e
 		authorization: authorization,
 		registration:  cfg.AllowUserRegistration,
 		repository:    repository,
-		setupSubject:  cfg.SetupSubject,
 		setupDigest:   sha256.Sum256([]byte(cfg.SetupToken)),
 		sessions:      manager,
 		cookies:       cookies,
@@ -84,14 +83,14 @@ func New(ctx context.Context, cfg Config, repository *sqlite.Store) (*Service, e
 		return nil, errors.New("setup-token must be at least 32 characters until the initial administrator is created")
 	}
 
-	if required && service.needsSetupIdentity() {
-		return nil, errors.New("initial external setup requires --setup-subject, --local-login or --allow-user-registration")
+	if required && service.needsSetupAccess() {
+		return nil, errors.New("initial external setup requires --local-login or --allow-user-registration")
 	}
 
 	return service, nil
 }
 
-// needsSetupIdentity identifies deployments without a path to administrator access after setup.
-func (s *Service) needsSetupIdentity() bool {
-	return s.mode != appkitauth.ModeLocal && s.setupSubject == "" && !s.recovery && !s.registration
+// needsSetupAccess identifies deployments without a path to administrator access after setup.
+func (s *Service) needsSetupAccess() bool {
+	return s.mode != appkitauth.ModeLocal && !s.recovery && !s.registration
 }

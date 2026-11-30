@@ -54,6 +54,14 @@ func TestParse(t *testing.T) {
 		assert.Equal(t, "/data/test.db", cfg.Database)
 	})
 
+	t.Run("rejects removed setup subject flag", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := Parse([]string{"--setup-subject=owner"}, "dev")
+
+		require.Error(t, err)
+	})
+
 	t.Run("automatic registration is explicitly enabled", func(t *testing.T) {
 		t.Parallel()
 

@@ -16,7 +16,8 @@ func TestIdentityOwnership(t *testing.T) {
 
 	store := testStore(t)
 	link := accounts.IdentityLink{Issuer: "https://identity.example", Subject: "123", Username: "admin"}
-	require.NoError(t, store.CreateFounder(t.Context(), "admin", "hash", &link))
+	require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
+	require.NoError(t, store.LinkIdentity(t.Context(), link))
 	require.ErrorIs(t, store.LinkIdentity(t.Context(), link), ErrIdentityLinked)
 
 	_, err := store.ResolveIdentity(t.Context(), "https://other.example", "123")

@@ -20,7 +20,8 @@ func proxyService(t *testing.T, logger *slog.Logger) *Service {
 
 	mode := appkitauth.ModeProxy
 	store := authStore(t)
-	require.NoError(t, store.CreateFounder(t.Context(), "local-admin", "hash", &accounts.IdentityLink{Issuer: proxyIssuer, Subject: "operator"}))
+	require.NoError(t, store.CreateInitialAdministrator(t.Context(), "local-admin", "hash"))
+	require.NoError(t, store.LinkIdentity(t.Context(), accounts.IdentityLink{Username: "local-admin", Issuer: proxyIssuer, Subject: "operator"}))
 
 	service, err := New(t.Context(), Config{
 		Logger:      logger,
@@ -117,14 +118,15 @@ func TestExternalSetup(t *testing.T) {
 
 	store := authStore(t)
 	mode := appkitauth.ModeProxy
-	service, err := New(t.Context(), Config{
-		Logger:       testLogger(),
-		Mode:         mode,
-		Proxy:        testProxyConfig(),
-		AdminGroups:  []string{"admins"},
-		SetupToken:   testSetupToken,
-		SetupSubject: "external-owner",
-	}, store)
+	cfg := Config{
+		Logger:      testLogger(),
+		Mode:        mode,
+		Proxy:       testProxyConfig(),
+		AdminGroups: []string{"admins"},
+		SetupToken:  testSetupToken,
+		LocalLogin:  true,
+	}
+	service, err := New(t.Context(), cfg, store)
 	require.NoError(t, err)
 
 	request := httptest.NewRequest(http.MethodPost, "/setup", nil)
@@ -135,6 +137,24 @@ func TestExternalSetup(t *testing.T) {
 	request.RemoteAddr = "127.0.0.1:1234"
 	request.Header.Set("X-Forwarded-User", "external-owner")
 	request.Header.Set("X-Forwarded-Groups", "admins")
+	_, err = service.Authenticate(request)
+	require.ErrorIs(t, err, appkitauth.ErrForbidden)
+
+	login := httptest.NewRecorder()
+	require.NoError(t, service.SignInLocal(login, httptest.NewRequest(http.MethodPost, "/auth/local", nil), "owner", "correct-password"))
+	recoveryRequest := httptest.NewRequest(http.MethodGet, "/", nil)
+	require.Len(t, login.Result().Cookies(), 1)
+	recoveryRequest.AddCookie(login.Result().Cookies()[0])
+	owner, err := service.Authenticate(recoveryRequest)
+	require.NoError(t, err)
+	assert.True(t, owner.Local)
+	require.NoError(t, service.UpdateIdentity(t.Context(), owner, "owner", "external-owner", true))
+
+	// Existing mappings remain usable after recovery is disabled.
+	cfg.LocalLogin = false
+	cfg.SetupToken = ""
+	service, err = New(t.Context(), cfg, store)
+	require.NoError(t, err)
 	actor, err := service.Authenticate(request)
 	require.NoError(t, err)
 	assert.Equal(t, "owner", actor.Name)
@@ -216,7 +236,8 @@ func TestTrustedProxyWithoutGroupRequirement(t *testing.T) {
 		t.Parallel()
 
 		store := authStore(t)
-		require.NoError(t, store.CreateFounder(t.Context(), "local-admin", "hash", &accounts.IdentityLink{Issuer: proxyIssuer, Subject: "operator"}))
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "local-admin", "hash"))
+		require.NoError(t, store.LinkIdentity(t.Context(), accounts.IdentityLink{Username: "local-admin", Issuer: proxyIssuer, Subject: "operator"}))
 		cfg := testProxyConfig()
 		cfg.GroupHeaders = nil
 		service, err := New(t.Context(), Config{

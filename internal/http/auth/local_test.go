@@ -174,7 +174,6 @@ func TestSetupLocalDiagnostics(t *testing.T) {
 
 	require.NoError(t, service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "private-user", "private-password"))
 	assert.Contains(t, logs.String(), `"event":"initial_setup_completed"`)
-	assert.Contains(t, logs.String(), `"external_identity_linked":false`)
 	assert.False(t, service.SetupRequired())
 	assert.NotContains(t, logs.String(), testSetupToken)
 	assert.NotContains(t, logs.String(), "wrong-private-token")

@@ -3,7 +3,6 @@ import {
   localPassword,
   providerPassword,
   setupToken,
-  subject,
   test,
 } from "./fixtures.mjs";
 
@@ -64,14 +63,23 @@ test("trusted proxy requires the linked identity and administrator group", async
 }) => {
   await lab.start("proxy", [
     "--trusted-proxy-cidrs=127.0.0.1/32",
-    "--setup-subject=upstream-user",
+    "--local-login=true",
   ]);
   await setup(page, lab.url);
-  await expectFounder(
-    page,
-    await lab.proxy("upstream-user", "warden-admins"),
-    "Trusted proxy authentication",
-  );
+  const upstream = await lab.proxy("upstream-user", "warden-admins");
+  expect((await page.goto(upstream + "/admin/users")).status()).toBe(403);
+
+  await page.goto(lab.url + "/auth/local");
+  await page.getByLabel("Username").fill("founder");
+  await page.getByLabel("Password").fill(localPassword);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.goto(lab.url + "/admin/users");
+  const founderRow = page.getByRole("table", { name: "Pending sign-ins" }).getByRole("row", { name: /upstream-user/ });
+  await founderRow.getByRole("combobox", { name: "Existing account for upstream-user" }).selectOption("founder");
+  await founderRow.getByRole("button", { name: "Link account" }).click();
+  await expect(page.getByText("No sign-ins awaiting approval.")).toBeVisible();
+  await page.context().clearCookies();
+  await expectFounder(page, upstream, "Trusted proxy authentication");
 
   const wrongGroup = await lab.proxy("upstream-user", "readers");
   await page.setExtraHTTPHeaders({ "X-Forwarded-Groups": "warden-admins" });
@@ -92,19 +100,11 @@ test("trusted proxy requires the linked identity and administrator group", async
   await expect(
     identities.getByRole("row", { name: /upstream-user/ }),
   ).toContainText("founder");
-  await expect(
-    page.getByRole("region", { name: "Add local administrator" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Add local administrator" })).toBeVisible();
   const pendingRow = pending.getByRole("row", { name: /unknown/ });
-  await pendingRow
-    .getByRole("textbox", { name: "New account for unknown" })
-    .fill("operator");
+  await pendingRow.getByRole("textbox", { name: "New account for unknown" }).fill("operator");
   await pendingRow.getByRole("button", { name: "Approve sign-in" }).click();
-  await expect(
-    page
-      .getByRole("table", { name: "Administrators" })
-      .getByRole("row", { name: /operator/ }),
-  ).toContainText("No local password");
+  await expect(page.getByRole("table", { name: "Administrators" }).getByRole("row", { name: /operator/ })).toContainText("No local password");
   await expect(identities.getByRole("row", { name: /unknown/ })).toContainText(
     "operator",
   );
@@ -128,7 +128,7 @@ test("OIDC authorization code login via Keycloak", async ({
     "--oidc-client-id=webui",
     "--oidc-client-secret=e2e-client-secret",
     "--oidc-session-secret=e2e-only-oidc-state-secret-32-characters",
-    "--setup-subject=" + subject,
+    "--allow-user-registration=true",
     "--oidc-group-claim=groups",
   ]);
   await setup(page, lab.url);
@@ -141,9 +141,11 @@ test("OIDC authorization code login via Keycloak", async ({
   );
   await keycloakLogin(page, "operator");
   await expect(page).toHaveURL(lab.url + "/");
-  await expectFounder(page, lab.url, "OIDC authentication");
+  expect((await page.goto(lab.url + "/admin/users")).status()).toBe(200);
+  await expect(page.getByRole("table", { name: "Administrators" }).getByRole("row", { name: /operator/ })).toContainText("No local password");
+  await expect(page.getByText("OIDC authentication", { exact: true })).toBeVisible();
 
-  await page.locator("summary:visible").filter({ hasText: "founder" }).click();
+  await page.locator("summary:visible").filter({ hasText: "operator" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(
     page.getByRole("link", { name: "Continue", exact: true }),
@@ -183,10 +185,7 @@ async function keycloakLogin(page, username) {
   await page.locator("#kc-login").click();
 }
 
-test("proxy automatic registration and independent recovery login", async ({
-  lab,
-  page,
-}) => {
+test("proxy automatic registration and independent recovery login", async ({ lab, page }) => {
   await lab.start("proxy", [
     "--trusted-proxy-cidrs=127.0.0.1/32",
     "--allow-user-registration=true",
@@ -201,12 +200,8 @@ test("proxy automatic registration and independent recovery login", async ({
   await page.getByLabel("Password").fill(localPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expectFounder(page, lab.url, "Trusted proxy authentication");
-  await expect(
-    page.getByRole("region", { name: "Add local administrator" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Automatic registration: Enabled", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Add local administrator" })).toBeVisible();
+  await expect(page.getByText("Automatic registration: Enabled", { exact: false })).toBeVisible();
   await page.context().clearCookies();
 
   // An eligible external identity creates a passwordless account, not a local login.
@@ -215,24 +210,14 @@ test("proxy automatic registration and independent recovery login", async ({
     "X-Forwarded-Groups": "warden-admins",
   });
   expect((await page.goto(lab.url + "/admin/users")).status()).toBe(200);
-  await expect(
-    page
-      .getByRole("table", { name: "Administrators" })
-      .getByRole("row", { name: /external-operator/ }),
-  ).toContainText("No local password");
+  await expect(page.getByRole("table", { name: "Administrators" }).getByRole("row", { name: /external-operator/ })).toContainText("No local password");
   await page.goto(lab.url + "/admin/users");
-  await expect(
-    page
-      .getByRole("table", { name: "Administrators" })
-      .getByRole("row", { name: /external-operator/ }),
-  ).toHaveCount(1);
+  await expect(page.getByRole("table", { name: "Administrators" }).getByRole("row", { name: /external-operator/ })).toHaveCount(1);
 
   await page.setExtraHTTPHeaders({});
   await page.goto(lab.url + "/auth/local");
   await page.getByLabel("Username").fill("external-operator");
   await page.getByLabel("Password").fill(localPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Invalid username or password",
-  );
+  await expect(page.getByRole("alert")).toContainText("Invalid username or password");
 });

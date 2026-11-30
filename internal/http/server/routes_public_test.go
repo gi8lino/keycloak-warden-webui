@@ -117,14 +117,14 @@ func TestBrowserSetup(t *testing.T) {
 
 		mode := appkitauth.ModeProxy
 		cfg := auth.Config{
-			Logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
-			PublicURL:       "http://127.0.0.1:8082",
-			Mode:            mode,
-			SessionLifetime: time.Hour,
-			Proxy:           testProxyConfig(),
-			AdminGroups:     []string{"warden-admins"},
-			SetupToken:      bootstrapSecret,
-			SetupSubject:    "operator",
+			Logger:                slog.New(slog.NewTextHandler(io.Discard, nil)),
+			PublicURL:             "http://127.0.0.1:8082",
+			Mode:                  mode,
+			SessionLifetime:       time.Hour,
+			Proxy:                 testProxyConfig(),
+			AdminGroups:           []string{"warden-admins"},
+			SetupToken:            bootstrapSecret,
+			AllowUserRegistration: true,
 		}
 		identity, err := auth.New(t.Context(), cfg, store)
 		require.NoError(t, err)
@@ -509,15 +509,15 @@ func freshExternalHandlers(t *testing.T, mode appkitauth.Mode, prefix string, lo
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 
 	cfg := auth.Config{
-		Logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
-		PublicURL:       "http://127.0.0.1:8082" + prefix,
-		RoutePrefix:     prefix,
-		Mode:            mode,
-		LocalLogin:      localLogin,
-		SessionLifetime: time.Hour,
-		AdminGroups:     []string{"warden-admins"},
-		SetupSubject:    "operator",
-		SetupToken:      bootstrapSecret,
+		Logger:                slog.New(slog.NewTextHandler(io.Discard, nil)),
+		PublicURL:             "http://127.0.0.1:8082" + prefix,
+		RoutePrefix:           prefix,
+		Mode:                  mode,
+		LocalLogin:            localLogin,
+		SessionLifetime:       time.Hour,
+		AdminGroups:           []string{"warden-admins"},
+		AllowUserRegistration: true,
+		SetupToken:            bootstrapSecret,
 	}
 
 	if mode == appkitauth.ModeProxy {
@@ -603,7 +603,7 @@ func TestExternalFirstRunSetup(t *testing.T) {
 		assert.Equal(t, "/ui/setup", response.Header().Get("Location"))
 	})
 
-	t.Run("proxy requires an approved identity after setup", func(t *testing.T) {
+	t.Run("proxy provisions an eligible identity after setup", func(t *testing.T) {
 		t.Parallel()
 
 		app := freshExternalHandlers(t, appkitauth.ModeProxy, "", false)

@@ -5,8 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-
-	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
 // SetupRequired reports whether the local administrator has not been created.
@@ -25,11 +23,6 @@ SELECT NOT EXISTS (
 // CreateInitialAdministrator atomically creates the first local administrator.
 // A primary-key constraint prevents concurrent setup attempts from creating a second one.
 func (s *Store) CreateInitialAdministrator(ctx context.Context, username, passwordHash string) error {
-	return s.CreateFounder(ctx, username, passwordHash, nil)
-}
-
-// CreateFounder atomically provisions the bootstrap account and its optional external identity.
-func (s *Store) CreateFounder(ctx context.Context, username, passwordHash string, link *accounts.IdentityLink) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -57,15 +50,6 @@ ON CONFLICT (id) DO NOTHING
 INSERT INTO local_credentials (username, password_hash) VALUES (?, ?)
 `, username, passwordHash); err != nil {
 		return err
-	}
-
-	if link != nil {
-		if _, err := tx.ExecContext(ctx, `
-INSERT INTO identity_links (issuer, subject, username)
-VALUES (?, ?, ?)
-`, link.Issuer, link.Subject, username); err != nil {
-			return err
-		}
 	}
 
 	return tx.Commit()

@@ -32,7 +32,8 @@ func TestStoredSessions(t *testing.T) {
 		t.Parallel()
 
 		store := testStore(t)
-		require.NoError(t, store.CreateFounder(t.Context(), "oidc-admin", "hash", &accounts.IdentityLink{Issuer: "issuer", Subject: "sub"}))
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "oidc-admin", "hash"))
+		require.NoError(t, store.LinkIdentity(t.Context(), accounts.IdentityLink{Username: "oidc-admin", Issuer: "issuer", Subject: "sub"}))
 		require.NoError(t, store.CreateSession(t.Context(), "hash", Session{Name: "oidc-admin", Issuer: "issuer", Subject: "sub"}, time.Now().Add(time.Hour)))
 
 		identity, err := store.LookupSession(t.Context(), "hash")

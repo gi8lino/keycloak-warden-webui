@@ -35,4 +35,4 @@ services:
       WARDEN_WEBUI__OIDC_CLIENT_SECRET: e2e-client-secret
       WARDEN_WEBUI__OIDC_SESSION_SECRET: e2e-only-oidc-state-secret-32-characters
       WARDEN_WEBUI__OIDC_GROUP_CLAIM: groups
-      WARDEN_WEBUI__SETUP_SUBJECT: 36a15cdc-ed1b-489e-ab8c-198790c9e920
+      WARDEN_WEBUI__ALLOW_USER_REGISTRATION: "true"

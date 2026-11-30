@@ -17,11 +17,10 @@ func TestAuthenticationConfig(t *testing.T) {
 	t.Run("local mode does not require proxy configuration", func(t *testing.T) {
 		t.Parallel()
 
-		cfg, err := authenticationConfig(cli.Flags{SetupToken: "bootstrap", SetupSubject: "owner"})
+		cfg, err := authenticationConfig(cli.Flags{SetupToken: "bootstrap"})
 		require.NoError(t, err)
 		assert.Equal(t, appkitauth.ModeLocal, cfg.Mode)
 		assert.Equal(t, "bootstrap", cfg.SetupToken)
-		assert.Equal(t, "owner", cfg.SetupSubject)
 	})
 
 	t.Run("proxy mode preserves explicit header overrides", func(t *testing.T) {

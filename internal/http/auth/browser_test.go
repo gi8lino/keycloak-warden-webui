@@ -130,6 +130,18 @@ func TestNew(t *testing.T) {
 		assert.Equal(t, "alice", user.Name)
 	})
 
+	t.Run("rejects fresh external setup without registration or recovery", func(t *testing.T) {
+		t.Parallel()
+
+		cfg := localConfig()
+		cfg.Mode = appkitauth.ModeProxy
+		cfg.Proxy = testProxyConfig()
+		cfg.AdminGroups = []string{"admins"}
+		_, err := New(t.Context(), cfg, authStore(t))
+
+		require.ErrorContains(t, err, "initial external setup requires --local-login or --allow-user-registration")
+	})
+
 	t.Run("requires repository", func(t *testing.T) {
 		t.Parallel()
 

@@ -8,7 +8,6 @@ import path from "node:path";
 
 export const setupToken = "e2e-only-bootstrap-token-32-characters";
 export const localPassword = "test-local-password";
-export const subject = "36a15cdc-ed1b-489e-ab8c-198790c9e920";
 export const providerPassword = "test-provider-password";
 
 // Listen on a kernel-assigned loopback port and register deterministic cleanup.

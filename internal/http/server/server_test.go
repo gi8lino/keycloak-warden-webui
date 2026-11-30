@@ -208,7 +208,8 @@ func testHandlersWithAPIError(t *testing.T, prefix string, workersError error) (
 	repository, err := sqlite.Open(t.Context(), t.TempDir()+"/webui.db")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, repository.Close()) })
-	require.NoError(t, repository.CreateFounder(t.Context(), "operator", "hash", &accounts.IdentityLink{Issuer: "warden-webui-proxy", Subject: "operator"}))
+	require.NoError(t, repository.CreateInitialAdministrator(t.Context(), "operator", "hash"))
+	require.NoError(t, repository.LinkIdentity(t.Context(), accounts.IdentityLink{Username: "operator", Issuer: "warden-webui-proxy", Subject: "operator"}))
 
 	identity, err := auth.New(t.Context(), cfg, repository)
 	require.NoError(t, err)

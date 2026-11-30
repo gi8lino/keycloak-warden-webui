@@ -29,9 +29,11 @@ func TestAuthenticate(t *testing.T) {
 		store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "webui.db"))
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = store.Close() })
-		require.NoError(t, store.CreateFounder(t.Context(), "admin", "hash", &accounts.IdentityLink{
-			Issuer:  "warden-webui-proxy",
-			Subject: "private-subject",
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
+		require.NoError(t, store.LinkIdentity(t.Context(), accounts.IdentityLink{
+			Username: "admin",
+			Issuer:   "warden-webui-proxy",
+			Subject:  "private-subject",
 		}))
 
 		cfg := proxy.Defaults()
