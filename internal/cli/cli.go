@@ -45,7 +45,7 @@ type Flags struct {
 	WardenMaxResponseBytes int
 	// Database is the private SQLite database for Web UI accounts and sessions.
 	Database string
-	// ThemeDirectory overlays embedded palettes with deployment-specific TOML files.
+	// ThemeDirectory overlays embedded palettes with deployment-specific YAML files.
 	ThemeDirectory string
 	// SetupToken authorizes creation of the initial local administrator.
 	SetupToken string
@@ -85,7 +85,7 @@ func Parse(args []string, version string) (flags Flags, err error) {
 	registerWardenFlags(tf, &flags)
 	registerLocalFlags(tf, &flags)
 
-	tf.StringVar(&flags.ThemeDirectory, "theme-directory", "", "Directory containing custom theme TOML files").
+	tf.StringVar(&flags.ThemeDirectory, "theme-directory", "", "Directory containing custom theme YAML files").
 		Section(sectionAppearance)
 
 	if err := tf.Parse(args); err != nil {

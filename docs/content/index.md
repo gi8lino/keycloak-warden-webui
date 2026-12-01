@@ -21,7 +21,7 @@ flowchart LR
 - **Run maintenance:** inspect housekeeping and manually request observation pruning or SQLite optimization.
 - **Choose authentication:** local administrators, Keycloak OIDC, or a trusted identity proxy.
 - **Manage accounts:** provision local users and approve verified external identities.
-- **Personalize the UI:** choose from 16 embedded color themes or provide a custom TOML palette.
+- **Personalize the UI:** choose from 16 embedded color themes or provide a custom YAML palette.
 
 ## Get started
 

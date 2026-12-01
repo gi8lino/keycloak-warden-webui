@@ -78,6 +78,6 @@ Open `/setup`, enter the token, create a username and a password of 12–72 byte
 
 ## Logging and appearance
 
-The shared Appkit flags include logging settings such as `--log-format`, `--debug`, and `--access-log`. Use `WARDEN_WEBUI__THEME_DIRECTORY` or `--theme-directory` to load custom theme TOML files at startup; see [Themes](themes.md).
+The shared Appkit flags include logging settings such as `--log-format`, `--debug`, and `--access-log`. Use `WARDEN_WEBUI__THEME_DIRECTORY` or `--theme-directory` to load custom theme YAML files at startup; see [Themes](themes.md).
 
 For deployment-specific manifests and secrets, see [Deployment](deployment.md).
