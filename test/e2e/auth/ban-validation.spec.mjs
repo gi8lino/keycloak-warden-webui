@@ -16,6 +16,19 @@ test("manual ban validates addresses and durations before sending", async ({
     page.getByRole("heading", { name: "Active bans", exact: true }),
   ).toBeVisible();
 
+  await test.step("enforcement choices use capability rather than provider type", async () => {
+    const future = page.locator('input[name="destinations"][value="future-blocker"]');
+    await expect(future).toBeVisible();
+    await expect(future).not.toBeChecked();
+    await expect(future.locator("..")).toContainText("future-provider");
+    await future.check();
+    await expect(future).toBeChecked();
+    await future.uncheck();
+    await expect(page.locator('input[name="destinations"][value="edge"]')).toBeChecked();
+    await expect(page.locator('input[name="notify"][value="ops"]')).toBeVisible();
+    await expect(page.locator('input[name="destinations"][value="ops"]')).toHaveCount(0);
+  });
+
   let submissions = 0;
   await page.route("**/bans", async (route) => {
     if (route.request().method() !== "POST") return route.continue();

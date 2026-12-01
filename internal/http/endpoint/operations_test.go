@@ -45,7 +45,7 @@ func TestRetryDelivery(t *testing.T) {
 		require.NoError(t, err)
 
 		api := &retryAPI{}
-		request := httptest.NewRequest(http.MethodPost, "/bans/018f1234-5678-7000-8000-000000000001/retry", strings.NewReader("revision=3&destination=webhook.edge&actor=forged"))
+		request := httptest.NewRequest(http.MethodPost, "/bans/018f1234-5678-7000-8000-000000000001/retry", strings.NewReader("revision=3&destination=edge&actor=forged"))
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 		request = auth.WithUser(request, auth.User{Name: "operator", Local: true})
@@ -54,7 +54,7 @@ func TestRetryDelivery(t *testing.T) {
 
 		assert.Equal(t, http.StatusSeeOther, response.Code)
 		assert.Equal(t, "/deliveries?notice=retry-queued", response.Header().Get("Location"))
-		assert.Equal(t, model.RetryRequest{DecisionID: "018f1234-5678-7000-8000-000000000001", Revision: 3, Destination: "webhook.edge", Actor: "operator"}, api.request)
+		assert.Equal(t, model.RetryRequest{DecisionID: "018f1234-5678-7000-8000-000000000001", Revision: 3, Destination: "edge", Actor: "operator"}, api.request)
 	})
 
 	t.Run("rejects duplicate revision selector", func(t *testing.T) {
@@ -64,7 +64,7 @@ func TestRetryDelivery(t *testing.T) {
 		require.NoError(t, err)
 
 		api := &retryAPI{}
-		request := httptest.NewRequest(http.MethodPost, "/bans/018f1234-5678-7000-8000-000000000001/retry", strings.NewReader("revision=3&revision=4&destination=webhook.edge"))
+		request := httptest.NewRequest(http.MethodPost, "/bans/018f1234-5678-7000-8000-000000000001/retry", strings.NewReader("revision=3&revision=4&destination=edge"))
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 		response := httptest.NewRecorder()

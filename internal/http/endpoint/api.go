@@ -20,7 +20,7 @@ type API interface {
 	RetryDelivery(context.Context, model.RetryRequest) error
 	// ListIncidents reads named detection rule threshold hits.
 	ListIncidents(context.Context, client.IncidentFilter) (model.IncidentPage, error)
-	// ListNotifications reads retained incident delivery records.
+	// ListNotifications reads retained occurrence delivery records.
 	ListNotifications(context.Context, string) (model.NotificationPage, error)
 	// NotificationAttempts reads completed sends for a notification.
 	NotificationAttempts(context.Context, string, int64) (model.NotificationAttemptPage, error)

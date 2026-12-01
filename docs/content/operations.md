@@ -20,7 +20,7 @@ See the [screenshot gallery](screenshots.md) for examples of the worker and main
 The **Database maintenance** page reports three independent Warden workers:
 
 - **Enforcement:** ban expiry, current-revision pending/retrying/exhausted delivery counts, active bans, next deadline and last attempt.
-- **Notifications:** incident delivery lifecycle (or not configured), retained delivered/pending/retrying/exhausted counts, next deadline and last attempt.
+- **Notifications:** occurrence delivery lifecycle (or not configured), retained delivered/pending/retrying/exhausted counts, next deadline and last attempt.
 - **Maintenance:** process state, schedule and last successful prune/optimize tasks.
 
 This is a read-only snapshot from Warden's authenticated `GET /workers` endpoint. A temporary failure retrieving the worker snapshot does not disable maintenance operations. Counts are not proof of remote firewall enforcement.

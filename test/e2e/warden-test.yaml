@@ -6,6 +6,7 @@ protected-ips:
 # Deliberately low threshold for end-to-end testing.
 manual:
   destinations: [receiver]
+  notify: [audit]
 
 rules:
   brute-force:
@@ -43,6 +44,16 @@ destinations:
       url: env:WARDEN_E2E_WEBHOOK_URL
       headers:
         X-API-Key: env:WARDEN_E2E_WEBHOOK_KEY
+
+    secondary:
+      role: enforcement
+      url: env:WARDEN_E2E_WEBHOOK_URL
+      headers:
+        X-API-Key: env:WARDEN_E2E_WEBHOOK_KEY
+      # Both logical destinations use the same test sink with distinct payload routing.
+      template-vars:
+        destination: secondary
+      body-template: 'literal:{"destination": {{ .Vars.destination | json }}, "decision": {{ .Payload | json }}}'
 
     audit:
       url: env:WARDEN_E2E_WEBHOOK_URL

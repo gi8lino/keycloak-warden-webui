@@ -70,7 +70,7 @@ test("deliveries highlights exhausted release with a safe provider error", async
 }) => {
   lab.setDeliveryHealth([
     {
-      destination: "cloudflare.edge",
+      destination: "edge",
       pending: 0,
       retrying: 0,
       exhausted: 1,
@@ -87,7 +87,7 @@ test("deliveries highlights exhausted release with a safe provider error", async
         ipAddress: "203.0.113.43",
         revision: 4,
         desiredState: "unbanned",
-        destination: "cloudflare.edge",
+        destination: "edge",
         status: "exhausted",
         acknowledgedRevision: 3,
         attemptCount: 3,
@@ -100,10 +100,10 @@ test("deliveries highlights exhausted release with a safe provider error", async
   await expect(page.getByRole("heading", { name: "Deliveries" })).toBeVisible();
   const health = page.getByRole("region", { name: "Destination health" });
   await expect(
-    health.getByRole("row").filter({ hasText: "cloudflare.edge" }),
+    health.getByRole("row").filter({ hasText: "edge" }),
   ).toContainText("1");
   const deliveries = page.locator("table").last();
-  await expect(deliveries).toContainText("cloudflare.edge");
+  await expect(deliveries).toContainText("edge");
   await expect(deliveries).toContainText("exhausted");
   await expect(deliveries).toContainText("unbanned");
   await expect(

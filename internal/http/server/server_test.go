@@ -114,7 +114,7 @@ func (a *fakeAPI) NotificationAttempts(_ context.Context, id string, beforeNumbe
 	}}, NextBeforeNumber: 3}, nil
 }
 
-// RetryNotification records a requested incident delivery retry.
+// RetryNotification records a requested occurrence delivery retry.
 func (a *fakeAPI) RetryNotification(_ context.Context, id string, request model.NotificationRetryRequest) error {
 	a.notificationID.Store(&id)
 	a.notificationActor = request.Actor
@@ -283,7 +283,7 @@ func TestPages(t *testing.T) {
 		assert.Contains(t, recorder.Body.String(), "Background workers")
 		assert.Contains(t, recorder.Body.String(), "Pending deliveries")
 		assert.Contains(t, recorder.Body.String(), "Enforcement")
-		assert.Contains(t, recorder.Body.String(), "Incident webhook delivery")
+		assert.Contains(t, recorder.Body.String(), "Occurrence notification delivery")
 	})
 
 	t.Run("maintenance remains usable when worker status fails", func(t *testing.T) {

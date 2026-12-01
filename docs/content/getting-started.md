@@ -45,7 +45,7 @@ make e2e-test       # resets the demo volumes, starts the real stack, tests thro
 make e2e-auth-test  # isolated local/proxy/Keycloak sign-in and UI tests
 ```
 
-The real-stack test submits signed schema-v2 events to Warden and checks bans, incidents, notification history, retries and worker status through WebUI. It does not run Snitch; Warden's own E2E suite covers actual Keycloak event delivery. The test-only Compose override deliberately rejects one notification destination. Stop the test stack with `make e2e-down`; use `make e2e-reset && make e2e-up` to return to normal demo settings with a clean database.
+The real-stack test submits signed schema-v2 events to Warden and checks bans, incidents, notification history, retries and worker status through WebUI. It does not run Snitch; Warden's own E2E suite covers actual Keycloak event delivery. The test-only Compose override deliberately rejects one notification destination. The browser suite also creates a two-destination manual ban, releases one destination without notifications, verifies the other destination retains its revision and expiry, and releases the remainder with notifications. Stop the test stack with `make e2e-down`; use `make e2e-reset && make e2e-up` to return to normal demo settings with a clean database.
 
 ## Try Keycloak sign-in
 
@@ -73,4 +73,4 @@ Read [Configuration](configuration.md) and [Authentication](authentication.md) b
 
 ## Development against the destination-routing API
 
-The Web UI requires a Warden release that provides `GET /destinations`, scoped `POST /bans/{id}/release`, destination-specific desired revisions, and occurrence notification IDs. Until that release is published, use a Go workspace containing both updated repositories and build the Warden image locally. Update the `github.com/gi8lino/keycloak-warden` dependency to the published matching release before tagging Web UI.
+The Web UI requires a Warden release that provides `GET /destinations`, scoped `POST /bans/{id}/release`, destination-specific desired revisions, and occurrence notification IDs. Keep the `github.com/gi8lino/keycloak-warden` dependency in `go.mod` and the default image tag in `test/e2e/compose.yaml` aligned with a compatible published release. For unreleased Warden changes, use a Go workspace for local builds and `E2E_WARDEN_IMAGE` to select a locally built Warden image. Docker builds of Web UI require a published dependency or an explicitly prepared local build context.

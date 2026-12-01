@@ -72,11 +72,11 @@ test("capture documentation screenshots", async ({ lab, page }, testInfo) => {
         "delivery-history",
         `/bans/${decisionID}`,
         "Decision details",
-        "webhook.firewall",
+        "firewall",
         "#delivery-history",
       ],
       ["incidents", "/incidents", "Incidents", "distributed-attack"],
-      ["deliveries", "/deliveries", "Deliveries", "cloudflare.edge"],
+      ["deliveries", "/deliveries", "Deliveries", "edge"],
       [
         "delivery-status",
         "/deliveries",
@@ -94,7 +94,7 @@ test("capture documentation screenshots", async ({ lab, page }, testInfo) => {
         "maintenance",
         "/maintenance",
         "Database maintenance",
-        "Ban expiry, Cloudflare, and webhook delivery",
+        "Ban expiry and enforcement delivery",
       ],
       [
         "maintenance-tasks",

@@ -118,9 +118,9 @@ func TestDeliveryHistoryPage(t *testing.T) {
 
 	record := model.Record{
 		Decision:          model.Decision{ID: "018f1234-5678-7000-8000-000000000001", Revision: 9},
-		Deliveries:        []model.Acknowledgement{{Destination: "webhook.receiver", DesiredRevision: 9, Revision: 8}},
-		CurrentDeliveries: []model.Delivery{{Destination: "webhook.receiver", Revision: 9, Status: model.DeliveryRetrying}},
-		DeliveryHistory:   []model.Delivery{{Destination: "webhook.receiver", Revision: 9, Status: model.DeliveryRetrying}},
+		Deliveries:        []model.Acknowledgement{{Destination: "receiver", DesiredRevision: 9, Revision: 8}},
+		CurrentDeliveries: []model.Delivery{{Destination: "receiver", Revision: 9, Status: model.DeliveryRetrying}},
+		DeliveryHistory:   []model.Delivery{{Destination: "receiver", Revision: 9, Status: model.DeliveryRetrying}},
 	}
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/destinations" {
@@ -138,7 +138,7 @@ func TestDeliveryHistoryPage(t *testing.T) {
 			response.HistoryPage = 2
 			response.HistoryNextPage = 3
 			response.DeliveryHistory = []model.Delivery{{
-				Destination: "webhook.receiver", Revision: 8,
+				Destination: "receiver", Revision: 8,
 				Status: model.DeliveryDelivered, AttemptsTruncated: true,
 				Attempts: []model.DeliveryAttempt{
 					{Number: 1, At: time.Now(), Outcome: model.AttemptFailed, Error: "<script>unsafe()</script>"},
@@ -171,7 +171,7 @@ func TestDeliveryHistoryPage(t *testing.T) {
 	assert.Contains(t, body, "retrying")
 	assert.Contains(t, body, `aria-label="Decision summary"`)
 	assert.Contains(t, body, `id="current-deliveries"`)
-	assert.Contains(t, body, `data-delivery-destination="webhook.receiver"`)
+	assert.Contains(t, body, `data-delivery-destination="receiver"`)
 	assert.Contains(t, body, `aria-label="Delivery history timeline"`)
 	assert.Contains(t, body, `lg:grid-cols-2`)
 	assert.Contains(t, body, "Revision 8")
@@ -195,10 +195,10 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 				Revision: 11,
 			},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "webhook.receiver", DesiredRevision: 11, Revision: 10},
+				{Destination: "receiver", DesiredRevision: 11, Revision: 10},
 			},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "webhook.receiver", Revision: 11, Status: model.DeliveryRetrying},
+				{Destination: "receiver", Revision: 11, Status: model.DeliveryRetrying},
 			},
 		}
 		historical := model.Record{
@@ -208,10 +208,10 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 				Revision: 8,
 			},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "webhook.receiver", DesiredRevision: 8, Revision: 8},
+				{Destination: "receiver", DesiredRevision: 8, Revision: 8},
 			},
 			DeliveryHistory: []model.Delivery{
-				{Destination: "webhook.receiver", Revision: 8, Status: model.DeliveryDelivered},
+				{Destination: "receiver", Revision: 8, Status: model.DeliveryDelivered},
 			},
 		}
 
@@ -279,7 +279,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 			HistoryPage:     2,
 			HistoryNextPage: 3,
 			DeliveryHistory: []model.Delivery{
-				{Destination: "webhook.receiver", Revision: 8, Status: model.DeliveryDelivered},
+				{Destination: "receiver", Revision: 8, Status: model.DeliveryDelivered},
 			},
 		}
 
@@ -335,8 +335,8 @@ func TestDeliveryHistoryWithoutAcknowledgements(t *testing.T) {
 			Revision: 3,
 		},
 		CurrentDeliveries: []model.Delivery{
-			{Destination: "webhook.retrying", Revision: 3, Status: model.DeliveryRetrying},
-			{Destination: "webhook.exhausted", Revision: 3, Status: model.DeliveryExhausted},
+			{Destination: "retrying", Revision: 3, Status: model.DeliveryRetrying},
+			{Destination: "exhausted", Revision: 3, Status: model.DeliveryExhausted},
 		},
 	}
 
@@ -370,8 +370,8 @@ func TestDeliveryHistoryWithoutAcknowledgements(t *testing.T) {
 
 	sections := strings.SplitN(response.Body.String(), `id="delivery-history"`, 2)
 	require.Len(t, sections, 2)
-	assert.Contains(t, sections[0], "webhook.retrying")
-	assert.Contains(t, sections[0], "webhook.exhausted")
+	assert.Contains(t, sections[0], `data-delivery-destination="retrying"`)
+	assert.Contains(t, sections[0], `data-delivery-destination="exhausted"`)
 	assert.Contains(t, sections[0], "retrying")
 	assert.Contains(t, sections[0], "exhausted")
 	assert.Contains(t, sections[0], "—")
@@ -455,19 +455,19 @@ func TestCurrentDeliveryViews(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 3},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "webhook.retrying", Revision: 3, Status: model.DeliveryRetrying},
-				{Destination: "webhook.exhausted", Revision: 3, Status: model.DeliveryExhausted},
+				{Destination: "retrying", Revision: 3, Status: model.DeliveryRetrying},
+				{Destination: "exhausted", Revision: 3, Status: model.DeliveryExhausted},
 			},
 		}
 
 		views := currentDeliveryViews(record)
 
 		require.Len(t, views, 2)
-		assert.Equal(t, "webhook.exhausted", views[0].Destination)
+		assert.Equal(t, "exhausted", views[0].Destination)
 		assert.False(t, views[0].HasAcknowledgement)
 		assert.Equal(t, model.DeliveryExhausted, views[0].Progress.Status)
 		assert.True(t, views[0].Progress.Known)
-		assert.Equal(t, "webhook.retrying", views[1].Destination)
+		assert.Equal(t, "retrying", views[1].Destination)
 		assert.False(t, views[1].HasAcknowledgement)
 		assert.Equal(t, model.DeliveryRetrying, views[1].Progress.Status)
 		assert.True(t, views[1].Progress.Known)
@@ -479,25 +479,25 @@ func TestCurrentDeliveryViews(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 3},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "webhook.acknowledged", DesiredRevision: 3, Revision: 3},
-				{Destination: "webhook.retrying", DesiredRevision: 3, Revision: 2},
+				{Destination: "acknowledged", DesiredRevision: 3, Revision: 3},
+				{Destination: "retrying", DesiredRevision: 3, Revision: 2},
 			},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "webhook.retrying", Revision: 3, Status: model.DeliveryRetrying},
-				{Destination: "webhook.unacknowledged", Revision: 3, Status: model.DeliveryExhausted},
+				{Destination: "retrying", Revision: 3, Status: model.DeliveryRetrying},
+				{Destination: "unacknowledged", Revision: 3, Status: model.DeliveryExhausted},
 			},
 		}
 
 		views := currentDeliveryViews(record)
 
 		require.Len(t, views, 3)
-		assert.Equal(t, "webhook.acknowledged", views[0].Destination)
+		assert.Equal(t, "acknowledged", views[0].Destination)
 		assert.EqualValues(t, 3, views[0].AcknowledgedRevision)
 		assert.Equal(t, model.DeliveryDelivered, views[0].Progress.Status)
-		assert.Equal(t, "webhook.retrying", views[1].Destination)
+		assert.Equal(t, "retrying", views[1].Destination)
 		assert.EqualValues(t, 2, views[1].AcknowledgedRevision)
 		assert.Equal(t, model.DeliveryRetrying, views[1].Progress.Status)
-		assert.Equal(t, "webhook.unacknowledged", views[2].Destination)
+		assert.Equal(t, "unacknowledged", views[2].Destination)
 		assert.False(t, views[2].HasAcknowledgement)
 	})
 
@@ -507,7 +507,7 @@ func TestCurrentDeliveryViews(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 4},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "webhook.released", Revision: 4, Status: model.DeliveryDelivered},
+				{Destination: "released", Revision: 4, Status: model.DeliveryDelivered},
 			},
 		}
 
@@ -525,19 +525,19 @@ func TestCurrentDeliveryViews(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 3},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "webhook.known", DesiredRevision: 3, Revision: 2},
+				{Destination: "known", DesiredRevision: 3, Revision: 2},
 			},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "webhook.old", Revision: 2, Status: model.DeliveryDelivered},
+				{Destination: "old", Revision: 2, Status: model.DeliveryDelivered},
 			},
 		}
 
 		views := currentDeliveryViews(record)
 
 		require.Len(t, views, 2)
-		assert.Equal(t, "webhook.known", views[0].Destination)
+		assert.Equal(t, "known", views[0].Destination)
 		assert.False(t, views[0].Progress.Known)
-		assert.Equal(t, "webhook.old", views[1].Destination)
+		assert.Equal(t, "old", views[1].Destination)
 		assert.EqualValues(t, 2, views[1].DesiredRevision)
 		assert.Equal(t, model.DeliveryDelivered, views[1].Progress.Status)
 	})
@@ -584,18 +584,18 @@ func TestCurrentDeliveryViewsIndependentOfHistoryPage(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 3},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "webhook.first", Revision: 3, Status: model.DeliveryDelivered},
-				{Destination: "webhook.last", Revision: 3, Status: model.DeliveryExhausted},
+				{Destination: "first", Revision: 3, Status: model.DeliveryDelivered},
+				{Destination: "last", Revision: 3, Status: model.DeliveryExhausted},
 			},
 			DeliveryHistory: []model.Delivery{
-				{Destination: "webhook.first", Revision: 3, Status: model.DeliveryDelivered},
+				{Destination: "first", Revision: 3, Status: model.DeliveryDelivered},
 			},
 		}
 
 		views := currentDeliveryViews(record)
 
 		require.Len(t, views, 2)
-		assert.Equal(t, "webhook.last", views[1].Destination)
+		assert.Equal(t, "last", views[1].Destination)
 		assert.Equal(t, model.DeliveryExhausted, views[1].Progress.Status)
 		assert.False(t, views[1].HasAcknowledgement)
 	})

@@ -12,18 +12,18 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
     state: "unbanned",
   };
   const deliveries = [
-    { destination: "webhook.slack", desiredRevision: 3, state: "unbanned", acknowledgedRevision: 2 },
+    { destination: "slack", desiredRevision: 3, state: "unbanned", acknowledgedRevision: 2 },
   ];
   const currentDeliveries = [
     {
-      destination: "webhook.slack",
+      destination: "slack",
       revision: 3,
       desiredState: "unbanned",
       status: "retrying",
       nextAttemptAt: "2026-11-24T12:15:00Z",
     },
     {
-      destination: "webhook.other",
+      destination: "other",
       revision: 3,
       desiredState: "unbanned",
       status: "exhausted",
@@ -39,7 +39,7 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
       historyNextPage: 2,
       deliveryHistory: [
         {
-          destination: "webhook.slack",
+          destination: "slack",
           revision: 3,
           desiredState: "unbanned",
           status: "retrying",
@@ -60,7 +60,7 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
           ],
         },
         {
-          destination: "webhook.other",
+          destination: "other",
           revision: 3,
           desiredState: "unbanned",
           status: "exhausted",
@@ -76,7 +76,7 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
       historyPage: 2,
       deliveryHistory: [
         {
-          destination: "webhook.slack",
+          destination: "slack",
           revision: 2,
           desiredState: "banned",
           status: "delivered",
@@ -104,7 +104,7 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
   const history = page.locator("#delivery-history");
   const current = page.locator("#current-deliveries");
   const unacknowledged = current.locator(
-    '[data-delivery-destination="webhook.other"]',
+    '[data-delivery-destination="other"]',
   );
   await expect(
     page.getByRole("region", { name: "Decision summary" }),
@@ -124,7 +124,7 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
   await expect(unacknowledged).toContainText("exhausted");
   await expect(unacknowledged).toContainText("—");
   await expect(
-    current.locator('[data-delivery-destination="webhook.slack"]'),
+    current.locator('[data-delivery-destination="slack"]'),
   ).toContainText("retrying");
   const destinationFont = await unacknowledged
     .locator("h3")

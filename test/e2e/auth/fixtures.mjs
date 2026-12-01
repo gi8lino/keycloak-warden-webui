@@ -87,6 +87,16 @@ export const test = base.extend({
       const url = await address();
       const management = await address();
       let backendFailure;
+      let destinationCatalog = {
+        items: [
+          { name: "edge", provider: "cloudflare", role: "enforcement" },
+          { name: "firewall", provider: "webhook", role: "enforcement" },
+          { name: "future-blocker", provider: "future-provider", role: "enforcement" },
+          { name: "ops", provider: "webhook", role: "notification" },
+        ],
+        defaults: { destinations: ["edge"], notify: [] },
+        observeOnly: false,
+      };
       let incidentPages = {};
       const incidentRequests = [];
       let historyPages;
@@ -108,7 +118,9 @@ export const test = base.extend({
           return;
         }
         if (req.method === "GET" && req.url === "/destinations") {
-          res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ items: [{name:"edge",provider:"cloudflare",role:"enforcement"}, {name:"cloudflare.edge",provider:"cloudflare",role:"enforcement"}, {name:"webhook.slack",provider:"webhook",role:"enforcement"}, {name:"ops",provider:"webhook",role:"notification"}], defaults: {destinations:["edge"], notify:[]} }));
+          res
+            .writeHead(200, { "Content-Type": "application/json" })
+            .end(JSON.stringify(destinationCatalog));
           return;
         }
         if (historyPages && req.method === "GET") {
@@ -198,6 +210,9 @@ export const test = base.extend({
 
       await use({
         url: url.origin,
+        setDestinationCatalog: (catalog) => {
+          destinationCatalog = catalog;
+        },
         setIncidentPages: (pages) => {
           incidentPages = pages;
         },

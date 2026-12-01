@@ -10,15 +10,14 @@ The **Active bans** dashboard lists current decisions. Open a decision to inspec
 
 The **Delivery history** section groups completed attempts by revision and destination, with the newest attempts first. Expand **Failure details** to inspect a provider error. Pending, retrying, delivered, exhausted, and superseded states are shown alongside acknowledgement and next-retry times when available.
 
-Use **Older history** and **Newer history** to browse pages. Navigation retains the starting revision; **Refresh latest** includes newer revisions and returns to the history section. Current acknowledgement summaries remain separate from historical attempts and include destinations with current progress even if none has ever acknowledged a revision; these show a dash for the acknowledged revision. If the latest bounded history page does not contain a destination's current status, it is shown as **not acknowledged**, rather than guessing whether it is retrying. Warden may omit older attempts within a group; the UI labels these omissions. Attempt durations are not available from the API.
+Use **Older history** and **Newer history** to browse pages. Navigation retains the starting revision; **Refresh latest** includes newer revisions and returns to the history section. Current acknowledgement summaries remain separate from historical attempts and include destinations with current progress even if none has ever acknowledged a revision; these show a dash for the acknowledged revision. Current delivery status comes from the separate current-deliveries snapshot, not the bounded history page. If current progress is unavailable, the UI shows **not acknowledged** rather than guessing whether it is retrying. Warden may omit older attempts within a group; the UI labels these omissions. Attempt durations are not available from the API.
 
 ## Global ban history and delivery overview
 
 The **Ban history** navigation entry shows effective decision revisions recorded in
 Warden's append-only audit journal, including releases and extensions. Filter by exact IP
 address or desired state and page through the results. Each event includes its UTC commit
-time, cause, and the source reasons recorded at that revision. Older decisions created
-before Warden migration 0008 cannot be reconstructed.
+time, cause, and the source reasons recorded at that revision.
 
 The separate **Deliveries** navigation entry displays the current revision of every
 decision/destination pair, not just active bans. Filter by delivery status or destination
@@ -39,7 +38,7 @@ Use **Retry notification** for exhausted deliveries. Warden decides eligibility 
 
 ## Create and release bans
 
-Create a manual ban by entering an IP address, a positive duration (for example `15m` or `1h`), a nonempty reason, and one or more enforcement destinations. Notification recipients are optional. The defaults and available choices come from Warden’s authenticated destination catalog. The request is sent to Warden's administrator API; Web UI does not write enforcement records directly.
+Create a manual ban by entering an IP address, a positive duration (for example `15m` or `1h`), a nonempty reason, and one or more enforcement destinations. Notification recipients are optional. The defaults and available choices come from Warden’s authenticated destination catalog. Unchecking all notification recipients suppresses notifications for that action. The request is sent to Warden's administrator API; Web UI does not write enforcement records directly.
 
 Use **Release ban sources** to release all active sources or only selected enforcement destinations. Unselected destinations retain their sources, expiry, and desired revisions. This can also release a ban that was created automatically. Warden persists the new desired state and handles destination delivery.
 

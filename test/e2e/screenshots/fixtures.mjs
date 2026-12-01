@@ -8,18 +8,34 @@ const next = "2026-11-24T12:00:30Z";
 const expiresAt = "2026-11-24T13:00:00Z";
 const startedAt = "2026-11-24T08:00:00Z";
 const automatic = {
-  kind: "automatic", destination: "cloudflare.edge",
+  kind: "automatic", destination: "edge",
   expiresAt: "2026-11-24T12:12:00Z",
   reason: "brute-force",
 };
-const manual = { kind: "manual", destination: "cloudflare.edge", expiresAt, reason: "Security investigation" };
+const manual = { kind: "manual", destination: "edge", expiresAt, reason: "Security investigation" };
+const firewallSource = {
+  kind: "manual",
+  destination: "firewall",
+  expiresAt: "2026-11-24T12:30:00Z",
+  reason: "Temporary firewall block",
+};
 
 // Populate the shared loopback API fixture without contacting a real Warden instance.
 export function populate(lab) {
+  lab.setDestinationCatalog({
+    items: [
+      { name: "edge", provider: "cloudflare", role: "enforcement" },
+      { name: "firewall", provider: "webhook", role: "enforcement" },
+      { name: "msteams-operations", provider: "webhook", role: "notification" },
+      { name: "slack-security", provider: "webhook", role: "notification" },
+    ],
+    defaults: { destinations: ["edge"], notify: ["slack-security"] },
+    observeOnly: false,
+  });
   const decision = {
     id: decisionID,
     ipAddress: "203.0.113.42",
-    revision: 2,
+    revision: 3,
     state: "banned",
     expiresAt,
   };
@@ -38,17 +54,19 @@ export function populate(lab) {
     expiresAt: "0001-01-01T00:00:00Z",
   };
   const delivered = {
-    destination: "cloudflare.edge",
-    revision: 2,
+    destination: "edge",
+    revision: 3,
     desiredState: "banned",
+    expiresAt,
     status: "delivered",
     acknowledgedAt: last,
     attempts: [{ number: 1, at: last, outcome: "succeeded" }],
   };
   const retrying = {
-    destination: "webhook.firewall",
+    destination: "firewall",
     revision: 2,
     desiredState: "banned",
+    expiresAt: firewallSource.expiresAt,
     status: "retrying",
     nextAttemptAt: next,
     attempts: [
@@ -62,8 +80,11 @@ export function populate(lab) {
   };
   const record = {
     decision,
-    sources: [automatic, manual],
-    deliveries: [{ destination: "cloudflare.edge", desiredRevision: 2, state: "banned", acknowledgedRevision: 2 }],
+    sources: [automatic, manual, firewallSource],
+    deliveries: [
+      { destination: "edge", desiredRevision: 3, state: "banned", expiresAt, acknowledgedRevision: 3 },
+      { destination: "firewall", desiredRevision: 2, state: "banned", expiresAt: firewallSource.expiresAt, acknowledgedRevision: 0 },
+    ],
     currentDeliveries: [delivered, retrying],
     deliveryHistory: [delivered, retrying],
     historyPage: 1,
@@ -73,8 +94,11 @@ export function populate(lab) {
     record,
     {
       decision: second,
-      sources: [manual],
-      deliveries: [{ destination: "cloudflare.edge", desiredRevision: 1, state: "banned", acknowledgedRevision: 1 }],
+      sources: [manual, { ...firewallSource, expiresAt }],
+      deliveries: [
+        { destination: "edge", desiredRevision: 1, state: "banned", expiresAt, acknowledgedRevision: 1 },
+        { destination: "firewall", desiredRevision: 1, state: "banned", expiresAt, acknowledgedRevision: 0 },
+      ],
     },
   ]);
   lab.setHistoryPages([record]);
@@ -83,8 +107,9 @@ export function populate(lab) {
     page: 1,
     items: [
       revision(released, "release", at, []),
-      revision(decision, "manual", "2026-11-24T11:59:00Z", [automatic, manual]),
-      revision(second, "manual", "2026-11-24T11:58:00Z", [manual]),
+      revision(decision, "manual", "2026-11-24T11:59:00Z", [automatic, manual, firewallSource]),
+      revision({ ...decision, revision: 2, expiresAt: firewallSource.expiresAt }, "manual", "2026-11-24T11:58:30Z", [automatic, firewallSource]),
+      revision(second, "manual", "2026-11-24T11:58:00Z", [manual, { ...firewallSource, expiresAt }]),
       revision(
         { ...decision, revision: 1, expiresAt: automatic.expiresAt },
         "automatic",
@@ -96,7 +121,7 @@ export function populate(lab) {
 
   lab.setDeliveryHealth([
     {
-      destination: "cloudflare.edge",
+      destination: "edge",
       pending: 0,
       retrying: 0,
       exhausted: 1,
@@ -105,7 +130,7 @@ export function populate(lab) {
       delivered: 2,
     },
     {
-      destination: "webhook.firewall",
+      destination: "firewall",
       pending: 1,
       retrying: 1,
       exhausted: 0,
@@ -118,19 +143,19 @@ export function populate(lab) {
     page: 1,
     items: [
       {
-        ...overview(released, "cloudflare.edge", "exhausted", 1, 3),
+        ...overview(released, "edge", "exhausted", 1, 3),
         lastError: "Cloudflare HTTP 503: Service Unavailable",
         lastAttemptAt: last,
       },
-      overview(released, "webhook.firewall", "delivered", 2, 1),
-      overview(decision, "cloudflare.edge", "delivered", 2, 1),
+      overview(released, "firewall", "delivered", 2, 1),
+      overview(decision, "edge", "delivered", 3, 1),
       {
-        ...overview(decision, "webhook.firewall", "retrying", 0, 1),
+        ...overview({ ...decision, revision: 2, expiresAt: firewallSource.expiresAt }, "firewall", "retrying", 0, 1),
         nextAttemptAt: next,
         lastError: retrying.attempts[0].error,
       },
-      overview(second, "cloudflare.edge", "delivered", 1, 1),
-      overview(second, "webhook.firewall", "pending", 0, 0),
+      overview(second, "edge", "delivered", 1, 1),
+      overview(second, "firewall", "pending", 0, 0),
     ],
   });
 
@@ -181,6 +206,26 @@ export function populate(lab) {
 
   lab.setNotifications({
     items: [
+      {
+        id: "018f1234-5678-7000-8000-000000000205",
+        kind: "manual-release",
+        occurrenceId: "018f1234-5678-7000-8000-000000000305",
+        destination: "slack-security",
+        status: "delivered",
+        attempts: 1,
+        lastAttemptAt: last,
+        completedAt: last,
+      },
+      {
+        id: "018f1234-5678-7000-8000-000000000204",
+        kind: "manual-ban",
+        occurrenceId: "018f1234-5678-7000-8000-000000000304",
+        destination: "slack-security",
+        status: "delivered",
+        attempts: 1,
+        lastAttemptAt: last,
+        completedAt: last,
+      },
       {
         id: "018f1234-5678-7000-8000-000000000203",
         kind: "incident",
@@ -264,7 +309,7 @@ export function populate(lab) {
     },
     notifications: {
       runtime: { state: "idle", startedAt },
-      delivered: 1,
+      delivered: 3,
       pendingDeliveries: 0,
       retryingDeliveries: 1,
       exhaustedDeliveries: 1,

@@ -47,7 +47,7 @@ async function readAPI(path) {
 }
 
 test("real Warden incidents, notifications, retry and worker status", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await page.goto(`${webui}/setup`);
   await page.getByLabel("Setup token").fill(setupToken);
   await page.getByLabel("Username").fill("founder");
@@ -142,6 +142,8 @@ test("real Warden incidents, notifications, retry and worker status", async ({ p
   await expect(page.getByRole("table")).toContainText(ip);
   await expect(page.getByRole("table")).toContainText("banned");
   await page.goto(`${webui}/bans/${userIncident.decisionId}`);
+  await page.locator('input[name="scope"][value="all"]').check();
+  await page.locator('input[name="notify"][value="audit"]').uncheck();
   await page.getByRole("button", { name: "Release ban sources" }).click();
   await expect(page.getByRole("heading", { name: "Current bans" })).toBeVisible();
   await expect(page.getByRole("table").getByText(ip, { exact: true })).toHaveCount(0);
@@ -149,4 +151,72 @@ test("real Warden incidents, notifications, retry and worker status", async ({ p
     const { items } = await readAPI("/deliveries");
     return items.some((item) => item.decisionId === userIncident.decisionId && item.desiredState === "unbanned" && item.status === "delivered");
   }, { timeout: 30_000 }).toBe(true);
+
+  await test.step("manual routing preserves independent destination state and notification selection", async () => {
+    const manualIP = "203.0.113.44";
+    const form = page.locator("#create-ban");
+    await form.locator("#ban-ip").fill(manualIP);
+    await form.locator("#ban-duration").fill("1h");
+    await form.getByLabel("Reason", { exact: true }).fill("Scoped routing test");
+    await expect(form.locator('input[name="destinations"][value="receiver"]')).toBeChecked();
+    await expect(form.locator('input[name="destinations"][value="secondary"]')).not.toBeChecked();
+    await form.locator('input[name="destinations"][value="secondary"]').check();
+    await expect(form.locator('input[name="notify"][value="audit"]')).toBeChecked();
+    await expect(form.locator('input[name="notify"][value="rejected"]')).not.toBeChecked();
+    await form.getByRole("button", { name: "Create ban" }).click();
+    await expect(page.getByText("Manual ban recorded.")).toBeVisible();
+
+    const bans = await readAPI("/bans");
+    const record = bans.find((item) => item.decision.ipAddress === manualIP);
+    expect(record.sources.map((source) => source.destination).sort()).toEqual(["receiver", "secondary"]);
+    const id = record.decision.id;
+    const secondary = record.deliveries.find((delivery) => delivery.destination === "secondary");
+    expect(secondary.state).toBe("banned");
+
+    await expect.poll(async () => {
+      const { items } = await readAPI("/notifications");
+      return items.filter((item) => item.kind === "manual-ban").map(({ destination, status }) => `${destination}:${status}`);
+    }, { timeout: 30_000 }).toEqual(["audit:delivered"]);
+
+    await page.goto(`${webui}/bans/${id}`);
+    await expect(page.locator('input[name="destinations"][value="receiver"]')).toBeChecked();
+    await expect(page.locator('input[name="destinations"][value="secondary"]')).toBeChecked();
+    await page.locator('input[name="scope"][value="selected"]').check();
+    await page.locator('input[name="destinations"][value="secondary"]').uncheck();
+    await page.locator('input[name="notify"][value="audit"]').uncheck();
+    await page.getByRole("button", { name: "Release ban sources" }).click();
+    await expect(page.getByText("Ban sources released.")).toBeVisible();
+
+    const remaining = await readAPI(`/bans/${id}`);
+    expect(remaining.decision.state).toBe("banned");
+    expect(remaining.sources.map((source) => source.destination)).toEqual(["secondary"]);
+    expect(remaining.deliveries.find((delivery) => delivery.destination === "receiver")).toMatchObject({ state: "unbanned" });
+    expect(remaining.deliveries.find((delivery) => delivery.destination === "secondary")).toMatchObject({
+      state: "banned",
+      desiredRevision: secondary.desiredRevision,
+      expiresAt: secondary.expiresAt,
+    });
+    expect((await readAPI("/notifications")).items.filter((item) => item.kind === "manual-release")).toEqual([]);
+    await expect.poll(async () => {
+      const { items } = await readAPI("/deliveries");
+      return items.some((item) => item.decisionId === id && item.destination === "receiver" && item.desiredState === "unbanned" && item.status === "delivered");
+    }, { timeout: 30_000 }).toBe(true);
+
+    await page.goto(`${webui}/bans/${id}`);
+    await expect(page.locator('input[name="destinations"][value="receiver"]')).toHaveCount(0);
+    await expect(page.locator('input[name="destinations"][value="secondary"]')).toBeChecked();
+    await page.locator('input[name="scope"][value="all"]').check();
+    await expect(page.locator('input[name="notify"][value="audit"]')).toBeChecked();
+    await page.getByRole("button", { name: "Release ban sources" }).click();
+    await expect(page.getByText("Ban sources released.")).toBeVisible();
+    expect((await readAPI(`/bans/${id}`)).decision.state).toBe("unbanned");
+    await expect.poll(async () => {
+      const { items } = await readAPI("/notifications");
+      return items.filter((item) => item.kind === "manual-release").map(({ destination, status }) => `${destination}:${status}`);
+    }, { timeout: 30_000 }).toEqual(["audit:delivered"]);
+    await expect.poll(async () => {
+      const { items } = await readAPI("/deliveries");
+      return items.some((item) => item.decisionId === id && item.destination === "secondary" && item.desiredState === "unbanned" && item.status === "delivered");
+    }, { timeout: 30_000 }).toBe(true);
+  });
 });

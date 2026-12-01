@@ -228,7 +228,7 @@
       {{range .Ban.SourceChanges}}
         <div class="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
           <div class="min-w-0">
-            <span class="font-semibold capitalize text-zinc-200">{{.Kind}} · {{.Action}}</span>
+            <span class="font-semibold capitalize text-zinc-200">{{.Kind}} · {{.Action}} · {{.Destination}}</span>
             {{if .Reason}}
               <p class="mt-1 break-words text-zinc-400">{{.Reason}}</p>
             {{end}}

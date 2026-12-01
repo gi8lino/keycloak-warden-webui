@@ -90,7 +90,7 @@ Inspect current delivery progress and exhausted releases.
 
 ## Notifications
 
-Review independent incident webhook deliveries.
+Review independent incident and manual-action notification deliveries.
 
 **Light**
 

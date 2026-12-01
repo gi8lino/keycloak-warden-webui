@@ -53,10 +53,10 @@ func TestOverviewLinks(t *testing.T) {
 	t.Run("retains filters and application prefix", func(t *testing.T) {
 		t.Parallel()
 
-		view := overviewLinks("/ui", "/deliveries", 2, 3, url.Values{"status": {"exhausted"}, "destination": {"cloudflare.edge"}}, 0)
+		view := overviewLinks("/ui", "/deliveries", 2, 3, url.Values{"status": {"exhausted"}, "destination": {"edge"}}, 0)
 
-		assert.Equal(t, "/ui/deliveries?destination=cloudflare.edge&page=1&status=exhausted", view.Previous)
-		assert.Equal(t, "/ui/deliveries?destination=cloudflare.edge&page=3&status=exhausted", view.Next)
+		assert.Equal(t, "/ui/deliveries?destination=edge&page=1&status=exhausted", view.Previous)
+		assert.Equal(t, "/ui/deliveries?destination=edge&page=3&status=exhausted", view.Next)
 	})
 
 	t.Run("anchors history pagination and resets its refresh link", func(t *testing.T) {
