@@ -8,11 +8,11 @@ const next = "2026-11-24T12:00:30Z";
 const expiresAt = "2026-11-24T13:00:00Z";
 const startedAt = "2026-11-24T08:00:00Z";
 const automatic = {
-  kind: "automatic",
+  kind: "automatic", destination: "cloudflare.edge",
   expiresAt: "2026-11-24T12:12:00Z",
   reason: "brute-force",
 };
-const manual = { kind: "manual", expiresAt, reason: "Security investigation" };
+const manual = { kind: "manual", destination: "cloudflare.edge", expiresAt, reason: "Security investigation" };
 
 // Populate the shared loopback API fixture without contacting a real Warden instance.
 export function populate(lab) {
@@ -63,7 +63,7 @@ export function populate(lab) {
   const record = {
     decision,
     sources: [automatic, manual],
-    deliveries: [{ destination: "cloudflare.edge", acknowledgedRevision: 2 }],
+    deliveries: [{ destination: "cloudflare.edge", desiredRevision: 2, state: "banned", acknowledgedRevision: 2 }],
     currentDeliveries: [delivered, retrying],
     deliveryHistory: [delivered, retrying],
     historyPage: 1,
@@ -74,7 +74,7 @@ export function populate(lab) {
     {
       decision: second,
       sources: [manual],
-      deliveries: [{ destination: "cloudflare.edge", acknowledgedRevision: 1 }],
+      deliveries: [{ destination: "cloudflare.edge", desiredRevision: 1, state: "banned", acknowledgedRevision: 1 }],
     },
   ]);
   lab.setHistoryPages([record]);
@@ -183,7 +183,8 @@ export function populate(lab) {
     items: [
       {
         id: "018f1234-5678-7000-8000-000000000203",
-        incidentId: "018f1234-5678-7000-8000-000000000103",
+        kind: "incident",
+        occurrenceId: "018f1234-5678-7000-8000-000000000103",
         destination: "msteams-operations",
         status: "exhausted",
         attempts: 3,
@@ -193,7 +194,8 @@ export function populate(lab) {
       },
       {
         id: "018f1234-5678-7000-8000-000000000202",
-        incidentId: "018f1234-5678-7000-8000-000000000102",
+        kind: "incident",
+        occurrenceId: "018f1234-5678-7000-8000-000000000102",
         destination: "slack-security",
         status: "retrying",
         attempts: 1,
@@ -203,7 +205,8 @@ export function populate(lab) {
       },
       {
         id: "018f1234-5678-7000-8000-000000000201",
-        incidentId: "018f1234-5678-7000-8000-000000000101",
+        kind: "incident",
+        occurrenceId: "018f1234-5678-7000-8000-000000000101",
         destination: "slack-security",
         status: "delivered",
         attempts: 1,

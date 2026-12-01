@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
@@ -115,6 +116,12 @@ type deliveryStatusView struct {
 type deliveryDestinationView struct {
 	// Destination identifies Warden's configured target.
 	Destination string
+	// DesiredRevision is the current revision of this destination.
+	DesiredRevision int64
+	// State is the destination-specific desired state.
+	State model.DecisionState
+	// ExpiresAt is the destination-specific expiry.
+	ExpiresAt time.Time
 	// AcknowledgedRevision is the last confirmed revision, if any.
 	AcknowledgedRevision int64
 	// HasAcknowledgement distinguishes a missing acknowledgement from revision zero.
@@ -148,54 +155,35 @@ func deliveryStatus(ack model.Acknowledgement, revision int64, history []model.D
 // status snapshot, independently of paginated delivery attempts.
 // Older history is never interpreted as evidence of current delivery progress.
 func currentDeliveryViews(record model.Record) []deliveryDestinationView {
-	views := make(map[string]deliveryDestinationView)
-
+	views := make(map[string]deliveryDestinationView, len(record.Deliveries))
 	for _, ack := range record.Deliveries {
 		views[ack.Destination] = deliveryDestinationView{
 			Destination:          ack.Destination,
+			DesiredRevision:      ack.DesiredRevision,
+			State:                ack.State,
+			ExpiresAt:            ack.ExpiresAt,
 			AcknowledgedRevision: ack.Revision,
-			HasAcknowledgement:   true,
-			Progress:             deliveryStatus(ack, record.Decision.Revision, record.CurrentDeliveries),
+			HasAcknowledgement:   ack.Revision > 0,
+			Progress:             deliveryStatus(ack, ack.DesiredRevision, record.CurrentDeliveries),
 		}
 	}
-
 	for _, entry := range record.CurrentDeliveries {
-		if entry.Revision != record.Decision.Revision {
+		view, exists := views[entry.Destination]
+		if exists && view.DesiredRevision != entry.Revision {
 			continue
 		}
-
-		view, exists := views[entry.Destination]
-		if !exists {
-			view = deliveryDestinationView{
-				Destination: entry.Destination,
-				Progress: deliveryStatus(
-					model.Acknowledgement{Destination: entry.Destination},
-					record.Decision.Revision,
-					record.CurrentDeliveries,
-				),
-			}
-		}
-		// Completed releases may have had their delivery queue rows removed.
-		// A delivered history status remains evidence of an accepted revision.
-		if entry.Status == model.DeliveryDelivered && view.AcknowledgedRevision < entry.Revision {
+		view.Destination = entry.Destination
+		view.DesiredRevision = entry.Revision
+		view.State = entry.DesiredState
+		view.ExpiresAt = entry.ExpiresAt
+		view.Progress = deliveryStatusView{Status: entry.Status, Known: entry.Status.Valid()}
+		if entry.Status == model.DeliveryDelivered {
 			view.AcknowledgedRevision = entry.Revision
 			view.HasAcknowledgement = true
-			view.Progress = deliveryStatus(model.Acknowledgement{
-				Destination: entry.Destination,
-				Revision:    entry.Revision,
-			}, record.Decision.Revision, nil)
 		}
-
 		views[entry.Destination] = view
 	}
-
-	if len(views) == 0 {
-		return []deliveryDestinationView{}
-	}
-
-	return slices.SortedFunc(maps.Values(views), func(a, b deliveryDestinationView) int {
-		return cmp.Compare(a.Destination, b.Destination)
-	})
+	return slices.SortedFunc(maps.Values(views), func(a, b deliveryDestinationView) int { return cmp.Compare(a.Destination, b.Destination) })
 }
 
 // newestAttempts returns a reversed copy so recent outcomes appear first without mutating API data.

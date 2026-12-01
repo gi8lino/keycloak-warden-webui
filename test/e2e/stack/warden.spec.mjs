@@ -98,7 +98,7 @@ test("real Warden incidents, notifications, retry and worker status", async ({ p
 
   await expect.poll(async () => {
     const { items } = await readAPI("/notifications");
-    return items.map(({ incidentId, destination, status }) => `${incidentId}:${destination}:${status}`).sort();
+    return items.map(({ occurrenceId, destination, status }) => `${occurrenceId}:${destination}:${status}`).sort();
   }, { timeout: 30_000 }).toEqual([
     `${userIncident.id}:audit:delivered`,
     `${adminIncident.id}:audit:delivered`,
@@ -142,7 +142,7 @@ test("real Warden incidents, notifications, retry and worker status", async ({ p
   await expect(page.getByRole("table")).toContainText(ip);
   await expect(page.getByRole("table")).toContainText("banned");
   await page.goto(`${webui}/bans/${userIncident.decisionId}`);
-  await page.getByRole("button", { name: "Release all ban sources" }).click();
+  await page.getByRole("button", { name: "Release ban sources" }).click();
   await expect(page.getByRole("heading", { name: "Current bans" })).toBeVisible();
   await expect(page.getByRole("table").getByText(ip, { exact: true })).toHaveCount(0);
   await expect.poll(async () => {

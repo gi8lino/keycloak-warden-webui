@@ -4,6 +4,9 @@ protected-ips:
   - 2001:db8:1234::/48
 
 # Deliberately low threshold for end-to-end testing.
+manual:
+  destinations: [receiver]
+
 rules:
   brute-force:
     selector:
@@ -14,7 +17,9 @@ rules:
       threshold: 2
       window: 1m
     actions:
-      ban: 15m
+      ban:
+        duration: 15m
+        destinations: [receiver]
       notify: [audit]
 
   admin-audit:
@@ -30,16 +35,15 @@ rules:
     actions:
       notify: [audit, rejected]
 
-enforcements:
+destinations:
   webhook:
     receiver:
+      role: enforcement
       # Receiver shares Warden's network namespace (loopback HTTP is allowed).
       url: env:WARDEN_E2E_WEBHOOK_URL
       headers:
         X-API-Key: env:WARDEN_E2E_WEBHOOK_KEY
 
-notifications:
-  webhook:
     audit:
       url: env:WARDEN_E2E_WEBHOOK_URL
       headers:

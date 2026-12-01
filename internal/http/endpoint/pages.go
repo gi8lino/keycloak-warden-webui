@@ -69,6 +69,12 @@ type pageData struct {
 	Error string
 	// Bans are Warden's current active decisions.
 	Bans []model.Record
+	// BanTargets lists selectable enforcement destinations.
+	BanTargets []destinationChoice
+	// NotifyTargets lists selectable notification destinations.
+	NotifyTargets []destinationChoice
+	// ObserveOnly disables new manual bans.
+	ObserveOnly bool
 	// Ban is the selected persisted decision.
 	Ban model.Record
 	// History provides navigation and current delivery progress for decision details.

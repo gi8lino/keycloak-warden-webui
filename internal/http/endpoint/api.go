@@ -30,7 +30,9 @@ type API interface {
 	// GetPageThroughRevision retrieves a bounded delivery-history page.
 	GetPageThroughRevision(context.Context, string, int, int64) (model.Record, error)
 	Ban(context.Context, client.ManualBanRequest) (model.Record, error)
-	Unban(context.Context, string) (model.Record, error)
+	Unban(context.Context, string, model.ManualRouting) (model.Record, error)
+	// Destinations exposes the server’s configured manual-action choices.
+	Destinations(context.Context) (model.DestinationCatalog, error)
 	// WorkerStatus reads Warden worker snapshots and persistent delivery statistics.
 	WorkerStatus(context.Context) (model.Workers, error)
 	MaintenanceStatus(context.Context) (model.Maintenance, error)

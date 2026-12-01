@@ -46,7 +46,7 @@ func (a auditAPI) Ban(context.Context, client.ManualBanRequest) (model.Record, e
 }
 
 // Unban returns the configured source-release result.
-func (a auditAPI) Unban(context.Context, string) (model.Record, error) {
+func (a auditAPI) Unban(context.Context, string, model.ManualRouting) (model.Record, error) {
 	a.before()
 
 	return model.Record{}, a.err
@@ -93,7 +93,7 @@ func assertActionLogs(t *testing.T, operation administrativeAction, failure erro
 		assert.Contains(t, output.String(), `"event":"admin_action_requested"`)
 		assert.NotContains(t, output.String(), "admin_action_completed")
 	}}
-	body := url.Values{"ip": {"203.0.113.1"}, "duration": {"1h"}, "reason": {"private reason"}}
+	body := url.Values{"ip": {"203.0.113.1"}, "duration": {"1h"}, "reason": {"private reason"}, "destinations": {"edge"}, "scope": {"all"}}
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	request.Header.Set("Authorization", "Bearer private-token")

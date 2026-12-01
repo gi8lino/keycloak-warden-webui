@@ -66,7 +66,14 @@
       </div>
     </dl>
     {{if eq .Ban.Decision.State "banned"}}
-      <form method="post" action="{{.Prefix}}/bans/{{.Ban.Decision.ID}}/release">
+      <form method="post" action="{{.Prefix}}/bans/{{.Ban.Decision.ID}}/release" class="grid gap-4">
+        <fieldset class="grid gap-2">
+          <legend class="text-sm font-medium text-zinc-300">Release scope</legend>
+          <label class="flex items-center gap-2 text-sm text-zinc-200"><input type="radio" name="scope" value="all"> All active destinations</label>
+          <label class="flex items-center gap-2 text-sm text-zinc-200"><input type="radio" name="scope" value="selected" checked> Selected destinations only</label>
+          {{range .BanTargets}}<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="destinations" value="{{.Name}}" checked> {{.Name}}</label>{{end}}
+        </fieldset>
+        {{template "notify-choices" .NotifyTargets}}
         <button
           type="submit"
           class="
@@ -79,7 +86,7 @@
             sm:w-auto
           "
         >
-          {{template "icon-unlock"}}Release all ban sources
+          {{template "icon-unlock"}}Release ban sources
         </button>
       </form>
     {{end}}
@@ -102,7 +109,7 @@
         {{range .Ban.Sources}}
           <article class="py-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <h3 class="text-sm font-semibold capitalize text-zinc-200">{{.Kind}}</h3>
+              <h3 class="text-sm font-semibold capitalize text-zinc-200">{{.Kind}} · {{.Destination}}</h3>
               <span class="text-xs text-zinc-400">Expires {{fmtTime .ExpiresAt}}</span>
             </div>
             <p class="mt-2 break-words text-sm text-zinc-300">
@@ -157,8 +164,8 @@
             </div>
             <dl class="mt-4 grid grid-cols-2 gap-4 text-sm">
               <div>
-                <dt class="text-xs text-zinc-500">Desired revision</dt>
-                <dd class="mt-1 font-medium tabular-nums text-zinc-200">{{$.Ban.Decision.Revision}}</dd>
+                <dt class="text-xs text-zinc-500">Desired revision · {{.State}}</dt>
+                <dd class="mt-1 font-medium tabular-nums text-zinc-200">{{.DesiredRevision}} {{if eq .State "banned"}}<span class="block text-xs text-zinc-400">Expires {{fmtTime .ExpiresAt}}</span>{{end}}</dd>
               </div>
               <div>
                 <dt class="text-xs text-zinc-500">Acknowledged revision</dt>
@@ -169,7 +176,7 @@
             </dl>
             {{if eq .Progress.Status "exhausted"}}
               <form method="post" action="{{$.Prefix}}/bans/{{$.Ban.Decision.ID}}/retry" class="mt-4">
-                <input type="hidden" name="revision" value="{{$.Ban.Decision.Revision}}">
+                <input type="hidden" name="revision" value="{{.DesiredRevision}}">
                 <input type="hidden" name="destination" value="{{.Destination}}">
                 <button
                   type="submit"

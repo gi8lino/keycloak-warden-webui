@@ -166,6 +166,7 @@
     <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Manual ban</h2>
     <p class="mt-2 text-sm leading-6 text-zinc-400">Create or extend a block directly through Warden.</p>
   </div>
+  {{if .ObserveOnly}}<p class="text-sm text-zinc-400">Manual bans are disabled in observe-only mode.</p>{{else if not .BanTargets}}<p class="text-sm text-zinc-400">No enforcement destinations are configured.</p>{{else}}
   <form method="post" action="{{.Prefix}}/bans" class="grid gap-6 sm:grid-cols-2">
     <label class="grid self-start gap-2 text-sm font-medium text-zinc-300" for="ban-ip">
       IP address
@@ -230,6 +231,11 @@
         "
       />
     </label>
+    <fieldset class="grid gap-2 sm:col-span-2">
+      <legend class="text-sm font-medium text-zinc-300">Enforcement destinations</legend>
+      {{range .BanTargets}}<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="destinations" value="{{.Name}}" {{if .Selected}}checked{{end}}> {{.Name}} <span class="text-xs text-zinc-400">({{.Provider}})</span></label>{{end}}
+    </fieldset>
+    {{template "notify-choices" .NotifyTargets}}
     <div class="sm:col-span-2">
       <button
         type="submit"
@@ -246,5 +252,6 @@
       </button>
     </div>
   </form>
+  {{end}}
 </section>
 {{end}}

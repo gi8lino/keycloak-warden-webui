@@ -3,7 +3,7 @@
   <header class="border-b border-zinc-800 px-6 py-5">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h2 class="text-lg font-semibold text-zinc-100">Incident deliveries</h2>
+        <h2 class="text-lg font-semibold text-zinc-100">Occurrence deliveries</h2>
         <p class="mt-2 text-sm text-zinc-400">Independent webhook deliveries of recorded incidents. Retry requests are subject to Warden's destination identity and eligibility checks.</p>
       </div>
       <a
@@ -29,7 +29,7 @@
       <tbody class="divide-y divide-zinc-800">
         {{range .Notifications.Items}}
           <tr>
-            <td class="px-6 py-4 text-zinc-300"><span class="break-all font-mono text-xs">{{.ID}}</span><p class="text-xs text-zinc-400">Incident <span class="break-all font-mono">{{.IncidentID}}</span></p></td>
+            <td class="px-6 py-4 text-zinc-300"><span class="break-all font-mono text-xs">{{.ID}}</span><p class="text-xs text-zinc-400">{{.Kind}} <span class="break-all font-mono">{{.OccurrenceID}}</span></p></td>
             <td class="px-4 py-4 text-zinc-300 break-words">{{.Destination}}</td>
             <td class="px-4 py-4">
               {{template "delivery-status" .Status}}

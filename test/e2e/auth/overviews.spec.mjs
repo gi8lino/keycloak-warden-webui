@@ -191,7 +191,8 @@ test("notification deliveries expose failed sends safely", async ({
     items: [
       {
         id: "018f1234-5678-7000-8000-000000000007",
-        incidentId: "018f1234-5678-7000-8000-000000000009",
+        kind: "incident",
+        occurrenceId: "018f1234-5678-7000-8000-000000000009",
         destination: "slack-security",
         status: "exhausted",
         attempts: 3,

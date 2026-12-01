@@ -12,7 +12,7 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
     state: "unbanned",
   };
   const deliveries = [
-    { destination: "webhook.slack", acknowledgedRevision: 2 },
+    { destination: "webhook.slack", desiredRevision: 3, state: "unbanned", acknowledgedRevision: 2 },
   ];
   const currentDeliveries = [
     {

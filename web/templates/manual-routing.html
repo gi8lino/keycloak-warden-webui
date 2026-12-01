@@ -1,0 +1,6 @@
+{{define "notify-choices"}}
+<fieldset class="grid gap-2 sm:col-span-2">
+  <legend class="text-sm font-medium text-zinc-300">Notification destinations</legend>
+  {{range .}}<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="notify" value="{{.Name}}" {{if .Selected}}checked{{end}}> {{.Name}}</label>{{else}}<p class="text-xs text-zinc-400">No notification destinations configured.</p>{{end}}
+</fieldset>
+{{end}}

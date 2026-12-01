@@ -6,7 +6,7 @@ See the [screenshot gallery](screenshots.md) for examples of the administration 
 
 ## Active bans and history
 
-The **Active bans** dashboard lists current decisions. Open a decision to inspect its IP address, state, revision, independent ban sources, and acknowledgement status per configured destination. A pending acknowledgement indicates that Warden has not yet confirmed delivery of the current revision; it is not proof of enforcement by the destination.
+The **Active bans** dashboard lists current decisions. Open a decision to inspect its IP address, state, revision, independent ban sources, and desired state, expiry, revision and acknowledgement status per destination. A pending acknowledgement indicates that Warden has not yet confirmed delivery of the current revision; it is not proof of enforcement by the destination.
 
 The **Delivery history** section groups completed attempts by revision and destination, with the newest attempts first. Expand **Failure details** to inspect a provider error. Pending, retrying, delivered, exhausted, and superseded states are shown alongside acknowledgement and next-retry times when available.
 
@@ -33,15 +33,15 @@ results until the operator refreshes.
 
 **Incidents** lists recorded detection rule threshold hits. Filter by rule name or user/admin event kind. Each entry includes the aggregation key, count, threshold and window, event metadata and requested ban expiry if present. Observe-only requests are labelled hypothetical. A decision link appears only when Warden provides a decision reference. Incidents do not imply successful remote enforcement.
 
-**Notifications** lists independent incident webhook deliveries, including status, completed attempt count, retry deadline, last error and completion time. Open **View attempts** to inspect completed sends. Incident IDs are shown even if the original incident has expired. Both views use Warden's cursor pagination; **Refresh latest** preserves incident filters and **Older results** loads the next page.
+**Notifications** lists independent incident, manual-ban and manual-release webhook deliveries, including status, completed attempt count, retry deadline, last error and completion time. Open **View attempts** to inspect completed sends. Occurrence IDs and kinds are shown even if the original incident has expired. Both views use Warden's cursor pagination; **Refresh latest** preserves incident filters and **Older results** loads the next page.
 
 Use **Retry notification** for exhausted deliveries. Warden decides eligibility and verifies the destination identity; a queued request is not an acknowledgement. WebUI supplies the authenticated administrator's local account name, not a browser-provided actor. Earlier attempts remain recorded. Configuration and all delivery state belong to Warden, not the WebUI database.
 
 ## Create and release bans
 
-Create a manual ban by entering an IP address, a positive duration (for example `15m` or `1h`), and a nonempty reason. The request is sent to Warden's administrator API; Web UI does not write enforcement records directly.
+Create a manual ban by entering an IP address, a positive duration (for example `15m` or `1h`), a nonempty reason, and one or more enforcement destinations. Notification recipients are optional. The defaults and available choices come from Warden’s authenticated destination catalog. The request is sent to Warden's administrator API; Web UI does not write enforcement records directly.
 
-Use **Release** to release all active sources of an existing decision. This can also release a ban that was created automatically. Warden persists the new desired state and handles destination delivery.
+Use **Release ban sources** to release all active sources or only selected enforcement destinations. Unselected destinations retain their sources, expiry, and desired revisions. This can also release a ban that was created automatically. Warden persists the new desired state and handles destination delivery.
 
 ## User administration
 

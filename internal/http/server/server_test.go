@@ -94,11 +94,12 @@ func (a *fakeAPI) ListNotifications(_ context.Context, beforeID string) (model.N
 	a.notificationBeforeID = beforeID
 
 	return model.NotificationPage{Items: []model.NotificationDelivery{{
-		ID:          "018f1234-5678-7000-8000-000000000007",
-		IncidentID:  "018f1234-5678-7000-8000-000000000042",
-		Destination: "slack-security",
-		Status:      model.DeliveryExhausted,
-		LastError:   "<script>alert(1)</script>",
+		ID:           "018f1234-5678-7000-8000-000000000007",
+		Kind:         model.NotificationIncident,
+		OccurrenceID: "018f1234-5678-7000-8000-000000000042",
+		Destination:  "slack-security",
+		Status:       model.DeliveryExhausted,
+		LastError:    "<script>alert(1)</script>",
 	}}, NextBeforeID: "018f1234-5678-7000-8000-000000000007"}, nil
 }
 
@@ -140,7 +141,7 @@ func (a *fakeAPI) Ban(_ context.Context, request client.ManualBanRequest) (model
 }
 
 // Release returns a completed release.
-func (*fakeAPI) Unban(context.Context, string) (model.Record, error) {
+func (*fakeAPI) Unban(context.Context, string, model.ManualRouting) (model.Record, error) {
 	return model.Record{}, nil
 }
 
@@ -375,7 +376,7 @@ func TestAuthentication(t *testing.T) {
 		t.Parallel()
 
 		app, _, api := testHandlers(t, "")
-		request := authenticatedRequest(http.MethodPost, "/bans", "ip=203.0.113.1&duration=15m&reason=incident")
+		request := authenticatedRequest(http.MethodPost, "/bans", "ip=203.0.113.1&duration=15m&destinations=edge&reason=incident")
 		request.Header.Set("Origin", "http://127.0.0.1:8082")
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		recorder := httptest.NewRecorder()
@@ -390,7 +391,7 @@ func TestAuthentication(t *testing.T) {
 		t.Parallel()
 
 		app, _, api := testHandlers(t, "")
-		request := authenticatedRequest(http.MethodPost, "/bans", "ip=203.0.113.1&duration=wrong&reason=incident")
+		request := authenticatedRequest(http.MethodPost, "/bans", "ip=203.0.113.1&duration=wrong&destinations=edge&reason=incident")
 		request.Header.Set("Origin", "http://127.0.0.1:8082")
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		recorder := httptest.NewRecorder()
@@ -502,7 +503,7 @@ func TestListenerIsolation(t *testing.T) {
 		t.Parallel()
 
 		app, _, api := testHandlers(t, "/ui")
-		request := authenticatedRequest(http.MethodPost, "/ui/bans", "ip=203.0.113.1&duration=15m&reason=incident")
+		request := authenticatedRequest(http.MethodPost, "/ui/bans", "ip=203.0.113.1&duration=15m&destinations=edge&reason=incident")
 		request.Header.Set("Origin", "http://127.0.0.1:8082")
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
@@ -621,4 +622,9 @@ func testProxyConfig() proxy.Config {
 	cfg.TrustedCIDRs = []string{"127.0.0.1/32"}
 
 	return cfg
+}
+
+// Destinations returns safe manual routing metadata for handler tests.
+func (*fakeAPI) Destinations(context.Context) (model.DestinationCatalog, error) {
+	return model.DestinationCatalog{Items: []model.Destination{{Name: "edge", Role: "enforcement", Provider: "cloudflare"}}, Defaults: model.ManualRouting{Destinations: []string{"edge"}}}, nil
 }

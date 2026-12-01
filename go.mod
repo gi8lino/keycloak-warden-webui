@@ -6,11 +6,11 @@ require (
 	github.com/containeroo/appkit v0.11.1
 	github.com/containeroo/httpkit v0.2.0
 	github.com/containeroo/tinyflags v0.14.0
-	github.com/gi8lino/keycloak-warden v0.54.1
+	github.com/gi8lino/keycloak-warden v0.56.0
 	github.com/gofrs/flock v0.13.2
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/stretchr/testify v1.12.1
-	modernc.org/sqlite v1.63.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (

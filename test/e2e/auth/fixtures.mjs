@@ -107,6 +107,10 @@ export const test = base.extend({
             .end(JSON.stringify({ error: "secret backend response" }));
           return;
         }
+        if (req.method === "GET" && req.url === "/destinations") {
+          res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ items: [{name:"edge",provider:"cloudflare",role:"enforcement"}, {name:"cloudflare.edge",provider:"cloudflare",role:"enforcement"}, {name:"webhook.slack",provider:"webhook",role:"enforcement"}, {name:"ops",provider:"webhook",role:"notification"}], defaults: {destinations:["edge"], notify:[]} }));
+          return;
+        }
         if (historyPages && req.method === "GET") {
           const requested = new URL(req.url, "http://warden.test");
           if (requested.pathname === `/bans/${historyPages[0]?.decision.id}`) {

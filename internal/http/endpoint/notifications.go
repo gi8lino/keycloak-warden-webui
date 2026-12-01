@@ -6,7 +6,7 @@ import (
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
 
-// Notifications displays retained incident deliveries and their current status.
+// Notifications displays retained occurrence deliveries and their current status.
 func Notifications(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		values, before, err := parseIDCursorQuery(r.URL.RawQuery, "notice")

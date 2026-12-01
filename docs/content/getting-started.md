@@ -70,3 +70,7 @@ make run
 `make run` prints the assigned local URL; open its `/setup` path for first-time initialization. By default, Web UI connects to Warden at `http://127.0.0.1:8080`; set `WARDEN_WEBUI__WARDEN_URL` if necessary. Use a Warden release compatible with the Go client dependency in `go.mod`.
 
 Read [Configuration](configuration.md) and [Authentication](authentication.md) before deploying outside a development environment.
+
+## Development against the destination-routing API
+
+The Web UI requires a Warden release that provides `GET /destinations`, scoped `POST /bans/{id}/release`, destination-specific desired revisions, and occurrence notification IDs. Until that release is published, use a Go workspace containing both updated repositories and build the Warden image locally. Update the `github.com/gi8lino/keycloak-warden` dependency to the published matching release before tagging Web UI.

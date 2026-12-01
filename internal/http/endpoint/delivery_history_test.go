@@ -118,11 +118,16 @@ func TestDeliveryHistoryPage(t *testing.T) {
 
 	record := model.Record{
 		Decision:          model.Decision{ID: "018f1234-5678-7000-8000-000000000001", Revision: 9},
-		Deliveries:        []model.Acknowledgement{{Destination: "webhook.receiver", Revision: 8}},
+		Deliveries:        []model.Acknowledgement{{Destination: "webhook.receiver", DesiredRevision: 9, Revision: 8}},
 		CurrentDeliveries: []model.Delivery{{Destination: "webhook.receiver", Revision: 9, Status: model.DeliveryRetrying}},
 		DeliveryHistory:   []model.Delivery{{Destination: "webhook.receiver", Revision: 9, Status: model.DeliveryRetrying}},
 	}
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/destinations" {
+			w.Header().Set("Content-Type", "application/json")
+			assert.NoError(t, json.NewEncoder(w).Encode(model.DestinationCatalog{}))
+			return
+		}
 		assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
 
 		response := record
@@ -190,7 +195,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 				Revision: 11,
 			},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "webhook.receiver", Revision: 10},
+				{Destination: "webhook.receiver", DesiredRevision: 11, Revision: 10},
 			},
 			CurrentDeliveries: []model.Delivery{
 				{Destination: "webhook.receiver", Revision: 11, Status: model.DeliveryRetrying},
@@ -203,7 +208,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 				Revision: 8,
 			},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "webhook.receiver", Revision: 8},
+				{Destination: "webhook.receiver", DesiredRevision: 8, Revision: 8},
 			},
 			DeliveryHistory: []model.Delivery{
 				{Destination: "webhook.receiver", Revision: 8, Status: model.DeliveryDelivered},
@@ -211,6 +216,11 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 		}
 
 		backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/destinations" {
+				w.Header().Set("Content-Type", "application/json")
+				assert.NoError(t, json.NewEncoder(w).Encode(model.DestinationCatalog{}))
+				return
+			}
 			assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
 
 			w.Header().Set("Content-Type", "application/json")
@@ -274,6 +284,11 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 		}
 
 		backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/destinations" {
+				w.Header().Set("Content-Type", "application/json")
+				assert.NoError(t, json.NewEncoder(w).Encode(model.DestinationCatalog{}))
+				return
+			}
 			assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
 
 			w.Header().Set("Content-Type", "application/json")
@@ -326,6 +341,11 @@ func TestDeliveryHistoryWithoutAcknowledgements(t *testing.T) {
 	}
 
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/destinations" {
+			w.Header().Set("Content-Type", "application/json")
+			assert.NoError(t, json.NewEncoder(w).Encode(model.DestinationCatalog{}))
+			return
+		}
 		assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
 
 		w.Header().Set("Content-Type", "application/json")
@@ -459,8 +479,8 @@ func TestCurrentDeliveryViews(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 3},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "webhook.acknowledged", Revision: 3},
-				{Destination: "webhook.retrying", Revision: 2},
+				{Destination: "webhook.acknowledged", DesiredRevision: 3, Revision: 3},
+				{Destination: "webhook.retrying", DesiredRevision: 3, Revision: 2},
 			},
 			CurrentDeliveries: []model.Delivery{
 				{Destination: "webhook.retrying", Revision: 3, Status: model.DeliveryRetrying},
@@ -499,13 +519,13 @@ func TestCurrentDeliveryViews(t *testing.T) {
 		assert.Equal(t, model.DeliveryDelivered, views[0].Progress.Status)
 	})
 
-	t.Run("older history cannot introduce destinations into current progress", func(t *testing.T) {
+	t.Run("current destinations may have different revisions", func(t *testing.T) {
 		t.Parallel()
 
 		record := model.Record{
 			Decision: model.Decision{Revision: 3},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "webhook.known", Revision: 2},
+				{Destination: "webhook.known", DesiredRevision: 3, Revision: 2},
 			},
 			CurrentDeliveries: []model.Delivery{
 				{Destination: "webhook.old", Revision: 2, Status: model.DeliveryDelivered},
@@ -514,9 +534,12 @@ func TestCurrentDeliveryViews(t *testing.T) {
 
 		views := currentDeliveryViews(record)
 
-		require.Len(t, views, 1)
+		require.Len(t, views, 2)
 		assert.Equal(t, "webhook.known", views[0].Destination)
 		assert.False(t, views[0].Progress.Known)
+		assert.Equal(t, "webhook.old", views[1].Destination)
+		assert.EqualValues(t, 2, views[1].DesiredRevision)
+		assert.Equal(t, model.DeliveryDelivered, views[1].Progress.Status)
 	})
 }
 
