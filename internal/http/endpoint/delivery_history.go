@@ -183,7 +183,14 @@ func currentDeliveryViews(record model.Record) []deliveryDestinationView {
 		}
 		views[entry.Destination] = view
 	}
-	return slices.SortedFunc(maps.Values(views), func(a, b deliveryDestinationView) int { return cmp.Compare(a.Destination, b.Destination) })
+
+	if len(views) == 0 {
+		return []deliveryDestinationView{}
+	}
+
+	return slices.SortedFunc(maps.Values(views), func(a, b deliveryDestinationView) int {
+		return cmp.Compare(a.Destination, b.Destination)
+	})
 }
 
 // newestAttempts returns a reversed copy so recent outcomes appear first without mutating API data.
