@@ -12,7 +12,7 @@ func TestMaintenanceNotice(t *testing.T) {
 	t.Run("prune", func(t *testing.T) {
 		t.Parallel()
 
-		assert.Equal(t, "Observation cleanup completed.", maintenanceNotice("prune"))
+		assert.Equal(t, "Database cleanup completed.", maintenanceNotice("prune"))
 	})
 
 	t.Run("optimize", func(t *testing.T) {

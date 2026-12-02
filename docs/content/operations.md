@@ -29,10 +29,12 @@ This is a read-only snapshot from Warden's authenticated `GET /workers` endpoint
 
 The **Database maintenance** page shows Warden's housekeeping status and can trigger two operations through the server-side administrator API:
 
-- **Prune:** remove expired event observations, incidents and terminal notification history according to Warden's retention settings.
-- **Optimize:** run SQLite `PRAGMA optimize` through Warden; this is not a full `VACUUM`.
+- **Prune (Database cleanup):** remove expired event observations, old incidents, terminal notification deliveries, eligible historical decision and delivery records, obsolete counting cutoffs and fully resolved old decisions according to Warden's retention settings. Active bans, pending notifications and unacknowledged enforcement obligations (including exhausted releases) are protected.
+- **Optimize:** refresh SQLite query-planner statistics and, on databases configured for incremental auto-vacuum, reclaim up to 4096 free pages per optimization and request a passive WAL checkpoint. This is not a full `VACUUM`; readers can delay physical file truncation.
 
-These operations do not delete existing ban decisions or destination acknowledgements. Warden owns the maintenance scheduler and persistence logic, not Web UI.
+The cleanup card displays the effective observation and history retention values reported by Warden, separately from the scheduled interval. A pruned decision is no longer inspectable; a later ban of the same IP receives a new decision ID. Warden reports per-table deletion counts in its structured logs, not in the maintenance status response. These operations require a Warden server with the corresponding retention and compaction support; Web UI does not implement or schedule them itself.
+
+New Warden databases enable incremental auto-vacuum. Existing Warden databases may require a one-time offline conversion; follow Warden's operations documentation before attempting it. The Web UI maintenance buttons do not modify its separate accounts and sessions database.
 
 ## Persistent state and backups
 

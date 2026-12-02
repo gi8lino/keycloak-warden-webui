@@ -50,7 +50,7 @@ func workerStatus(ctx context.Context, api API, logger *slog.Logger) (*model.Wor
 func maintenanceNotice(operation string) string {
 	switch operation {
 	case "prune":
-		return "Observation cleanup completed."
+		return "Database cleanup completed."
 	case "optimize":
 		return "Database optimization completed."
 	default:

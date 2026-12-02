@@ -101,7 +101,7 @@ test("capture documentation screenshots", async ({ lab, page }, testInfo) => {
         "/maintenance",
         "Database maintenance",
         "24h0m0s",
-        "section:has(h2:text-is('Observation cleanup'))",
+        "section:has(h2:text-is('Database cleanup'))",
       ],
       ["preferences", "/preferences", "Preferences", "Appearance"],
     ];

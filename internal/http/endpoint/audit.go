@@ -17,7 +17,7 @@ const (
 	actionRetry administrativeAction = "delivery.retry"
 	// actionNotificationRetry records an explicit incident notification retry.
 	actionNotificationRetry administrativeAction = "notification.retry"
-	// actionPrune records manual observation cleanup.
+	// actionPrune records manual database retention cleanup.
 	actionPrune administrativeAction = "maintenance.prune"
 	// actionOptimize records manual database optimization.
 	actionOptimize administrativeAction = "maintenance.optimize"

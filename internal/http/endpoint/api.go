@@ -36,6 +36,8 @@ type API interface {
 	// WorkerStatus reads Warden worker snapshots and persistent delivery statistics.
 	WorkerStatus(context.Context) (model.Workers, error)
 	MaintenanceStatus(context.Context) (model.Maintenance, error)
+	// PruneObservations requests Warden’s retention cleanup, including eligible resolved decisions.
 	PruneObservations(context.Context) (model.Maintenance, error)
+	// OptimizeDatabase requests query-planner optimization and conditional incremental compaction.
 	OptimizeDatabase(context.Context) (model.Maintenance, error)
 }

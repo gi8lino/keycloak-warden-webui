@@ -26,13 +26,15 @@ accepted. The **Inspect** link opens the existing decision detail and full attem
 
 Both lists are queried through Warden's authenticated API; WebUI does not retain a second
 copy of Warden's audit data. Pagination is bounded and newer revisions can shift the
-results until the operator refreshes.
+results until the operator refreshes. Warden's retention cleanup can also remove old
+history and fully resolved decisions. A bookmarked decision or timeline may then return
+404; a later ban of the same IP uses a new decision ID.
 
 ## Incidents and notifications
 
 **Incidents** lists recorded detection rule threshold hits. Filter by rule name or user/admin event kind. Each entry includes the aggregation key, count, threshold and window, event metadata and requested ban expiry if present. Observe-only requests are labelled hypothetical. A decision link appears only when Warden provides a decision reference. Incidents do not imply successful remote enforcement.
 
-**Notifications** lists independent incident, manual-ban and manual-release webhook deliveries, including status, completed attempt count, retry deadline, last error and completion time. Open **View attempts** to inspect completed sends. Occurrence IDs and kinds are shown even if the original incident has expired. Both views use Warden's cursor pagination; **Refresh latest** preserves incident filters and **Older results** loads the next page.
+**Notifications** lists independent incident, manual-ban, manual-release and ban-expired webhook deliveries, including status, completed attempt count, retry deadline, last error and completion time. Open **View attempts** to inspect completed sends. Occurrence IDs and kinds are shown even if the original incident has expired. Both views use Warden's cursor pagination; **Refresh latest** preserves incident filters and **Older results** loads the next page.
 
 Use **Retry notification** for exhausted deliveries. Warden decides eligibility and verifies the destination identity; a queued request is not an acknowledgement. WebUI supplies the authenticated administrator's local account name, not a browser-provided actor. Earlier attempts remain recorded. Configuration and all delivery state belong to Warden, not the WebUI database.
 

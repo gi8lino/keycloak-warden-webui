@@ -145,12 +145,17 @@ func (*fakeAPI) Unban(context.Context, string, model.ManualRouting) (model.Recor
 	return model.Record{}, nil
 }
 
-// Maintenance returns an empty scheduler status.
+// MaintenanceStatus returns the effective scheduler and retention settings.
 func (*fakeAPI) MaintenanceStatus(context.Context) (model.Maintenance, error) {
-	return model.Maintenance{}, nil
+	return model.Maintenance{
+		PruneInterval:        "24h0m0s",
+		OptimizeInterval:     "24h0m0s",
+		ObservationRetention: "48h0m0s",
+		IncidentRetention:    "720h0m0s",
+	}, nil
 }
 
-// PruneObservations records an observation-cleanup request.
+// PruneObservations records a database cleanup request.
 func (a *fakeAPI) PruneObservations(context.Context) (model.Maintenance, error) {
 	a.maintenanceCalls.Add(1)
 
@@ -284,6 +289,14 @@ func TestPages(t *testing.T) {
 		assert.Contains(t, recorder.Body.String(), "Pending deliveries")
 		assert.Contains(t, recorder.Body.String(), "Enforcement")
 		assert.Contains(t, recorder.Body.String(), "Occurrence notification delivery")
+		assert.Contains(t, recorder.Body.String(), "Database cleanup")
+		assert.Contains(t, recorder.Body.String(), "Observation retention")
+		assert.Contains(t, recorder.Body.String(), "48h0m0s")
+		assert.Contains(t, recorder.Body.String(), "History retention")
+		assert.Contains(t, recorder.Body.String(), "720h0m0s")
+		assert.Contains(t, recorder.Body.String(), "incremental auto-vacuum is enabled")
+		assert.Contains(t, recorder.Body.String(), "fully resolved old decisions")
+		assert.NotContains(t, recorder.Body.String(), "Maintenance never deletes ban decisions")
 	})
 
 	t.Run("maintenance remains usable when worker status fails", func(t *testing.T) {
@@ -295,7 +308,7 @@ func TestPages(t *testing.T) {
 
 		require.Equal(t, http.StatusOK, response.Code)
 		assert.Contains(t, response.Body.String(), "Worker status is temporarily unavailable.")
-		assert.Contains(t, response.Body.String(), "Observation cleanup")
+		assert.Contains(t, response.Body.String(), "Database cleanup")
 	})
 
 	t.Run("static assets", func(t *testing.T) {
@@ -412,6 +425,20 @@ func TestAuthentication(t *testing.T) {
 
 		assert.Equal(t, http.StatusSeeOther, recorder.Code)
 		assert.Equal(t, int32(1), api.maintenanceCalls.Load())
+	})
+
+	t.Run("optimization uses the existing maintenance endpoint", func(t *testing.T) {
+		t.Parallel()
+
+		app, _, api := testHandlers(t, "")
+		request := authenticatedRequest(http.MethodPost, "/maintenance/optimize", "")
+		request.Header.Set("Origin", "http://127.0.0.1:8082")
+		recorder := httptest.NewRecorder()
+		app.ServeHTTP(recorder, request)
+
+		assert.Equal(t, http.StatusSeeOther, recorder.Code)
+		assert.Equal(t, "/maintenance?done=optimize", recorder.Header().Get("Location"))
+		assert.EqualValues(t, 1, api.maintenanceCalls.Load())
 	})
 
 	t.Run("invalid maintenance operation is not routed upstream", func(t *testing.T) {

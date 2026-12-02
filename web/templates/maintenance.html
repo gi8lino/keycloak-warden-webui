@@ -37,7 +37,7 @@
         </div>
         <div class="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
           <h3 class="font-semibold text-zinc-100">Maintenance</h3>
-          <p class="mt-1 text-sm text-zinc-400">Scheduled observation pruning and SQLite optimization</p>
+          <p class="mt-1 text-sm text-zinc-400">Scheduled retention cleanup and SQLite optimization</p>
           <dl class="mt-4 divide-y divide-zinc-800 text-sm">
             <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Workers.Maintenance.State}}</dd></div>
             <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Maintenance.StartedAt}}</dd></div>
@@ -84,9 +84,9 @@
         {{template "icon-clock"}}
       </span>
       <div>
-        <h2 class="text-lg font-semibold text-zinc-100">Observation cleanup</h2>
+        <h2 class="text-lg font-semibold text-zinc-100">Database cleanup</h2>
         <p class="mt-2 text-sm leading-6 text-zinc-400">
-          Remove expired event observations, incidents and terminal notification history according to configured retention.
+          Remove expired observations, retained history past its retention period and fully resolved old decisions.
         </p>
       </div>
     </div>
@@ -94,6 +94,14 @@
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Interval</dt>
         <dd class="font-medium text-zinc-200">{{.Maintenance.PruneInterval}}</dd>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <dt class="text-zinc-400">Observation retention</dt>
+        <dd class="font-medium text-zinc-200">{{if .Maintenance.ObservationRetention}}{{.Maintenance.ObservationRetention}}{{else}}—{{end}}</dd>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <dt class="text-zinc-400">History retention</dt>
+        <dd class="font-medium text-zinc-200">{{if .Maintenance.IncidentRetention}}{{.Maintenance.IncidentRetention}}{{else}}—{{end}}</dd>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Status</dt>
@@ -162,7 +170,7 @@
       <div>
         <h2 class="text-lg font-semibold text-zinc-100">SQLite optimize</h2>
         <p class="mt-2 text-sm leading-6 text-zinc-400">
-          Refresh query-planner statistics without running VACUUM.
+          Refresh query-planner statistics and reclaim unused pages when incremental auto-vacuum is enabled. No full VACUUM is performed.
         </p>
       </div>
     </div>
@@ -229,6 +237,6 @@
   </section>
 </div>
 <p class="text-xs leading-6 text-zinc-500">
-  Maintenance never deletes ban decisions, active sources, or delivery acknowledgements.
+  Cleanup preserves active bans, outstanding enforcement obligations and pending notifications. Resolved decisions and retained audit history may be removed after their retention period. These operations maintain Warden’s database, not the Web UI account database.
 </p>
 {{end}}
