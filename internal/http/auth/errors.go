@@ -18,8 +18,6 @@ var (
 // accountOperationError translates persistence-specific conflicts at the auth boundary.
 func accountOperationError(err error) error {
 	switch {
-	case errors.Is(err, sqlite.ErrIdentityLinked):
-		return ErrIdentityLinked
 	case errors.Is(err, sqlite.ErrUsernameTaken):
 		return ErrUsernameTaken
 	case errors.Is(err, sqlite.ErrNotFound):

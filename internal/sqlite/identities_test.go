@@ -17,15 +17,15 @@ func TestIdentityOwnership(t *testing.T) {
 	store := testStore(t)
 	link := accounts.IdentityLink{Issuer: "https://identity.example", Subject: "123", Username: "admin"}
 	require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
-	require.NoError(t, store.LinkIdentity(t.Context(), link))
-	require.ErrorIs(t, store.LinkIdentity(t.Context(), link), ErrIdentityLinked)
+	linkTestIdentity(t, store, link)
+	require.ErrorIs(t, store.ApproveIdentity(t.Context(), link), ErrNotFound)
 
 	_, err := store.ResolveIdentity(t.Context(), "https://other.example", "123")
 
 	require.ErrorIs(t, err, ErrNotFound)
 	require.NoError(t, store.CreateSession(t.Context(), "token", Session{Name: "admin", Issuer: link.Issuer, Subject: link.Subject}, time.Now().Add(time.Hour)))
 	require.NoError(t, store.UnlinkIdentity(t.Context(), link))
-	require.NoError(t, store.LinkIdentity(t.Context(), link))
+	linkTestIdentity(t, store, link)
 
 	_, err = store.LookupSession(t.Context(), "token")
 
@@ -204,7 +204,8 @@ func TestApproveExternalAccount(t *testing.T) {
 			Subject:  "subject",
 			Username: "founder",
 		}
-		require.NoError(t, store.RecordPendingIdentity(t.Context(), link.Issuer, link.Subject))
+		_, err := store.ResolveExternalAccount(t.Context(), link, "fallback", false)
+		require.ErrorIs(t, err, ErrNotFound)
 
 		require.ErrorIs(t, store.ApproveExternalAccount(t.Context(), link), ErrUsernameTaken)
 		pending, err := store.PendingIdentities(t.Context(), link.Issuer)

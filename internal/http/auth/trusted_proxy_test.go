@@ -22,7 +22,7 @@ func proxyService(t *testing.T, logger *slog.Logger) *Service {
 	mode := appkitauth.ModeProxy
 	store := authStore(t)
 	require.NoError(t, store.CreateInitialAdministrator(t.Context(), "local-admin", "hash"))
-	require.NoError(t, store.LinkIdentity(t.Context(), accounts.IdentityLink{Username: "local-admin", Issuer: proxyIssuer, Subject: "operator"}))
+	linkTestIdentity(t, store, accounts.IdentityLink{Username: "local-admin", Issuer: proxyIssuer, Subject: "operator"})
 
 	service, err := New(t.Context(), Config{
 		Logger:      logger,
@@ -239,7 +239,7 @@ func TestTrustedProxyWithoutGroupRequirement(t *testing.T) {
 
 		store := authStore(t)
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "local-admin", "hash"))
-		require.NoError(t, store.LinkIdentity(t.Context(), accounts.IdentityLink{Username: "local-admin", Issuer: proxyIssuer, Subject: "operator"}))
+		linkTestIdentity(t, store, accounts.IdentityLink{Username: "local-admin", Issuer: proxyIssuer, Subject: "operator"})
 		cfg := testProxyConfig()
 		cfg.GroupHeaders = nil
 		service, err := New(t.Context(), Config{

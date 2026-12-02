@@ -30,11 +30,11 @@ func TestAuthenticate(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = store.Close() })
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
-		require.NoError(t, store.LinkIdentity(t.Context(), accounts.IdentityLink{
+		linkTestIdentity(t, store, accounts.IdentityLink{
 			Username: "admin",
 			Issuer:   "warden-webui-proxy",
 			Subject:  "private-subject",
-		}))
+		})
 
 		cfg := proxy.Defaults()
 		cfg.TrustedCIDRs = []string{"127.0.0.1/32"}

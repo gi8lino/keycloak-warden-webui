@@ -8,30 +8,6 @@ import (
 	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
-// ErrIdentityLinked means an administrator must unlink an identity before reassigning it.
-var ErrIdentityLinked = errors.New("identity already linked")
-
-// LinkIdentity inserts an explicit mapping without transferring existing ownership.
-func (s *Store) LinkIdentity(ctx context.Context, link accounts.IdentityLink) error {
-	result, err := s.db.ExecContext(ctx, `
-INSERT INTO identity_links (issuer, subject, username)
-SELECT ?, ?, username
-FROM local_users
-WHERE username = ?
-ON CONFLICT (issuer, subject) DO NOTHING
-`, link.Issuer, link.Subject, link.Username)
-	if err != nil {
-		return err
-	}
-
-	n, err := result.RowsAffected()
-	if err == nil && n == 0 {
-		return ErrIdentityLinked
-	}
-
-	return err
-}
-
 // UnlinkIdentity drops the mapping and invalidates sessions bound to it by foreign key.
 func (s *Store) UnlinkIdentity(ctx context.Context, link accounts.IdentityLink) error {
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -111,23 +87,6 @@ ORDER BY username, subject
 	}
 
 	return links, rows.Err()
-}
-
-// RecordPendingIdentity records a verified subject once, excluding subjects already linked to any account.
-func (s *Store) RecordPendingIdentity(ctx context.Context, issuer, subject string) error {
-	_, err := s.db.ExecContext(ctx, `
-INSERT INTO pending_identities (issuer, subject)
-SELECT ?, ?
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM identity_links
-    WHERE issuer = ?
-      AND subject = ?
-)
-ON CONFLICT DO NOTHING
-`, issuer, subject, issuer, subject)
-
-	return err
 }
 
 // PendingIdentities lists unresolved sign-ins scoped to a single provider.

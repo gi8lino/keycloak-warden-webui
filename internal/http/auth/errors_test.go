@@ -11,13 +11,6 @@ import (
 func TestAccountOperationError(t *testing.T) {
 	t.Parallel()
 
-	t.Run("translates duplicate identity", func(t *testing.T) {
-		t.Parallel()
-
-		require.ErrorIs(t, accountOperationError(sqlite.ErrIdentityLinked), ErrIdentityLinked)
-		require.NotErrorIs(t, accountOperationError(sqlite.ErrIdentityLinked), sqlite.ErrIdentityLinked)
-	})
-
 	t.Run("translates duplicate username", func(t *testing.T) {
 		t.Parallel()
 
