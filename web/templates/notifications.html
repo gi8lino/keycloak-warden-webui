@@ -1,10 +1,10 @@
 {{define "notifications"}}
 <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70">
-  <header class="border-b border-zinc-800 px-6 py-5">
+  <header class="border-b border-zinc-800 p-6 sm:p-8">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h2 class="text-lg font-semibold text-zinc-100">Occurrence deliveries</h2>
-        <p class="mt-2 text-sm text-zinc-400">Independent notifications of detection incidents and manual ban or release actions. Retry requests are subject to Warden's destination identity and eligibility checks.</p>
+        <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Occurrence deliveries</h2>
+        <p class="mt-2 text-sm leading-6 text-zinc-400">Independent notifications of detection incidents, manual actions and automatic ban expirations. Retry requests are subject to Warden's destination identity and eligibility checks.</p>
       </div>
       <a
         href="{{.Cursor.Refresh}}"

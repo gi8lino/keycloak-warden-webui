@@ -47,7 +47,7 @@
           {{if .User}}
             <a
               href="{{.Prefix}}/"
-              {{if or (eq .Page "dashboard") (eq .Page "detail")}}aria-current="page"{{end}}
+              {{if or (eq .Page "dashboard") (eq .Page "detail") (eq .Page "timeline")}}aria-current="page"{{end}}
               class="
                 flex items-center gap-3 rounded-lg px-3 py-3
                 text-sm font-medium text-zinc-400
@@ -277,43 +277,46 @@
             mx-auto w-full max-w-7xl shrink-0 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8
           "
         >
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">
-              Keycloak Warden / Operations
-            </p>
-            {{if eq .Page "users"}}
-              <span
-                class="
-                  rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1
-                  text-xs font-medium capitalize
-                  text-zinc-400
-                "
-              >
-                {{if eq .Mode "oidc"}}OIDC authentication{{else if eq .Mode "proxy"}}Trusted proxy authentication{{else}}Local authentication{{end}}
-              </span>
-            {{end}}
-          </div>
+          <p class="mb-3 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">
+            Keycloak Warden / Operations
+          </p>
           <header class="mb-4">
             <h1 class="text-3xl font-semibold tracking-tight text-zinc-100 sm:text-4xl">{{.Title}}</h1>
-            {{if .User}}
-              <p class="mt-2 text-sm leading-6 text-zinc-400">
-                {{if eq .Page "users"}}
-                  Manage administrator accounts and authentication access.
-                {{else if eq .Page "ban-history"}}
-                  Review recorded ban, release, and extension events.
-                {{else if eq .Page "deliveries"}}
-                  Monitor enforcement reconciliation and delivery failures across decisions.
-                {{else if eq .Page "incidents"}}
-                  Review detection rule threshold hits.
-                {{else if or (eq .Page "notifications") (eq .Page "notification-attempts")}}
-                  Inspect occurrence notifications independently of ban enforcement.
-                {{else if eq .Page "detail"}}
-                  Inspect the current decision, its sources, and delivery attempts.
-                {{else}}
-                  Manage security decisions through Warden's authenticated API.
-                {{end}}
-              </p>
-            {{end}}
+            <p class="mt-2 text-sm leading-6 text-zinc-400">
+              {{if eq .Page "users"}}
+                Manage administrator accounts and authentication access.
+              {{else if eq .Page "ban-history"}}
+                Review recorded ban, release, and extension events.
+              {{else if eq .Page "deliveries"}}
+                Monitor enforcement delivery and failures across decisions.
+              {{else if eq .Page "incidents"}}
+                Review detection rule threshold hits.
+              {{else if eq .Page "notifications"}}
+                Inspect occurrence notifications independently of ban enforcement.
+              {{else if eq .Page "notification-attempts"}}
+                Review the recorded attempts to deliver a notification.
+              {{else if eq .Page "detail"}}
+                Inspect the current decision, its sources, and delivery attempts.
+              {{else if eq .Page "timeline"}}
+                Review recorded changes and delivery activity for a decision.
+              {{else if eq .Page "maintenance"}}
+                Monitor background workers and manage database housekeeping.
+              {{else if eq .Page "password"}}
+                Manage your appearance and account preferences.
+              {{else if eq .Page "setup"}}
+                Set up the initial Warden WebUI administrator.
+              {{else if eq .Page "login"}}
+                Authenticate to access Warden's administrative operations.
+              {{else if eq .Page "continue"}}
+                Continue using your configured authentication provider.
+              {{else if eq .Page "not-found"}}
+                The requested page is unavailable.
+              {{else if eq .Page "error"}}
+                Warden could not complete the requested operation.
+              {{else}}
+                Manage security decisions through Warden's authenticated API.
+              {{end}}
+            </p>
           </header>
         </div>
         <main
@@ -366,7 +369,9 @@
                 {{template "maintenance" .}}
               {{end}}
               {{if eq .Page "continue"}}
-                <a class="font-semibold text-cyan-400 underline" href="{{.Prefix}}/">Continue</a>
+                <section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8">
+                  <a class="font-semibold text-cyan-400 underline" href="{{.Prefix}}/">Continue</a>
+                </section>
               {{end}}
               {{if eq .Page "login"}}
                 {{template "login" .}}

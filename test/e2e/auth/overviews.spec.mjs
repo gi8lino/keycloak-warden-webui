@@ -164,7 +164,9 @@ test("incidents show administrative rule hits and hypothetical bans", async ({
     .getByRole("link", { name: "Incidents", exact: true })
     .first()
     .click();
-  await expect(page.getByRole("heading", { name: "Incidents" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Incidents", level: 1 }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: /^Refresh latest/ })).toHaveCount(
     1,
   );

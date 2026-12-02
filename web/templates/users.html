@@ -1,9 +1,16 @@
 {{define "users"}}
 <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70" aria-labelledby="administrators-heading">
-  <header class="border-b border-zinc-800 px-6 py-5">
-    <h2 id="administrators-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Administrators</h2>
-    <p class="mt-1 text-sm text-zinc-400">Accounts authorized to administer Warden.</p>
-    <p class="mt-1 text-sm text-zinc-400">Local login: {{if .LocalLoginEnabled}}Enabled{{else}}Disabled{{end}}{{if ne .Mode "local"}} · Automatic registration: {{if .RegistrationEnabled}}Enabled{{else}}Disabled{{end}}{{end}}</p>
+  <header class="border-b border-zinc-800 p-6 sm:p-8">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0">
+        <h2 id="administrators-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Administrators</h2>
+        <p class="mt-2 text-sm leading-6 text-zinc-400">Accounts authorized to administer Warden.</p>
+        <p class="mt-1 text-sm leading-6 text-zinc-400">Local login: {{if .LocalLoginEnabled}}Enabled{{else}}Disabled{{end}}{{if ne .Mode "local"}} · Automatic registration: {{if .RegistrationEnabled}}Enabled{{else}}Disabled{{end}}{{end}}</p>
+      </div>
+      <span class="rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-400">
+        {{if eq .Mode "oidc"}}OIDC authentication{{else if eq .Mode "proxy"}}Trusted proxy authentication{{else}}Local authentication{{end}}
+      </span>
+    </div>
   </header>
   {{if .Users}}
     <div class="overflow-x-auto">
@@ -64,11 +71,11 @@
 
 {{if ne .Mode "local"}}
   <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70" aria-labelledby="identities-heading">
-    <header class="border-b border-zinc-800 px-6 py-5">
+    <header class="border-b border-zinc-800 p-6 sm:p-8">
       <h2 id="identities-heading" class="text-lg font-semibold tracking-tight text-zinc-100">
         {{if eq .Mode "oidc"}}OIDC identities{{else}}Trusted proxy identities{{end}}
       </h2>
-      <p class="mt-1 text-sm text-zinc-400">Verified external identities linked to administrator accounts.</p>
+      <p class="mt-2 text-sm leading-6 text-zinc-400">Verified external identities linked to administrator accounts.</p>
     </header>
     {{if .Links}}
       <div class="overflow-x-auto">
@@ -111,9 +118,9 @@
   </section>
 
   <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70" aria-labelledby="pending-heading">
-    <header class="border-b border-zinc-800 px-6 py-5">
+    <header class="border-b border-zinc-800 p-6 sm:p-8">
       <h2 id="pending-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Pending sign-ins</h2>
-      <p class="mt-1 text-sm text-zinc-400">Create a passwordless administrator or link the verified identity to an existing enabled account.</p>
+      <p class="mt-2 text-sm leading-6 text-zinc-400">Create a passwordless administrator or link the verified identity to an existing enabled account.</p>
     </header>
     {{if .Pending}}
       <div class="overflow-x-auto">
@@ -176,9 +183,9 @@
 {{end}}
 
 {{if .LocalLoginEnabled}}
-<section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6" aria-labelledby="add-administrator-heading">
+<section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8" aria-labelledby="add-administrator-heading">
   <h2 id="add-administrator-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Add local administrator</h2>
-  <p class="mt-1 text-sm text-zinc-400">Create an administrator with a password for local sign-in.</p>
+  <p class="mt-2 text-sm leading-6 text-zinc-400">Create an administrator with a password for local sign-in.</p>
   <form method="post" action="{{.Prefix}}/admin/users" class="mt-4 grid gap-4 sm:grid-cols-2">
     <input type="hidden" name="operation" value="create" />
     <label class="grid gap-2 text-sm font-medium text-zinc-300" for="administrator-username">

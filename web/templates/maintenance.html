@@ -1,62 +1,64 @@
 {{define "maintenance"}}
-<section class="mb-6" aria-labelledby="workers-title">
-  <div class="mb-4 flex items-center justify-between gap-3">
-    <h2 id="workers-title" class="text-lg font-semibold text-zinc-100">Background workers</h2>
-    <span class="text-xs text-zinc-500">Live Warden snapshot</span>
+<section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70" aria-labelledby="workers-title">
+  <header class="border-b border-zinc-800 p-6 sm:p-8">
+    <h2 id="workers-title" class="text-lg font-semibold tracking-tight text-zinc-100">Background workers</h2>
+    <p class="mt-2 text-sm leading-6 text-zinc-400">Live Warden snapshot of enforcement, notification delivery and scheduled maintenance.</p>
+  </header>
+  <div class="p-6 sm:p-8">
+    {{if .Workers}}
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
+          <h3 class="font-semibold text-zinc-100">Enforcement</h3>
+          <p class="mt-1 text-sm text-zinc-400">Ban expiry and enforcement delivery</p>
+          <dl class="mt-4 divide-y divide-zinc-800 text-sm">
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.State}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Enforcement.StartedAt}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Active bans</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.ActiveBans}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Pending deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.PendingDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Retrying deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.RetryingDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Exhausted deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.ExhaustedDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Next deadline</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Enforcement.NextDeadline}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last delivery attempt</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Enforcement.LastAttemptAt}}</dd></div>
+          </dl>
+        </div>
+        <div class="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
+          <h3 class="font-semibold text-zinc-100">Notifications</h3>
+          <p class="mt-1 text-sm text-zinc-400">Occurrence notification delivery</p>
+          <dl class="mt-4 divide-y divide-zinc-800 text-sm">
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{if .Workers.Notifications.Runtime}}{{.Workers.Notifications.Runtime.State}}{{else}}Not configured{{end}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{if .Workers.Notifications.Runtime}}{{fmtTime .Workers.Notifications.Runtime.StartedAt}}{{else}}—{{end}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Delivered</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.Delivered}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Pending deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.PendingDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Retrying deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.RetryingDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Exhausted deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.ExhaustedDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Next deadline</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Notifications.NextDeadline}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last delivery attempt</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Notifications.LastAttemptAt}}</dd></div>
+          </dl>
+        </div>
+        <div class="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
+          <h3 class="font-semibold text-zinc-100">Maintenance</h3>
+          <p class="mt-1 text-sm text-zinc-400">Scheduled observation pruning and SQLite optimization</p>
+          <dl class="mt-4 divide-y divide-zinc-800 text-sm">
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Workers.Maintenance.State}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Maintenance.StartedAt}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Prune interval</dt><dd class="text-zinc-200">{{.Workers.Maintenance.PruneInterval}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Optimize interval</dt><dd class="text-zinc-200">{{.Workers.Maintenance.OptimizeInterval}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last prune success</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Maintenance.Prune.LastSuccessAt}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last optimize success</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Maintenance.Optimize.LastSuccessAt}}</dd></div>
+          </dl>
+        </div>
+      </div>
+      <p class="mt-3 text-xs text-zinc-500">Enforcement counts refer to current decision revisions. Notification counts refer to retained occurrence deliveries; the last attempt timestamp is retained in SQLite across restarts. An exhausted unban may leave a remote block in place.</p>
+    {{else}}
+      <p
+        class="
+          rounded-xl border border-zinc-800 bg-zinc-900/50 p-4
+          text-sm text-zinc-400
+        "
+        role="status"
+      >{{.WorkersUnavailable}}</p>
+    {{end}}
   </div>
-  {{if .Workers}}
-    <div class="grid gap-6 lg:grid-cols-2">
-      <div class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
-        <h3 class="font-semibold text-zinc-100">Enforcement</h3>
-        <p class="mt-1 text-sm text-zinc-400">Ban expiry and enforcement delivery</p>
-        <dl class="mt-4 divide-y divide-zinc-800 text-sm">
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.State}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Enforcement.StartedAt}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Active bans</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.ActiveBans}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Pending deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.PendingDeliveries}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Retrying deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.RetryingDeliveries}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Exhausted deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.ExhaustedDeliveries}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Next deadline</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Enforcement.NextDeadline}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Last delivery attempt</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Enforcement.LastAttemptAt}}</dd></div>
-        </dl>
-      </div>
-      <div class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
-        <h3 class="font-semibold text-zinc-100">Notifications</h3>
-        <p class="mt-1 text-sm text-zinc-400">Occurrence notification delivery</p>
-        <dl class="mt-4 divide-y divide-zinc-800 text-sm">
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{if .Workers.Notifications.Runtime}}{{.Workers.Notifications.Runtime.State}}{{else}}Not configured{{end}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{if .Workers.Notifications.Runtime}}{{fmtTime .Workers.Notifications.Runtime.StartedAt}}{{else}}—{{end}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Delivered</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.Delivered}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Pending deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.PendingDeliveries}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Retrying deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.RetryingDeliveries}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Exhausted deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.ExhaustedDeliveries}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Next deadline</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Notifications.NextDeadline}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Last delivery attempt</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Notifications.LastAttemptAt}}</dd></div>
-        </dl>
-      </div>
-      <div class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
-        <h3 class="font-semibold text-zinc-100">Maintenance</h3>
-        <p class="mt-1 text-sm text-zinc-400">Scheduled observation pruning and SQLite optimization</p>
-        <dl class="mt-4 divide-y divide-zinc-800 text-sm">
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Workers.Maintenance.State}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Maintenance.StartedAt}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Prune interval</dt><dd class="text-zinc-200">{{.Workers.Maintenance.PruneInterval}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Optimize interval</dt><dd class="text-zinc-200">{{.Workers.Maintenance.OptimizeInterval}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Last prune success</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Maintenance.Prune.LastSuccessAt}}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt class="text-zinc-400">Last optimize success</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Maintenance.Optimize.LastSuccessAt}}</dd></div>
-        </dl>
-      </div>
-    </div>
-    <p class="mt-3 text-xs text-zinc-500">Enforcement counts refer to current decision revisions. Notification counts refer to retained occurrence deliveries; the last attempt timestamp is retained in SQLite across restarts. An exhausted unban may leave a remote block in place.</p>
-  {{else}}
-    <p
-      class="
-        rounded-xl border border-zinc-800 bg-zinc-900/50 p-4
-        text-sm text-zinc-400
-      "
-      role="status"
-    >{{.WorkersUnavailable}}</p>
-  {{end}}
 </section>
 <div
   class="

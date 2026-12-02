@@ -1,9 +1,11 @@
 {{define "timeline"}}
-<a href="{{.Prefix}}/bans/{{.Timeline.DecisionID}}" class="text-sm font-medium text-cyan-400 underline">Back to decision details</a>
 <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70">
-  <header class="border-b border-zinc-800 px-6 py-5">
-    <h2 class="text-lg font-semibold text-zinc-100">Recorded activity · {{.Timeline.IP}}</h2>
-    <p class="mt-2 text-sm text-zinc-400">Newest first. Only recorded facts are shown; older events may predate the audit journals. Deadlines are not proof of an actual release. Pages reflect live data; refresh to see new events.</p>
+  <header class="border-b border-zinc-800 p-6 sm:p-8">
+    <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Recorded activity · {{.Timeline.IP}}</h2>
+    <p class="mt-2 text-sm leading-6 text-zinc-400">Newest first. Only recorded facts are shown; older events may predate the audit journals. Deadlines are not proof of an actual release. Pages reflect live data; refresh to see new events.</p>
+    <div class="mt-4">
+      <a href="{{.Prefix}}/bans/{{.Timeline.DecisionID}}" class="text-sm font-medium text-cyan-400 underline">Back to decision details</a>
+    </div>
   </header>
   <ol class="divide-y divide-zinc-800 px-6">
     {{range .Timeline.Items}}
