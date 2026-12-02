@@ -3,7 +3,7 @@
   <header class="border-b border-zinc-800 p-6 sm:p-8">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Occurrence deliveries</h2>
+        <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Notification deliveries</h2>
         <p class="mt-2 text-sm leading-6 text-zinc-400">Independent notifications of detection incidents, manual actions and automatic ban expirations. Retry requests are subject to Warden's destination identity and eligibility checks.</p>
       </div>
       <a
@@ -24,12 +24,12 @@
   <div class="overflow-x-auto">
     <table class="w-full text-left text-sm">
       <thead class="bg-zinc-800/60 text-xs text-zinc-400">
-        <tr><th scope="col" class="px-6 py-4">Delivery / occurrence</th><th scope="col" class="px-4 py-4">Destination</th><th scope="col" class="px-4 py-4">Status</th><th scope="col" class="px-4 py-4">Attempts</th><th scope="col" class="px-4 py-4">Timing</th><th scope="col" class="px-4 py-4">Actions</th></tr>
+        <tr><th scope="col" class="px-6 py-4">Notification</th><th scope="col" class="px-4 py-4">Destination</th><th scope="col" class="px-4 py-4">Status</th><th scope="col" class="px-4 py-4">Attempts</th><th scope="col" class="px-4 py-4">Timing</th><th scope="col" class="px-4 py-4">Actions</th></tr>
       </thead>
       <tbody class="divide-y divide-zinc-800">
         {{range .Notifications.Items}}
           <tr>
-            <td class="px-6 py-4 text-zinc-300"><span class="break-all font-mono text-xs">{{.ID}}</span><p class="text-xs text-zinc-400">{{.Kind}} <span class="break-all font-mono">{{.OccurrenceID}}</span></p></td>
+            <td class="px-6 py-4 text-zinc-300"><span class="break-all font-mono text-xs">{{.ID}}</span><p class="text-xs text-zinc-400">Event: {{.Kind}} <span class="break-all font-mono">{{.OccurrenceID}}</span></p></td>
             <td class="px-4 py-4 text-zinc-300 break-words">{{.Destination}}</td>
             <td class="px-4 py-4">
               {{template "delivery-status" .Status}}
@@ -42,7 +42,19 @@
               {{if .CompletedAt}}<p>Completed: {{fmtTime .CompletedAt}}</p>{{end}}
             </td>
             <td class="px-4 py-4">
-              <a href="{{$.Prefix}}/notifications/{{.ID}}/attempts" class="text-sm text-cyan-400 underline">View attempts</a>
+              <a
+                href="{{$.Prefix}}/notifications/{{.ID}}/attempts"
+                aria-label="View attempts"
+                title="View attempts"
+                class="
+                  inline-flex size-9 items-center justify-center rounded-lg border border-zinc-700
+                  text-cyan-400 transition-all duration-150
+                  hover:bg-zinc-800 hover:text-zinc-100
+                  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400
+                "
+              >
+                {{template "icon-eye"}}
+              </a>
               {{if eq .Status "exhausted"}}
                 <form method="post" action="{{$.Prefix}}/notifications/{{.ID}}/retry" class="mt-2">
                   <button
