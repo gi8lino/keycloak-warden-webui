@@ -4,12 +4,38 @@
   const duration = document.getElementById("ban-duration");
   if (!ip || !duration) return;
 
+  // Reject the unspecified address and multicast range, matching Warden's unicast policy.
+  const unicastIPv4 = (parts) =>
+    parts.some((part) => part !== 0) && !(parts[0] >= 224 && parts[0] <= 239);
+
+  // Expand browser-normalized IPv6 and apply the same policy to mapped IPv4.
+  const unicastIPv6 = (host) => {
+    const halves = host.slice(1, -1).split("::");
+    const left = halves[0] ? halves[0].split(":") : [];
+    const right = halves[1] ? halves[1].split(":") : [];
+    const words = [
+      ...left,
+      ...Array(8 - left.length - right.length).fill("0"),
+      ...right,
+    ].map((word) => parseInt(word, 16));
+    if (words.slice(0, 5).every((word) => word === 0) && words[5] === 65535) {
+      return unicastIPv4([
+        words[6] >> 8,
+        words[6] & 255,
+        words[7] >> 8,
+        words[7] & 255,
+      ]);
+    }
+    return words.some((word) => word !== 0) && words[0] >> 8 !== 255;
+  };
+
   // Accept strict IPv4 or bracket-free IPv6 addresses, without ports, CIDRs, or zones.
   const validIP = (value) => {
     if (!value.includes(":")) {
       const parts = value.split(".");
       return (
         parts.length === 4 &&
+        unicastIPv4(parts.map(Number)) &&
         parts.every(
           (part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255,
         )
@@ -17,7 +43,7 @@
     }
     if (!/^[\da-fA-F:.]+$/.test(value)) return false;
     try {
-      return new URL(`http://[${value}]/`).hostname.startsWith("[");
+      return unicastIPv6(new URL(`http://[${value}]/`).hostname);
     } catch {
       return false;
     }
@@ -49,7 +75,7 @@
       if (total > 9223372036854775807n) return false;
       offset = token.lastIndex;
     }
-    return total > 0n;
+    return total >= 1000000000n && total <= 2592000000000000n;
   };
 
   // Bind native constraint validation to accessible messages and visual feedback.
@@ -105,11 +131,11 @@
   bind(
     ip,
     validIP,
-    "Enter a valid IPv4 or IPv6 address, without a port or subnet prefix.",
+    "Enter a unicast IPv4 or IPv6 address, without a port or subnet prefix.",
   );
   bind(
     duration,
     validDuration,
-    "Enter a positive duration, such as 30m, 1h, or 1h30m. Days (d) are not supported.",
+    "Enter a duration from 1s to 720h (30 days), such as 30m or 1h30m. Days (d) are not supported.",
   );
 })();

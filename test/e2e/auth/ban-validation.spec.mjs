@@ -17,16 +17,24 @@ test("manual ban validates addresses and durations before sending", async ({
   ).toBeVisible();
 
   await test.step("enforcement choices use capability rather than provider type", async () => {
-    const future = page.locator('input[name="destinations"][value="future-blocker"]');
+    const future = page.locator(
+      'input[name="destinations"][value="future-blocker"]',
+    );
     await expect(future).toBeVisible();
     await expect(future).not.toBeChecked();
     await expect(future.locator("..")).toContainText("future-provider");
     await future.check();
     await expect(future).toBeChecked();
     await future.uncheck();
-    await expect(page.locator('input[name="destinations"][value="edge"]')).toBeChecked();
-    await expect(page.locator('input[name="notify"][value="ops"]')).toBeVisible();
-    await expect(page.locator('input[name="destinations"][value="ops"]')).toHaveCount(0);
+    await expect(
+      page.locator('input[name="destinations"][value="edge"]'),
+    ).toBeChecked();
+    await expect(
+      page.locator('input[name="notify"][value="ops"]'),
+    ).toBeVisible();
+    await expect(
+      page.locator('input[name="destinations"][value="ops"]'),
+    ).toHaveCount(0);
   });
 
   let submissions = 0;
@@ -84,6 +92,40 @@ test("manual ban validates addresses and durations before sending", async ({
       false,
     );
     expect(submissions).toBe(0);
+  });
+
+  await test.step("unspecified and multicast addresses are rejected", async () => {
+    for (const value of [
+      "0.0.0.0",
+      "224.0.0.1",
+      "::",
+      "ff02::1",
+      "::ffff:224.0.0.1",
+      "::ffff:0.0.0.0",
+    ]) {
+      await ip.fill(value);
+      expect(await ip.evaluate((field) => field.validity.valid), value).toBe(
+        false,
+      );
+    }
+    await ip.fill("::ffff:203.0.113.1");
+    expect(await ip.evaluate((field) => field.validity.valid)).toBe(true);
+  });
+
+  await test.step("duration limits match the backend", async () => {
+    await duration.fill("1ns");
+    expect(await duration.evaluate((field) => field.validity.valid)).toBe(
+      false,
+    );
+    await duration.fill("721h");
+    expect(await duration.evaluate((field) => field.validity.valid)).toBe(
+      false,
+    );
+    await duration.fill("1s");
+    expect(await duration.evaluate((field) => field.validity.valid)).toBe(true);
+    await duration.fill("720h");
+    expect(await duration.evaluate((field) => field.validity.valid)).toBe(true);
+    await duration.fill("-1h");
   });
 
   await test.step("reduced motion suppresses shaking", async () => {
