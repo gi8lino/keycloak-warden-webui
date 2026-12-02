@@ -13,12 +13,13 @@ import (
 	"github.com/containeroo/appkit/auth/oidc"
 	"github.com/containeroo/appkit/auth/proxy"
 	"github.com/containeroo/appkit/auth/session"
-
-	"github.com/gi8lino/warden-webui/internal/sqlite"
+	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
 // Service owns the selected authentication mode and its application-specific policy.
 type Service struct {
+	// Accounts owns directory and password administration independently of HTTP.
+	Accounts *accounts.Service
 	// logger records authentication outcomes without exposing credentials.
 	logger *slog.Logger
 	// mode is the configured browser authentication method.
@@ -30,7 +31,7 @@ type Service struct {
 	// registration allows eligible unknown external identities to create accounts.
 	registration bool
 	// repository owns persisted administrator credentials and session hashes.
-	repository *sqlite.Store
+	repository Repository
 	// setupRequired caches the persisted bootstrap state until first setup commits.
 	setupRequired atomic.Bool
 	// setupDigest authenticates first-run setup without retaining the plain-text token.

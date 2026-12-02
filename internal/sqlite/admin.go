@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+
+	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
 // SetupRequired reports whether the local administrator has not been created.
@@ -43,7 +45,7 @@ ON CONFLICT (id) DO NOTHING
 		return fmt.Errorf("check setup result: %w", err)
 	}
 	if created == 0 {
-		return ErrSetupComplete
+		return accounts.ErrSetupComplete
 	}
 
 	if _, err := tx.ExecContext(ctx, `
@@ -66,7 +68,7 @@ WHERE username = ?
   AND enabled = 1
 `, username).Scan(&hash)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNotFound
+		return "", accounts.ErrNotFound
 	}
 
 	return hash, err
@@ -96,7 +98,7 @@ WHERE username = ?
 		return err
 	}
 	if updated == 0 {
-		return ErrNotFound
+		return accounts.ErrNotFound
 	}
 
 	if err := revokeUserSessions(ctx, tx, username); err != nil {

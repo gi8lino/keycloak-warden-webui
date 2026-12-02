@@ -1,4 +1,4 @@
-// Package accounts defines local administrator directory records shared by authentication and persistence.
+// Package accounts owns administrator policies and the directory persistence contract.
 package accounts
 
 // LocalUser describes one account in the administration directory.
@@ -23,4 +23,16 @@ type IdentityLink struct {
 	Subject string
 	// Username owns the mapping in the local directory.
 	Username string
+}
+
+// User is a verified Warden Web UI administrator identity.
+type User struct {
+	// Name is the account username in the local directory.
+	Name string
+	// Local identifies administrator sessions created through local credentials.
+	Local bool
+	// Issuer identifies the authority used for external authentication.
+	Issuer string
+	// Subject identifies the verified external principal.
+	Subject string
 }

@@ -8,12 +8,11 @@ import (
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/oidc"
-
-	"github.com/gi8lino/warden-webui/internal/sqlite"
+	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
 // New configures Appkit adapters around the application's durable credential and session store.
-func New(ctx context.Context, cfg Config, repository *sqlite.Store) (*Service, error) {
+func New(ctx context.Context, cfg Config, repository Repository) (*Service, error) {
 	if repository == nil {
 		return nil, errors.New("authentication repository is required")
 	}
@@ -71,6 +70,8 @@ func New(ctx context.Context, cfg Config, repository *sqlite.Store) (*Service, e
 	default:
 		return nil, fmt.Errorf("unsupported authentication mode: %s", service.mode)
 	}
+
+	service.Accounts = accounts.New(repository, service.LocalLoginEnabled(), service.issuer)
 
 	required, err := repository.SetupRequired(ctx)
 	if err != nil {

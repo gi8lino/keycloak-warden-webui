@@ -4,10 +4,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
 // TestIdentityOwnership checks issuer isolation, uniqueness and revocation across relinking.
@@ -18,18 +17,18 @@ func TestIdentityOwnership(t *testing.T) {
 	link := accounts.IdentityLink{Issuer: "https://identity.example", Subject: "123", Username: "admin"}
 	require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
 	linkTestIdentity(t, store, link)
-	require.ErrorIs(t, store.ApproveIdentity(t.Context(), link), ErrNotFound)
+	require.ErrorIs(t, store.ApproveIdentity(t.Context(), link), accounts.ErrNotFound)
 
 	_, err := store.ResolveIdentity(t.Context(), "https://other.example", "123")
 
-	require.ErrorIs(t, err, ErrNotFound)
-	require.NoError(t, store.CreateSession(t.Context(), "token", Session{Name: "admin", Issuer: link.Issuer, Subject: link.Subject}, time.Now().Add(time.Hour)))
+	require.ErrorIs(t, err, accounts.ErrNotFound)
+	require.NoError(t, store.CreateSession(t.Context(), "token", accounts.User{Name: "admin", Issuer: link.Issuer, Subject: link.Subject}, time.Now().Add(time.Hour)))
 	require.NoError(t, store.UnlinkIdentity(t.Context(), link))
 	linkTestIdentity(t, store, link)
 
 	_, err = store.LookupSession(t.Context(), "token")
 
-	require.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, accounts.ErrNotFound)
 }
 
 func TestResolveExternalAccount(t *testing.T) {
@@ -49,7 +48,7 @@ func TestResolveExternalAccount(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "alice", name)
 		_, err = store.LookupCredential(t.Context(), name)
-		require.ErrorIs(t, err, ErrNotFound)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 
 		link.Username = "renamed"
 		name, err = store.ResolveExternalAccount(t.Context(), link, "fallback", false)
@@ -96,7 +95,7 @@ func TestResolveExternalAccount(t *testing.T) {
 		require.NoError(t, store.SetLocalAccess(t.Context(), "founder", "alice", false))
 
 		_, err = store.ResolveExternalAccount(t.Context(), link, "fallback", true)
-		require.ErrorIs(t, err, ErrNotFound)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 		pending, err := store.PendingIdentities(t.Context(), link.Issuer)
 		require.NoError(t, err)
 		assert.Empty(t, pending)
@@ -121,7 +120,7 @@ func TestResolveExternalAccount(t *testing.T) {
 		require.NoError(t, store.UnlinkIdentity(t.Context(), link))
 
 		_, err = store.ResolveExternalAccount(t.Context(), link, "fallback", true)
-		require.ErrorIs(t, err, ErrNotFound)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 		pending, err := store.PendingIdentities(t.Context(), link.Issuer)
 		require.NoError(t, err)
 		assert.Equal(t, []string{link.Subject}, pending)
@@ -179,16 +178,16 @@ func TestApproveExternalAccount(t *testing.T) {
 			Subject:  "subject",
 			Username: "alice",
 		}
-		require.ErrorIs(t, store.ApproveExternalAccount(t.Context(), link), ErrNotFound)
+		require.ErrorIs(t, store.ApproveExternalAccount(t.Context(), link), accounts.ErrNotFound)
 		_, err := store.ResolveExternalAccount(t.Context(), link, "fallback", false)
-		require.ErrorIs(t, err, ErrNotFound)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 
 		require.NoError(t, store.ApproveExternalAccount(t.Context(), link))
 		name, err := store.ResolveIdentity(t.Context(), link.Issuer, link.Subject)
 		require.NoError(t, err)
 		assert.Equal(t, "alice", name)
 		_, err = store.LookupCredential(t.Context(), name)
-		require.ErrorIs(t, err, ErrNotFound)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 		pending, err := store.PendingIdentities(t.Context(), link.Issuer)
 		require.NoError(t, err)
 		assert.Empty(t, pending)
@@ -205,9 +204,9 @@ func TestApproveExternalAccount(t *testing.T) {
 			Username: "founder",
 		}
 		_, err := store.ResolveExternalAccount(t.Context(), link, "fallback", false)
-		require.ErrorIs(t, err, ErrNotFound)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 
-		require.ErrorIs(t, store.ApproveExternalAccount(t.Context(), link), ErrUsernameTaken)
+		require.ErrorIs(t, store.ApproveExternalAccount(t.Context(), link), accounts.ErrUsernameTaken)
 		pending, err := store.PendingIdentities(t.Context(), link.Issuer)
 		require.NoError(t, err)
 		assert.Equal(t, []string{link.Subject}, pending)

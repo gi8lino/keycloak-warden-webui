@@ -10,7 +10,7 @@ import (
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	appkitconfig "github.com/containeroo/appkit/config"
-	"github.com/gi8lino/warden-webui/internal/sqlite"
+	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -167,7 +167,7 @@ func TestExternalRegistration(t *testing.T) {
 		assert.Equal(t, "alice", user.Name)
 		assert.False(t, user.Local)
 		_, err = store.LookupCredential(t.Context(), user.Name)
-		require.ErrorIs(t, err, sqlite.ErrNotFound)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 		assert.Equal(t, 1, strings.Count(logs.String(), `"event":"unrestricted_external_registration"`))
 
 		request.RemoteAddr = "198.51.100.10:12345"
@@ -204,7 +204,7 @@ func TestExternalRegistration(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "alice", user.Name)
 		_, err = store.LookupCredential(t.Context(), user.Name)
-		require.ErrorIs(t, err, sqlite.ErrNotFound)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 	})
 
 	t.Run("registration disabled does not warn without groups", func(t *testing.T) {
@@ -263,7 +263,7 @@ func TestExternalRegistration(t *testing.T) {
 		assert.Equal(t, "alice", user.Name)
 		assert.False(t, user.Local)
 		_, err = store.LookupCredential(t.Context(), user.Name)
-		require.ErrorIs(t, err, sqlite.ErrNotFound)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 		assert.NotContains(t, logs.String(), "unrestricted_external_registration")
 	})
 
@@ -290,7 +290,7 @@ func TestExternalRegistration(t *testing.T) {
 		users, err := store.LocalUsers(t.Context())
 		require.NoError(t, err)
 		assert.Len(t, users, 1)
-		pending, err := service.PendingIdentities(t.Context())
+		pending, err := service.Accounts.PendingIdentities(t.Context())
 		require.NoError(t, err)
 		assert.Empty(t, pending)
 	})

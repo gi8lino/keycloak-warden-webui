@@ -3,13 +3,9 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"errors"
 
 	"github.com/gi8lino/warden-webui/internal/accounts"
 )
-
-// ErrUsernameTaken indicates that a local sign-in name is already registered.
-var ErrUsernameTaken = errors.New("username is already registered")
 
 // LocalUsers lists accounts without exposing credential material.
 func (s *Store) LocalUsers(ctx context.Context) ([]accounts.LocalUser, error) {
@@ -65,7 +61,7 @@ ON CONFLICT (username) DO NOTHING
 		return err
 	}
 	if count == 0 {
-		return ErrUsernameTaken
+		return accounts.ErrUsernameTaken
 	}
 
 	if _, err := tx.ExecContext(ctx, `
@@ -101,7 +97,7 @@ WHERE username = ?
 		return err
 	}
 	if count == 0 {
-		return ErrNotFound
+		return accounts.ErrNotFound
 	}
 
 	if !enabled {

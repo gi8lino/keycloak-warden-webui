@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	appkitauth "github.com/containeroo/appkit/auth"
-
+	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/gi8lino/warden-webui/internal/http/auth"
 )
 
@@ -32,13 +32,11 @@ func Users(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			switch {
 			case errors.Is(err, appkitauth.ErrForbidden):
 				pages.Problem(r, w, http.StatusForbidden, "This operation is not available.")
-			case errors.Is(err, auth.ErrIdentityLinked):
-				pages.Problem(r, w, http.StatusConflict, "Identity already linked or account unavailable.")
-			case errors.Is(err, auth.ErrUsernameTaken):
+			case errors.Is(err, accounts.ErrUsernameTaken):
 				pages.Problem(r, w, http.StatusConflict, "Username already exists.")
-			case errors.Is(err, auth.ErrAccountUnavailable):
+			case errors.Is(err, accounts.ErrAccountUnavailable):
 				pages.Problem(r, w, http.StatusConflict, "This account cannot be changed.")
-			case errors.Is(err, auth.ErrInvalidLocalInput):
+			case errors.Is(err, accounts.ErrInvalidLocalInput):
 				pages.Problem(r, w, http.StatusBadRequest, "Check the submitted account details and any password requirements.")
 			default:
 				pages.failure(r, w, err, "Unable to update user.")
@@ -47,19 +45,19 @@ func Users(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		users, err := identity.LocalUsers(r.Context(), actor)
+		users, err := identity.Accounts.LocalUsers(r.Context(), actor)
 		if err != nil {
 			pages.failure(r, w, err, "Unable to list users.")
 			return
 		}
 
-		links, err := identity.IdentityLinks(r.Context())
+		links, err := identity.Accounts.IdentityLinks(r.Context())
 		if err != nil {
 			pages.failure(r, w, err, "Unable to list mappings.")
 			return
 		}
 
-		pending, err := identity.PendingIdentities(r.Context())
+		pending, err := identity.Accounts.PendingIdentities(r.Context())
 		if err != nil {
 			pages.failure(r, w, err, "Unable to list pending identities.")
 			return
@@ -83,16 +81,16 @@ func updateUser(identity *auth.Service, r *http.Request, actor auth.User) error 
 	name := r.PostForm.Get("username")
 	switch r.PostForm.Get("operation") {
 	case "link", "unlink":
-		return identity.UpdateIdentity(r.Context(), actor, name, r.PostForm.Get("subject"), r.PostForm.Get("operation") == "link")
+		return identity.Accounts.UpdateIdentity(r.Context(), actor, name, r.PostForm.Get("subject"), r.PostForm.Get("operation") == "link")
 	case "approve":
-		return identity.ApproveExternalAccount(r.Context(), actor, name, r.PostForm.Get("subject"))
+		return identity.Accounts.ApproveExternalAccount(r.Context(), actor, name, r.PostForm.Get("subject"))
 	case "create":
-		return identity.CreateLocalUser(r.Context(), actor, name, r.PostForm.Get("password"))
+		return identity.Accounts.CreateLocalUser(r.Context(), actor, name, r.PostForm.Get("password"))
 	case "enable":
-		return identity.SetLocalAccess(r.Context(), actor, name, true)
+		return identity.Accounts.SetLocalAccess(r.Context(), actor, name, true)
 	case "disable":
-		return identity.SetLocalAccess(r.Context(), actor, name, false)
+		return identity.Accounts.SetLocalAccess(r.Context(), actor, name, false)
 	default:
-		return auth.ErrInvalidLocalInput
+		return accounts.ErrInvalidLocalInput
 	}
 }

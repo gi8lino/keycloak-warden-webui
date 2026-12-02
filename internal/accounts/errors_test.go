@@ -1,10 +1,9 @@
-package auth
+package accounts
 
 import (
 	"errors"
 	"testing"
 
-	"github.com/gi8lino/warden-webui/internal/sqlite"
 	"github.com/stretchr/testify/require"
 )
 
@@ -14,13 +13,13 @@ func TestAccountOperationError(t *testing.T) {
 	t.Run("translates duplicate username", func(t *testing.T) {
 		t.Parallel()
 
-		require.ErrorIs(t, accountOperationError(sqlite.ErrUsernameTaken), ErrUsernameTaken)
+		require.ErrorIs(t, accountOperationError(ErrUsernameTaken), ErrUsernameTaken)
 	})
 
 	t.Run("translates missing administrator", func(t *testing.T) {
 		t.Parallel()
 
-		require.ErrorIs(t, accountOperationError(sqlite.ErrNotFound), ErrAccountUnavailable)
+		require.ErrorIs(t, accountOperationError(ErrNotFound), ErrAccountUnavailable)
 	})
 
 	t.Run("preserves unrelated failures", func(t *testing.T) {

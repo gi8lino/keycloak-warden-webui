@@ -8,10 +8,9 @@ import (
 	"testing"
 
 	appkitauth "github.com/containeroo/appkit/auth"
+	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/gi8lino/warden-webui/internal/sqlite"
 )
 
 func TestLocalAuthentication(t *testing.T) {
@@ -71,7 +70,7 @@ func TestLocalAuthentication(t *testing.T) {
 
 		err = service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "second", "other-password")
 
-		require.ErrorIs(t, err, sqlite.ErrSetupComplete)
+		require.ErrorIs(t, err, accounts.ErrSetupComplete)
 	})
 
 	t.Run("wrong password is rejected without a cookie", func(t *testing.T) {
@@ -102,7 +101,7 @@ func TestLocalAuthentication(t *testing.T) {
 
 		oldCookie := recorder.Result().Cookies()[0]
 
-		require.NoError(t, service.ChangeLocalPassword(t.Context(), User{Name: "admin", Local: true}, "correct-password", "new-password-2026"))
+		require.NoError(t, service.Accounts.ChangeLocalPassword(t.Context(), User{Name: "admin", Local: true}, "correct-password", "new-password-2026"))
 
 		oldRequest := httptest.NewRequest(http.MethodGet, "/", nil)
 		oldRequest.AddCookie(oldCookie)
@@ -121,7 +120,7 @@ func TestLocalAuthentication(t *testing.T) {
 
 		err = service.SetupLocal(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/setup", nil), testSetupToken, "admin", "short")
 
-		require.ErrorIs(t, err, ErrInvalidLocalInput)
+		require.ErrorIs(t, err, accounts.ErrInvalidLocalInput)
 	})
 
 	t.Run("cannot begin OIDC in local mode", func(t *testing.T) {

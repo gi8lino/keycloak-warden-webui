@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -20,7 +21,7 @@ func TestInitialSetup(t *testing.T) {
 		assert.True(t, required)
 
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "bcrypt-hash"))
-		require.ErrorIs(t, store.CreateInitialAdministrator(t.Context(), "second", "other-hash"), ErrSetupComplete)
+		require.ErrorIs(t, store.CreateInitialAdministrator(t.Context(), "second", "other-hash"), accounts.ErrSetupComplete)
 
 		required, err = store.SetupRequired(t.Context())
 		require.NoError(t, err)
@@ -32,7 +33,7 @@ func TestInitialSetup(t *testing.T) {
 
 		_, err = store.LookupCredential(t.Context(), "second")
 
-		require.ErrorIs(t, err, ErrNotFound)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 	})
 
 	t.Run("persists administrator after database reopen", func(t *testing.T) {
@@ -71,6 +72,6 @@ func TestInitialSetup(t *testing.T) {
 
 		err1, err2 := <-results, <-results
 
-		assert.True(t, (err1 == nil && err2 == ErrSetupComplete) || (err2 == nil && err1 == ErrSetupComplete), "setup must succeed exactly once: %v / %v", err1, err2)
+		assert.True(t, (err1 == nil && err2 == accounts.ErrSetupComplete) || (err2 == nil && err1 == accounts.ErrSetupComplete), "setup must succeed exactly once: %v / %v", err1, err2)
 	})
 }

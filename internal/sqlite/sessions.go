@@ -6,22 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
-// Session is an authenticated principal bound to an expiry.
-type Session struct {
-	// Name is the account username in the local directory.
-	Name string
-	// Local differentiates local sessions from externally verified OIDC identities.
-	Local bool
-	// Issuer scopes the external identity used at sign-in.
-	Issuer string
-	// Subject binds the session to its verified external identity.
-	Subject string
-}
-
 // CreateSession stores only Appkit's purpose-separated token hash.
-func (s *Store) CreateSession(ctx context.Context, hash string, user Session, expires time.Time) error {
+func (s *Store) CreateSession(ctx context.Context, hash string, user accounts.User, expires time.Time) error {
 	// Prune expired records during session creation to keep the store bounded.
 	if _, err := s.db.ExecContext(ctx, `
 DELETE FROM sessions
@@ -58,8 +48,8 @@ VALUES (?, ?, ?)
 }
 
 // LookupSession resolves an unexpired session; local users must still exist.
-func (s *Store) LookupSession(ctx context.Context, hash string) (Session, error) {
-	var user Session
+func (s *Store) LookupSession(ctx context.Context, hash string) (accounts.User, error) {
+	var user accounts.User
 	var local int
 	err := s.db.QueryRowContext(ctx, `
 SELECT
@@ -83,10 +73,10 @@ WHERE s.token_hash = ?
        OR (s.is_local = 0 AND i.username IS NOT NULL))
 `, hash, time.Now().UnixNano()).Scan(&user.Name, &local, &user.Issuer, &user.Subject)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Session{}, ErrNotFound
+		return accounts.User{}, accounts.ErrNotFound
 	}
 	if err != nil {
-		return Session{}, fmt.Errorf("lookup session: %w", err)
+		return accounts.User{}, fmt.Errorf("lookup session: %w", err)
 	}
 
 	user.Local = local == 1

@@ -17,6 +17,8 @@ flowchart LR
 - **Web UI** owns browser authentication, its own administrator records and sessions, page rendering, and requests to Warden's administrative API.
 - **Browsers** receive only HTML, CSS, and a session cookie. Warden's administrator bearer token stays in the Web UI process.
 
+Account administration lives in `internal/accounts`: credential policy, account access, and external identity management. `internal/http/auth` adapts browser sign-in and sessions to Appkit. Both consume persistence interfaces; `internal/sqlite` implements them. HTTP authentication does not depend on the concrete SQLite store.
+
 Web UI is a server-rendered Go application with embedded assets and minimal progressive JavaScript. Account/session data lives in a private SQLite file unrelated to Warden's own enforcement database.
 
 ## Listener and deployment models

@@ -15,12 +15,6 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// ErrNotFound indicates that an administrator or browser session does not exist.
-var ErrNotFound = errors.New("record not found")
-
-// ErrSetupComplete means the initial administrator has already been created.
-var ErrSetupComplete = errors.New("initial setup is already complete")
-
 // Store owns one SQLite database and serializes state changes on one connection.
 type Store struct {
 	// db owns the single SQLite connection used for state changes.

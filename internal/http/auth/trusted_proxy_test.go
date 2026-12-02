@@ -150,7 +150,7 @@ func TestExternalSetup(t *testing.T) {
 	owner, err := service.Authenticate(recoveryRequest)
 	require.NoError(t, err)
 	assert.True(t, owner.Local)
-	require.NoError(t, service.UpdateIdentity(t.Context(), owner, "owner", "external-owner", true))
+	require.NoError(t, service.Accounts.UpdateIdentity(t.Context(), owner, "owner", "external-owner", true))
 
 	// Existing mappings remain usable after recovery is disabled.
 	cfg.LocalLogin = false
@@ -160,27 +160,27 @@ func TestExternalSetup(t *testing.T) {
 	actor, err := service.Authenticate(request)
 	require.NoError(t, err)
 	assert.Equal(t, "owner", actor.Name)
-	require.ErrorIs(t, service.CreateLocalUser(t.Context(), actor, "second", "correct-password"), appkitauth.ErrForbidden)
-	require.ErrorIs(t, service.UpdateIdentity(t.Context(), actor, "second", "external-second", true), ErrAccountUnavailable)
+	require.ErrorIs(t, service.Accounts.CreateLocalUser(t.Context(), actor, "second", "correct-password"), appkitauth.ErrForbidden)
+	require.ErrorIs(t, service.Accounts.UpdateIdentity(t.Context(), actor, "second", "external-second", true), accounts.ErrAccountUnavailable)
 
 	request.Header.Set("X-Forwarded-User", "external-second")
 	_, err = service.Authenticate(request)
 
 	require.ErrorIs(t, err, appkitauth.ErrForbidden)
 
-	pending, err := service.PendingIdentities(t.Context())
+	pending, err := service.Accounts.PendingIdentities(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, []string{"external-second"}, pending)
-	require.NoError(t, service.ApproveExternalAccount(t.Context(), actor, "second", "external-second"))
+	require.NoError(t, service.Accounts.ApproveExternalAccount(t.Context(), actor, "second", "external-second"))
 
-	pending, err = service.PendingIdentities(t.Context())
+	pending, err = service.Accounts.PendingIdentities(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, pending)
 
 	second, err := service.Authenticate(request)
 	require.NoError(t, err)
 	assert.Equal(t, "second", second.Name)
-	require.NoError(t, service.SetLocalAccess(t.Context(), actor, "second", false))
+	require.NoError(t, service.Accounts.SetLocalAccess(t.Context(), actor, "second", false))
 
 	_, err = service.Authenticate(request)
 
@@ -218,9 +218,9 @@ func TestRecoveryDuringOIDCOutage(t *testing.T) {
 	_, err = service.resolveExternal(t.Context(), appkitauth.ExternalIdentity{Issuer: cfg.OIDC.Issuer, Subject: "provider-subject", Username: "provider-user"})
 
 	require.ErrorIs(t, err, appkitauth.ErrForbidden)
-	require.NoError(t, service.UpdateIdentity(t.Context(), user, "owner", "provider-subject", true))
+	require.NoError(t, service.Accounts.UpdateIdentity(t.Context(), user, "owner", "provider-subject", true))
 
-	links, err := service.IdentityLinks(t.Context())
+	links, err := service.Accounts.IdentityLinks(t.Context())
 	require.NoError(t, err)
 	require.Len(t, links, 1)
 	assert.Equal(t, cfg.OIDC.Issuer, links[0].Issuer)
@@ -368,7 +368,7 @@ func TestAuthenticateProxyDiagnostics(t *testing.T) {
 		assert.NotContains(t, logs.String(), "private-query")
 		assert.Contains(t, logs.String(), `"required_groups":["warden-admins","platform-admins"]`)
 		assert.Contains(t, logs.String(), `"received_group_count":0`)
-		pending, err := service.PendingIdentities(t.Context())
+		pending, err := service.Accounts.PendingIdentities(t.Context())
 		require.NoError(t, err)
 		assert.Empty(t, pending)
 	})
@@ -400,7 +400,7 @@ func TestAuthenticateProxyDiagnostics(t *testing.T) {
 		assert.NotContains(t, logs.String(), "private-query")
 		assert.Contains(t, logs.String(), `"required_groups":["warden-admins","platform-admins"]`)
 		assert.Contains(t, logs.String(), `"received_group_count":1`)
-		pending, err := service.PendingIdentities(t.Context())
+		pending, err := service.Accounts.PendingIdentities(t.Context())
 		require.NoError(t, err)
 		assert.Empty(t, pending)
 	})

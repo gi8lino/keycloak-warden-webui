@@ -8,11 +8,10 @@ import (
 	"time"
 
 	"github.com/containeroo/appkit/auth/session"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
 	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/gi8lino/warden-webui/internal/sqlite"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestDurableSessions(t *testing.T) {

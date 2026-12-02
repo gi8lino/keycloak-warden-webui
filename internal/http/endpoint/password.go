@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	appkitauth "github.com/containeroo/appkit/auth"
+	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/gi8lino/warden-webui/internal/http/auth"
 )
 
@@ -12,7 +13,7 @@ import (
 func PasswordPage(identity *auth.Service, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := currentUser(r)
-		if !identity.CanChangeLocalPassword(user) {
+		if !identity.Accounts.CanChangeLocalPassword(user) {
 			NotFound(pages)(w, r)
 			return
 		}
@@ -31,7 +32,7 @@ func ChangePassword(identity *auth.Service, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := currentUser(r)
 
-		if !identity.CanChangeLocalPassword(user) {
+		if !identity.Accounts.CanChangeLocalPassword(user) {
 			NotFound(pages)(w, r)
 			return
 		}
@@ -48,12 +49,12 @@ func ChangePassword(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		if err := identity.ChangeLocalPassword(r.Context(), user, current, newPassword); err != nil {
+		if err := identity.Accounts.ChangeLocalPassword(r.Context(), user, current, newPassword); err != nil {
 			if errors.Is(err, appkitauth.ErrInvalidCredentials) {
 				passwordError(r, w, pages, user, "Current password is incorrect.")
 				return
 			}
-			if errors.Is(err, auth.ErrInvalidLocalInput) {
+			if errors.Is(err, accounts.ErrInvalidLocalInput) {
 				passwordError(r, w, pages, user, "New password must contain 12–72 bytes.")
 				return
 			}

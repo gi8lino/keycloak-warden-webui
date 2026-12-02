@@ -31,7 +31,7 @@ WHERE issuer = ?
 		return err
 	}
 	if n == 0 {
-		return ErrNotFound
+		return accounts.ErrNotFound
 	}
 
 	if _, err := tx.ExecContext(ctx, `
@@ -57,7 +57,7 @@ WHERE issuer = ?
   AND enabled = 1
 `, issuer, subject).Scan(&name)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", ErrNotFound
+		return "", accounts.ErrNotFound
 	}
 
 	return name, err
@@ -133,7 +133,7 @@ WHERE p.issuer = ?
 
 	count, err := result.RowsAffected()
 	if err == nil && count == 0 {
-		return ErrNotFound
+		return accounts.ErrNotFound
 	}
 
 	return err
@@ -152,7 +152,7 @@ func (s *Store) ResolveExternalAccount(
 	if err == nil {
 		return name, nil
 	}
-	if !errors.Is(err, ErrNotFound) {
+	if !errors.Is(err, accounts.ErrNotFound) {
 		return "", err
 	}
 
@@ -171,7 +171,7 @@ WHERE issuer = ? AND subject = ?
 `, link.Issuer, link.Subject).Scan(&name, &enabled)
 	if err == nil {
 		if !enabled {
-			return "", ErrNotFound
+			return "", accounts.ErrNotFound
 		}
 		return name, nil
 	}
@@ -190,7 +190,7 @@ SELECT EXISTS (SELECT 1 FROM local_users WHERE id = 1)
 	if registration && eligible {
 		// A username collision never grants ownership of an existing account.
 		err = insertExternalAccount(ctx, tx, link)
-		if errors.Is(err, ErrUsernameTaken) && link.Username != fallback {
+		if errors.Is(err, accounts.ErrUsernameTaken) && link.Username != fallback {
 			link.Username = fallback
 			err = insertExternalAccount(ctx, tx, link)
 		}
@@ -200,7 +200,7 @@ SELECT EXISTS (SELECT 1 FROM local_users WHERE id = 1)
 			}
 			return link.Username, nil
 		}
-		if !errors.Is(err, ErrUsernameTaken) {
+		if !errors.Is(err, accounts.ErrUsernameTaken) {
 			return "", err
 		}
 	}
@@ -217,7 +217,7 @@ ON CONFLICT DO NOTHING
 		return "", err
 	}
 
-	return "", ErrNotFound
+	return "", accounts.ErrNotFound
 }
 
 // ApproveExternalAccount creates a passwordless account for a previously verified pending subject.
@@ -236,7 +236,7 @@ SELECT EXISTS (SELECT 1 FROM pending_identities WHERE issuer = ? AND subject = ?
 		return err
 	}
 	if !pending {
-		return ErrNotFound
+		return accounts.ErrNotFound
 	}
 
 	if err := insertExternalAccount(ctx, tx, link); err != nil {
@@ -260,7 +260,7 @@ ON CONFLICT (username) DO NOTHING
 		return err
 	}
 	if count == 0 {
-		return ErrUsernameTaken
+		return accounts.ErrUsernameTaken
 	}
 
 	_, err = tx.ExecContext(ctx, `

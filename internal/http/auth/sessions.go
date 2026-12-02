@@ -8,8 +8,7 @@ import (
 	"time"
 
 	"github.com/containeroo/appkit/auth/session"
-
-	"github.com/gi8lino/warden-webui/internal/sqlite"
+	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
 const (
@@ -19,33 +18,28 @@ const (
 	sessionPurpose = "warden-webui-browser"
 )
 
-// sessionStore adapts the application's durable SQLite store to Appkit.
+// sessionStore adapts durable account sessions to Appkit.
 type sessionStore struct {
 	// repository persists sessions and their account bindings.
-	repository *sqlite.Store
+	repository Repository
 }
 
 // Create persists only the purpose-separated session hash.
 func (s sessionStore) Create(ctx context.Context, hash string, user User, expires time.Time) error {
-	return s.repository.CreateSession(ctx, hash, sqlite.Session{
-		Name:    user.Name,
-		Local:   user.Local,
-		Issuer:  user.Issuer,
-		Subject: user.Subject,
-	}, expires)
+	return s.repository.CreateSession(ctx, hash, user, expires)
 }
 
 // Lookup returns only an unexpired, valid session.
 func (s sessionStore) Lookup(ctx context.Context, hash string) (User, error) {
 	user, err := s.repository.LookupSession(ctx, hash)
-	if errors.Is(err, sqlite.ErrNotFound) {
+	if errors.Is(err, accounts.ErrNotFound) {
 		return User{}, session.ErrNotFound
 	}
 	if err != nil {
 		return User{}, err
 	}
 
-	return User{Name: user.Name, Local: user.Local, Issuer: user.Issuer, Subject: user.Subject}, nil
+	return user, nil
 }
 
 // Revoke invalidates the selected session hash.
@@ -55,7 +49,7 @@ func (s sessionStore) Revoke(ctx context.Context, hash string) error {
 
 // newSessions configures durable session storage and path-scoped browser cookies.
 func newSessions(
-	repository *sqlite.Store,
+	repository Repository,
 	lifetime time.Duration,
 	publicURL, routePrefix string,
 ) (session.Manager[User], session.CookieConfig) {

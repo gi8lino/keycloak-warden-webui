@@ -9,33 +9,19 @@ import (
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/local"
 	"github.com/containeroo/appkit/auth/session"
-
 	"github.com/gi8lino/warden-webui/internal/accounts"
-	"github.com/gi8lino/warden-webui/internal/sqlite"
-)
-
-// ErrInvalidLocalInput describes rejected initial setup or password-change input.
-var ErrInvalidLocalInput = errors.New("invalid local administrator input")
-
-const (
-	// minPasswordLength is the minimum local administrator password length.
-	minPasswordLength = 12
-	// maxPasswordLength is bcrypt's maximum byte length.
-	maxPasswordLength = 72
-	// maxUsernameLength bounds a local username.
-	maxUsernameLength = 64
 )
 
 // localCredentials fetches the administrator's persisted bcrypt hash.
 type localCredentials struct {
-	// repository reads local credentials from SQLite.
-	repository *sqlite.Store
+	// repository reads local account credentials.
+	repository Repository
 }
 
 // LookupCredential implements Appkit's local credential-store contract.
 func (s localCredentials) LookupCredential(ctx context.Context, username string) (User, string, error) {
 	hash, err := s.repository.LookupCredential(ctx, username)
-	if errors.Is(err, sqlite.ErrNotFound) {
+	if errors.Is(err, accounts.ErrNotFound) {
 		return User{}, "", appkitauth.ErrInvalidCredentials
 	}
 	if err != nil {
@@ -46,30 +32,23 @@ func (s localCredentials) LookupCredential(ctx context.Context, username string)
 }
 
 // newLocal connects Appkit's local credential verifier to persisted credentials.
-func newLocal(repository *sqlite.Store, manager session.Manager[User]) local.Service[User] {
+func newLocal(repository Repository, manager session.Manager[User]) local.Service[User] {
 	return local.Service[User]{
 		Credentials: localCredentials{repository: repository},
 		Sessions:    manager,
 	}
 }
 
-// validLocalPassword enforces the local credential policy before bcrypt hashing.
-func validLocalPassword(password string) bool {
-	return len(password) >= minPasswordLength &&
-		len(password) <= maxPasswordLength &&
-		strings.TrimSpace(password) != ""
-}
-
 // SetupLocal atomically provisions the initial administrator and issues a session in local mode.
 func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, username, password string) error {
 	if !s.SetupRequired() {
-		return sqlite.ErrSetupComplete
+		return accounts.ErrSetupComplete
 	}
 
 	username = strings.TrimSpace(username)
 
 	setup := local.Setup[User]{
-		TokenDigest: &s.setupDigest, Validate: validateSetupCredentials,
+		TokenDigest: &s.setupDigest, Validate: accounts.ValidateCredentials,
 		Create: func(ctx context.Context, name, hash string) (User, error) {
 			return User{
 				Name:  name,
@@ -78,7 +57,7 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 		},
 	}
 	user, err := setup.Bootstrap(r.Context(), token, username, password)
-	if errors.Is(err, sqlite.ErrSetupComplete) {
+	if errors.Is(err, accounts.ErrSetupComplete) {
 		// Another concurrent setup already committed the initial administrator.
 		s.setupRequired.Store(false)
 	}
@@ -90,7 +69,7 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 				"event", "initial_setup_rejected",
 				"reason", "invalid_setup_authorization",
 			)
-		case errors.Is(err, ErrInvalidLocalInput):
+		case errors.Is(err, accounts.ErrInvalidLocalInput):
 			s.logger.DebugContext(r.Context(), "initial setup rejected",
 				"event", "initial_setup_rejected",
 				"reason", "invalid_local_input",
@@ -146,102 +125,6 @@ func (s *Service) SignInLocal(w http.ResponseWriter, r *http.Request, username, 
 	}
 
 	http.SetCookie(w, s.cookies.Cookie(sessionToken, false))
-
-	return nil
-}
-
-// CanChangeLocalPassword allows password management for locally authenticated users while password sign-in is enabled.
-func (s *Service) CanChangeLocalPassword(user User) bool {
-	return s.LocalLoginEnabled() && user.Local
-}
-
-// ChangeLocalPassword verifies the current password and revokes the user's local sessions.
-func (s *Service) ChangeLocalPassword(ctx context.Context, user User, oldPassword, newPassword string) error {
-	if !s.CanChangeLocalPassword(user) {
-		return appkitauth.ErrForbidden
-	}
-	if !validLocalPassword(newPassword) {
-		return ErrInvalidLocalInput
-	}
-
-	hash, err := s.repository.LookupCredential(ctx, user.Name)
-	if errors.Is(err, sqlite.ErrNotFound) {
-		return appkitauth.ErrInvalidCredentials
-	}
-	if err != nil {
-		return err
-	}
-	if err := local.VerifyPassword(hash, oldPassword); err != nil {
-		return appkitauth.ErrInvalidCredentials
-	}
-
-	newHash, err := local.HashPassword(newPassword)
-	if err != nil {
-		return err
-	}
-
-	err = s.repository.ChangePassword(ctx, user.Name, hash, newHash)
-	if errors.Is(err, sqlite.ErrNotFound) {
-		return appkitauth.ErrInvalidCredentials
-	}
-
-	return err
-}
-
-// LocalUsers returns the directory for an authenticated administrator.
-func (s *Service) LocalUsers(ctx context.Context, actor User) ([]accounts.LocalUser, error) {
-	if actor.Name == "" {
-		return nil, appkitauth.ErrForbidden
-	}
-
-	return s.repository.LocalUsers(ctx)
-}
-
-// CreateLocalUser validates and hashes the new administrator's initial password.
-func (s *Service) CreateLocalUser(ctx context.Context, actor User, name, password string) error {
-	if actor.Name == "" || !s.LocalLoginEnabled() {
-		return appkitauth.ErrForbidden
-	}
-
-	name = strings.TrimSpace(name)
-	if !validLocalCredentials(name, password) {
-		return ErrInvalidLocalInput
-	}
-
-	hash, err := local.HashPassword(password)
-	if err != nil {
-		return err
-	}
-
-	return accountOperationError(s.repository.CreateLocalUser(ctx, name, hash))
-}
-
-// SetLocalAccess enables or disables another local administrator.
-func (s *Service) SetLocalAccess(ctx context.Context, actor User, name string, enabled bool) error {
-	if actor.Name == "" {
-		return appkitauth.ErrForbidden
-	}
-
-	return accountOperationError(s.repository.SetLocalAccess(ctx, actor.Name, name, enabled))
-}
-
-// validLocalCredentials checks the username and password policy for new accounts.
-func validLocalCredentials(name, password string) bool {
-	return validUsername(name) && validLocalPassword(password)
-}
-
-// validUsername bounds an account name and excludes control characters.
-func validUsername(name string) bool {
-	return strings.TrimSpace(name) != "" && // Ensure the name isn't empty or only whitespace.
-		len(name) <= maxUsernameLength && // Enforce the maximum allowed byte length.
-		!strings.ContainsAny(name, "\x00\r\n\t") // Reject null bytes, newlines, and tabs.
-}
-
-// validateSetupCredentials applies the local administrator credential limits.
-func validateSetupCredentials(name, password string) error {
-	if !validLocalCredentials(name, password) {
-		return ErrInvalidLocalInput
-	}
 
 	return nil
 }
