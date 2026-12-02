@@ -7,7 +7,7 @@
       text-sm
     "
   >
-    <a href="{{.Next}}" class="font-medium text-cyan-400 underline">Older results</a>
+    <a href="{{.Next}}" class="font-medium text-cyan-400 underline">{{if .NextLabel}}{{.NextLabel}}{{else}}Older results{{end}}</a>
   </nav>
 {{end}}
 {{end}}

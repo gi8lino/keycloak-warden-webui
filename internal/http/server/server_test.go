@@ -47,9 +47,9 @@ type fakeAPI struct {
 	workersError error
 }
 
-// List returns a deterministic active decision.
-func (*fakeAPI) List(context.Context) ([]model.Record, error) {
-	return []model.Record{{Decision: model.Decision{ID: "018f1234-5678-7000-8000-000000000001", IP: "203.0.113.1", State: "banned"}}}, nil
+// ListActivePage returns a deterministic active decision.
+func (*fakeAPI) ListActivePage(context.Context, string) (model.ActiveBanPage, error) {
+	return model.ActiveBanPage{Items: []model.Record{{Decision: model.Decision{ID: "018f1234-5678-7000-8000-000000000001", IP: "203.0.113.1", State: "banned"}}}}, nil
 }
 
 // ListDecisionHistory supplies the audit view for routing tests.

@@ -19,8 +19,10 @@
           text-zinc-200
         "
       >
-        {{len .Bans}} active
+        {{len .Bans}} on this page
       </span>
+      <a
+        href="{{.Cursor.Refresh}}" class="font-medium text-cyan-400 underline">Refresh</a>
       <a
         href="{{.Prefix}}/incidents"
         class="
@@ -155,6 +157,7 @@
       </a>
     </div>
   {{end}}
+  {{template "cursor-pagination" .Cursor}}
 </section>
 <section
   id="create-ban"

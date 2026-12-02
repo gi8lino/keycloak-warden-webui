@@ -37,30 +37,23 @@ type deliveryHistoryView struct {
 
 // parseHistoryQuery validates the supported pagination selectors before contacting Warden.
 func parseHistoryQuery(raw string) (page int, through int64, err error) {
-	values, err := url.ParseQuery(raw)
+	values, err := parseQueryParams(raw, historyPageParam, historyThroughRevisionParam)
 	if err != nil {
 		return 0, 0, err
 	}
 
 	page = 1
-	for key, entries := range values {
-		if len(entries) != 1 {
-			return 0, 0, errors.New("duplicate history selector")
+	if entries, exists := values[historyPageParam]; exists {
+		page, err = strconv.Atoi(entries[0])
+		if err != nil || page < 1 {
+			return 0, 0, errors.New("invalid history page")
 		}
+	}
 
-		switch key {
-		case historyPageParam:
-			page, err = strconv.Atoi(entries[0])
-			if err != nil || page < 1 {
-				return 0, 0, errors.New("invalid history page")
-			}
-		case historyThroughRevisionParam:
-			through, err = strconv.ParseInt(entries[0], 10, 64)
-			if err != nil || through < 1 {
-				return 0, 0, errors.New("invalid history revision")
-			}
-		default:
-			return 0, 0, errors.New("unsupported history selector")
+	if entries, exists := values[historyThroughRevisionParam]; exists {
+		through, err = strconv.ParseInt(entries[0], 10, 64)
+		if err != nil || through < 1 {
+			return 0, 0, errors.New("invalid history revision")
 		}
 	}
 

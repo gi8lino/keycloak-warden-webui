@@ -25,7 +25,7 @@ func TestBootstrapComposesRuntime(t *testing.T) {
 		assert.Equal(t, "Bearer private-token", r.Header.Get("Authorization"))
 
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `[]`)
+		_, _ = io.WriteString(w, `{"items":[]}`)
 	}))
 	t.Cleanup(upstream.Close)
 	cfg, err := cli.Parse([]string{
@@ -45,7 +45,7 @@ func TestBootstrapComposesRuntime(t *testing.T) {
 	httpConfig, err := NewHTTPConfig(web.Assets, cfg, infrastructure, application, logger, "test")
 	require.NoError(t, err)
 
-	_, err = httpConfig.Warden.List(t.Context())
+	_, err = httpConfig.Warden.ListActivePage(t.Context(), "")
 	require.NoError(t, err)
 
 	handlers := server.New(httpConfig)
@@ -151,7 +151,7 @@ func TestNewInfrastructureClientLimits(t *testing.T) {
 
 		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `[]`)
+			_, _ = io.WriteString(w, `{"items":[]}`)
 		}))
 		t.Cleanup(upstream.Close)
 

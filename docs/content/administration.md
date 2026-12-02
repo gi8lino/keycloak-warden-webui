@@ -6,7 +6,7 @@ See the [screenshot gallery](screenshots.md) for examples of the administration 
 
 ## Active bans and history
 
-The **Active bans** dashboard lists current decisions. Open a decision to inspect its IP address, state, revision, independent ban sources, and desired state, expiry, revision and acknowledgement status per destination. A pending acknowledgement indicates that Warden has not yet confirmed delivery of the current revision; it is not proof of enforcement by the destination.
+The **Active bans** dashboard lists ten current decisions per page. Use **Next page** to continue and **Refresh** to return to the beginning. The count describes the displayed page, not the total. This is a live listing: bans added before the current position appear after refreshing. Open a decision to inspect its IP address, state, revision, independent ban sources, and desired state, expiry, revision and acknowledgement status per destination. A pending acknowledgement indicates that Warden has not yet confirmed delivery of the current revision; it is not proof of enforcement by the destination.
 
 The **Delivery history** section groups completed attempts by revision and destination, with the newest attempts first. Expand **Failure details** to inspect a provider error. Pending, retrying, delivered, exhausted, and superseded states are shown alongside acknowledgement and next-retry times when available.
 

@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -50,30 +49,17 @@ type overviewNavigation struct {
 
 // parseOverviewQuery accepts only single-valued supported filters.
 func parseOverviewQuery(raw string, allowed ...string) (url.Values, int, error) {
-	values, err := url.ParseQuery(raw)
+	values, err := parseQueryParams(raw, append([]string{overviewPageParam}, allowed...)...)
 	if err != nil {
 		return nil, 0, err
 	}
 
 	page := 1
-	for key, entries := range values {
-		if len(entries) != 1 {
-			return nil, 0, errors.New("duplicate query parameter")
+	if entries, exists := values[overviewPageParam]; exists {
+		page, err = strconv.Atoi(entries[0])
+		if err != nil || page < 1 {
+			return nil, 0, errors.New("invalid page")
 		}
-
-		if key == overviewPageParam {
-			page, err = strconv.Atoi(entries[0])
-			if err != nil || page < 1 {
-				return nil, 0, errors.New("invalid page")
-			}
-
-			continue
-		}
-
-		if !slices.Contains(allowed, key) {
-			return nil, 0, errors.New("unsupported query parameter")
-		}
-
 	}
 
 	return values, page, nil
@@ -207,7 +193,7 @@ func Deliveries(api API, pages *Pages) http.HandlerFunc {
 		}
 
 		notice := ""
-		if r.URL.Query().Get("notice") == "retry-queued" {
+		if values.Get("notice") == "retry-queued" {
 			notice = "Delivery retry queued. Refresh to check its outcome."
 		}
 

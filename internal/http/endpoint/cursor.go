@@ -2,44 +2,33 @@ package endpoint
 
 import (
 	"errors"
-	"github.com/gi8lino/keycloak-warden/pkg/model"
 	"net/url"
-	"slices"
 	"strconv"
+
+	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
 
 // cursorNavigation contains links to the newest and next older page.
 type cursorNavigation struct {
 	// Refresh reloads the newest page with the current filters.
 	Refresh string
-	// Next loads the next older page, when available.
+	// NextLabel optionally replaces the chronological navigation label.
+	NextLabel string
+	// Next loads the next page, when available.
 	Next string
 }
 
 // parseCursorQuery validates single-valued filters and a positive exclusive cursor.
 func parseCursorQuery(raw, key string, allowed ...string) (values url.Values, before int64, err error) {
-	values, err = url.ParseQuery(raw)
+	values, err = parseQueryParams(raw, append([]string{key}, allowed...)...)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	for name, entries := range values {
-		if len(entries) != 1 {
-			return nil, 0, errors.New("duplicate query parameter")
-		}
-
-		// Handle the cursor separately from ordinary filters.
-		if name == key {
-			before, err = strconv.ParseInt(entries[0], 10, 64)
-			if err != nil || before < 1 {
-				return nil, 0, errors.New("invalid cursor")
-			}
-
-			continue
-		}
-
-		if !slices.Contains(allowed, name) {
-			return nil, 0, errors.New("unsupported query parameter")
+	if entries, exists := values[key]; exists {
+		before, err = strconv.ParseInt(entries[0], 10, 64)
+		if err != nil || before < 1 {
+			return nil, 0, errors.New("invalid cursor")
 		}
 	}
 
@@ -74,25 +63,22 @@ func cursorLinks(prefix, path, key string, next string, filters url.Values) curs
 
 // parseIDCursorQuery validates the UUIDv7 cursor and single-valued filters.
 func parseIDCursorQuery(raw string, allowed ...string) (url.Values, string, error) {
-	values, err := url.ParseQuery(raw)
+	values, err := parseQueryParams(raw, append([]string{"before-id"}, allowed...)...)
 	if err != nil {
 		return nil, "", err
 	}
-	for key, entries := range values {
-		if len(entries) != 1 {
-			return nil, "", errors.New("duplicate query parameter")
-		}
-		if key == "before-id" {
-			if !model.ValidID(entries[0]) {
-				return nil, "", errors.New("invalid cursor")
-			}
-			continue
-		}
-		if !slices.Contains(allowed, key) {
-			return nil, "", errors.New("unsupported query parameter")
-		}
+
+	entries, exists := values["before-id"]
+	if !exists {
+		return values, "", nil
 	}
-	return values, values.Get("before-id"), nil
+
+	before := entries[0]
+	if !model.ValidID(before) {
+		return nil, "", errors.New("invalid cursor")
+	}
+
+	return values, before, nil
 }
 
 // attemptCursor formats a positive attempt number or omits an absent cursor.

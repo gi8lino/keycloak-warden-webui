@@ -91,7 +91,11 @@ export const test = base.extend({
         items: [
           { name: "edge", provider: "cloudflare", role: "enforcement" },
           { name: "firewall", provider: "webhook", role: "enforcement" },
-          { name: "future-blocker", provider: "future-provider", role: "enforcement" },
+          {
+            name: "future-blocker",
+            provider: "future-provider",
+            role: "enforcement",
+          },
           { name: "ops", provider: "webhook", role: "notification" },
         ],
         defaults: { destinations: ["edge"], notify: [] },
@@ -199,13 +203,16 @@ export const test = base.extend({
             return;
           }
         }
-        if (req.method !== "GET" || req.url !== "/bans") {
+        if (
+          req.method !== "GET" ||
+          new URL(req.url, "http://fixture").pathname !== "/bans"
+        ) {
           res.writeHead(404).end();
           return;
         }
         res
           .writeHead(200, { "Content-Type": "application/json" })
-          .end(JSON.stringify(activeBans));
+          .end(JSON.stringify(activeBanPage(req.url, activeBans)));
       }, cleanup);
 
       await use({
@@ -329,3 +336,18 @@ export const test = base.extend({
     }
   },
 });
+
+// activeBanPage mirrors Warden's bounded live cursor contract for browser tests.
+function activeBanPage(requestURL, records) {
+  const after =
+    new URL(requestURL, "http://fixture").searchParams.get("after-ip") || "";
+  const remaining = records
+    .filter((record) => record.decision.ipAddress > after)
+    .toSorted((a, b) => (a.decision.ipAddress < b.decision.ipAddress ? -1 : 1));
+  const items = remaining.slice(0, 10);
+  return {
+    items,
+    nextAfterIp:
+      remaining.length > 10 ? items.at(-1).decision.ipAddress : undefined,
+  };
+}

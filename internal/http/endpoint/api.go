@@ -9,7 +9,8 @@ import (
 
 // API describes the Warden administration operations required by browser endpoints.
 type API interface {
-	List(context.Context) ([]model.Record, error)
+	// ListActivePage reads a bounded live active-ban page.
+	ListActivePage(context.Context, string) (model.ActiveBanPage, error)
 	ListDecisionHistory(context.Context, client.RevisionFilter) (model.RevisionPage, error)
 	ListDeliveries(context.Context, client.DeliveryFilter) (model.DeliveryOverviewPage, error)
 	// DeliveryHealth reports aggregate current destination progress.

@@ -1,13 +1,15 @@
 package endpoint
 
 import (
-	"github.com/gi8lino/keycloak-warden/pkg/model"
+	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/gi8lino/keycloak-warden/pkg/client"
+	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
 
 // Dashboard displays the currently effective bans and operator actions.
@@ -15,7 +17,13 @@ func Dashboard(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := currentUser(r)
 
-		bans, err := api.List(r.Context())
+		values, after, err := parseActiveBanQuery(r.URL.RawQuery)
+		if err != nil {
+			pages.Problem(r, w, http.StatusBadRequest, "Invalid active-ban page.")
+			return
+		}
+
+		bans, err := api.ListActivePage(r.Context(), after)
 		if err != nil {
 			pages.fail(r, w, user, err)
 			return
@@ -31,15 +39,19 @@ func Dashboard(api API, pages *Pages) http.HandlerFunc {
 			"released":    "Ban sources released.",
 		}
 
+		cursor := cursorLinks(pages.prefix, "/", "after-ip", bans.NextAfterIP, values)
+		cursor.NextLabel = "Next page"
+
 		pages.render(r, w, http.StatusOK, pageData{
 			Title:         "Active bans",
 			Page:          "dashboard",
 			User:          user.Name,
-			Bans:          bans,
+			Bans:          bans.Items,
+			Cursor:        cursor,
 			BanTargets:    choices(catalog, "enforcement", catalog.Defaults.Destinations),
 			NotifyTargets: choices(catalog, "notification", catalog.Defaults.Notify),
 			ObserveOnly:   catalog.ObserveOnly,
-			Notice:        notices[r.URL.Query().Get("notice")],
+			Notice:        notices[values.Get("notice")],
 		})
 	}
 }
@@ -90,18 +102,21 @@ func BanDetails(api API, pages *Pages) http.HandlerFunc {
 			pages.fail(r, w, user, err)
 			return
 		}
+
 		active := make([]string, 0, len(latest.Sources))
 		for _, source := range latest.Sources {
 			if !slices.Contains(active, source.Destination) {
 				active = append(active, source.Destination)
 			}
 		}
+
 		releaseTargets := make([]destinationChoice, 0, len(active))
 		for _, target := range choices(catalog, "enforcement", active) {
 			if target.Selected {
 				releaseTargets = append(releaseTargets, target)
 			}
 		}
+
 		pages.render(r, w, http.StatusOK, pageData{
 			BanTargets:    releaseTargets,
 			NotifyTargets: choices(catalog, "notification", catalog.Defaults.Notify),
@@ -199,11 +214,34 @@ func ReleaseBan(api API, pages *Pages) http.HandlerFunc {
 	}
 }
 
+// parseActiveBanQuery validates the exclusive IP cursor and optional notice.
+func parseActiveBanQuery(raw string) (url.Values, string, error) {
+	values, err := parseQueryParams(raw, "after-ip", "notice")
+	if err != nil {
+		return nil, "", err
+	}
+
+	// An omitted cursor requests the first page.
+	entries, exists := values["after-ip"]
+	if !exists {
+		return values, "", nil
+	}
+
+	// A supplied cursor must be a nonempty, canonical IP address.
+	after := entries[0]
+	canonical, err := normalizeIPFilter(after)
+	if err != nil || canonical == "" || canonical != after {
+		return nil, "", errors.New("invalid active-ban cursor")
+	}
+
+	return values, after, nil
+}
+
 // validBanFields requires bounded, nonempty values before parsing or contacting Warden.
 func validBanFields(ip, duration, reason string) bool {
-	return ip != "" && len(ip) <= 64 &&
-		duration != "" && len(duration) <= 32 &&
-		reason != "" && len(reason) <= 512
+	return ip != "" && len(ip) <= 64 && // Require an IP address; allow sufficient space for IPv4 and IPv6 representations.
+		duration != "" && len(duration) <= 32 && // Require a duration and limit excessively long duration expressions.
+		reason != "" && len(reason) <= 512 // Require an audit reason and limit its storage and display size.
 }
 
 // destinationChoice holds a safe display name and selection state.
