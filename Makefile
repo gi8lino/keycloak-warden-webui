@@ -84,7 +84,7 @@ modernize-fix: ## Apply Go code modernization fixes.
 
 ## Documentation Configuration
 
-SITE_CONFIG ?= docs/site.toml
+SITE_CONFIG ?= docs/site.yaml
 SITE_PORT = $(call dev-port,site)
 SITE_URL = http://127.0.0.1:$(SITE_PORT)/
 BUILD_ARGS ?=
