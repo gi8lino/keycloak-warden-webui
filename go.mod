@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/containeroo/appkit v0.11.1
-	github.com/containeroo/httpkit v0.2.0
+	github.com/containeroo/httpkit v0.3.0
 	github.com/containeroo/tinyflags v0.14.0
 	github.com/gi8lino/keycloak-warden v0.59.0
 	github.com/gofrs/flock v0.13.2
