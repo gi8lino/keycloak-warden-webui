@@ -31,15 +31,13 @@ func Run(ctx context.Context, args []string, assets fs.FS, version string, stdou
 
 	logger := appkitlogging.Setup(flags.Logging.Format, flags.Logging.Debug, stdout)
 	setupLogger := logger.With("component", "setup")
-	setupLogger.Info(
-		"starting Warden Web UI",
+	setupLogger.Info("starting Warden Web UI",
 		"event", "app_starting",
 		"version", version,
 	)
 
 	if len(flags.Overrides) > 0 {
-		setupLogger.Info(
-			"CLI Overrides",
+		setupLogger.Info("CLI Overrides",
 			"event", "cli_overrides",
 			"overrides", flags.Overrides.Values(),
 		)
@@ -50,8 +48,7 @@ func Run(ctx context.Context, args []string, assets fs.FS, version string, stdou
 
 	infrastructure, err := bootstrap.NewInfrastructure(ctx, flags)
 	if err != nil {
-		setupLogger.Error(
-			"initialize infrastructure",
+		setupLogger.Error("initialize infrastructure",
 			"event", "infrastructure_init_failed",
 			"error", err,
 		)
@@ -61,8 +58,7 @@ func Run(ctx context.Context, args []string, assets fs.FS, version string, stdou
 
 	application, err := bootstrap.NewApplication(ctx, flags, infrastructure, logger)
 	if err != nil {
-		setupLogger.Error(
-			"initialize application",
+		setupLogger.Error("initialize application",
 			"event", "application_init_failed",
 			"error", err,
 		)
@@ -71,8 +67,7 @@ func Run(ctx context.Context, args []string, assets fs.FS, version string, stdou
 
 	serverConfig, err := bootstrap.NewHTTPConfig(assets, flags, infrastructure, application, logger, version)
 	if err != nil {
-		setupLogger.Error(
-			"configure HTTP adapter",
+		setupLogger.Error("configure HTTP adapter",
 			"event", "http_setup_failed",
 			"error", err,
 		)
@@ -89,8 +84,7 @@ func Run(ctx context.Context, args []string, assets fs.FS, version string, stdou
 		logger.With("server", "application"),
 		logger.With("server", "management"),
 	); err != nil {
-		setupLogger.Error(
-			"run server error",
+		setupLogger.Error("run server error",
 			"event", "server_run_failed",
 			"error", err,
 		)

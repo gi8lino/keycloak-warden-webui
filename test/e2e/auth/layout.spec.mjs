@@ -155,7 +155,7 @@ test("operations pages share the same heading and first card", async ({
       page,
       lab.url + "/notifications",
       "Notifications",
-      "Occurrence deliveries",
+      "Notification deliveries",
     ),
   ).toEqual(baseline);
   expect(

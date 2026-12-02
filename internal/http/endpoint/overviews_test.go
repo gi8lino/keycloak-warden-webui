@@ -93,3 +93,39 @@ func TestDeliveriesRejectsSuperseded(t *testing.T) {
 		assert.False(t, status.Current())
 	})
 }
+
+func TestNormalizeIPFilter(t *testing.T) {
+	t.Parallel()
+	t.Run("accepts an omitted filter", func(t *testing.T) {
+		t.Parallel()
+		ip, err := normalizeIPFilter("  ")
+		require.NoError(t, err)
+		assert.Empty(t, ip)
+	})
+	t.Run("canonicalizes mapped unicast", func(t *testing.T) {
+		t.Parallel()
+		ip, err := normalizeIPFilter(" ::ffff:203.0.113.42 ")
+		require.NoError(t, err)
+		assert.Equal(t, "203.0.113.42", ip)
+	})
+	t.Run("rejects mapped multicast", func(t *testing.T) {
+		t.Parallel()
+		_, err := normalizeIPFilter("::ffff:224.0.0.1")
+		require.Error(t, err)
+	})
+	t.Run("rejects mapped unspecified", func(t *testing.T) {
+		t.Parallel()
+		_, err := normalizeIPFilter("::ffff:0.0.0.0")
+		require.Error(t, err)
+	})
+	t.Run("rejects scoped addresses", func(t *testing.T) {
+		t.Parallel()
+		_, err := normalizeIPFilter("fe80::1%eth0")
+		require.Error(t, err)
+	})
+	t.Run("rejects malformed addresses", func(t *testing.T) {
+		t.Parallel()
+		_, err := normalizeIPFilter("not-an-ip")
+		require.Error(t, err)
+	})
+}

@@ -13,7 +13,9 @@ import (
 )
 
 const (
-	historyPageParam            = "history-page"
+	// historyPageParam names the delivery-history page selector.
+	historyPageParam = "history-page"
+	// historyThroughRevisionParam pins history to a stable decision revision.
 	historyThroughRevisionParam = "history-through-revision"
 )
 

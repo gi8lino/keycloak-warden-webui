@@ -77,12 +77,17 @@ func TestRetryDelivery(t *testing.T) {
 
 // incidentAPI captures cursor-based requests without calling the removed observations API.
 type incidentAPI struct {
+	// API supplies unused operations so tests only implement incident queries.
 	API
+	// filter captures the most recent incident query.
 	filter client.IncidentFilter
-	calls  int
-	page   model.IncidentPage
+	// calls counts requests forwarded to the backend.
+	calls int
+	// page supplies the incident response rendered by the handler.
+	page model.IncidentPage
 }
 
+// ListIncidents records the query and returns the configured incident page.
 func (a *incidentAPI) ListIncidents(_ context.Context, filter client.IncidentFilter) (model.IncidentPage, error) {
 	a.calls++
 	a.filter = filter

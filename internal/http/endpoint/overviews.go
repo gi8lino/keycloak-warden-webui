@@ -14,12 +14,18 @@ import (
 )
 
 const (
-	overviewPageParam        = "page"
-	overviewIPParam          = "ip"
-	overviewStateParam       = "state"
-	overviewStatusParam      = "status"
+	// overviewPageParam names the one-based overview page selector.
+	overviewPageParam = "page"
+	// overviewIPParam names the address filter.
+	overviewIPParam = "ip"
+	// overviewStateParam names the desired decision state filter.
+	overviewStateParam = "state"
+	// overviewStatusParam names the delivery status filter.
+	overviewStatusParam = "status"
+	// overviewDestinationParam names the destination filter.
 	overviewDestinationParam = "destination"
-	overviewThroughParam     = "through-sequence"
+	// overviewThroughParam pins history to a stable sequence.
+	overviewThroughParam = "through-sequence"
 )
 
 // overviewNavigation supplies bounded, prefix-aware pagination and active filters.
@@ -122,15 +128,10 @@ func BanHistory(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		ip := strings.TrimSpace(values.Get(overviewIPParam))
-		if ip != "" {
-			address, parseErr := netip.ParseAddr(ip)
-			if parseErr != nil || address.Zone() != "" || address.IsMulticast() || address.IsUnspecified() {
-				pages.Problem(r, w, http.StatusBadRequest, "Invalid IP address filter.")
-				return
-			}
-
-			ip = address.Unmap().String()
+		ip, err := normalizeIPFilter(values.Get(overviewIPParam))
+		if err != nil {
+			pages.Problem(r, w, http.StatusBadRequest, "Invalid IP address filter.")
+			return
 		}
 
 		state := model.DecisionState(values.Get(overviewStateParam))
@@ -221,4 +222,25 @@ func Deliveries(api API, pages *Pages) http.HandlerFunc {
 			Overview:          overviewLinks(pages.prefix, "/deliveries", page, list.NextPage, values, 0),
 		})
 	}
+}
+
+// normalizeIPFilter accepts an optional unicast address and canonicalizes mapped IPv4.
+func normalizeIPFilter(value string) (string, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "", nil
+	}
+
+	address, err := netip.ParseAddr(value)
+	if err != nil || address.Zone() != "" {
+		return "", errors.New("invalid IP address filter")
+	}
+
+	// Validate the underlying IPv4 address rather than its IPv6 encoding.
+	address = address.Unmap()
+	if address.IsMulticast() || address.IsUnspecified() {
+		return "", errors.New("invalid IP address filter")
+	}
+
+	return address.String(), nil
 }

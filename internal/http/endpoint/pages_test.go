@@ -209,15 +209,18 @@ func assertBackendErrorPage(t *testing.T, failure error, status int, message str
 
 // themeStoreStub verifies rendering requires only theme preference access.
 type themeStoreStub struct {
+	// name stores the selected theme for the test account.
 	name string
 }
 
+// Theme returns the saved theme for the test account.
 func (s *themeStoreStub) Theme(_ context.Context, name string) (string, error) {
 	s.name = name
 
 	return "", nil
 }
 
+// SaveTheme records the selected theme for the test account.
 func (s *themeStoreStub) SaveTheme(context.Context, string, string) error {
 	return nil
 }

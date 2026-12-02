@@ -182,7 +182,7 @@ func ReleaseBan(api API, pages *Pages) http.HandlerFunc {
 		}
 		scope := r.PostForm.Get("scope")
 		routing := formRouting(r, true)
-		if scope != "all" && (scope != "selected" || len(routing.Destinations) == 0) {
+		if !validReleaseSelection(scope, routing.Destinations) {
 			pages.Problem(r, w, http.StatusBadRequest, "Select a release scope and at least one destination for a scoped release.")
 			return
 		}
@@ -234,4 +234,16 @@ func formRouting(r *http.Request, release bool) model.ManualRouting {
 		routing.Destinations = append([]string{}, r.PostForm["destinations"]...)
 	}
 	return routing
+}
+
+// validReleaseSelection requires an explicit scope and targets for a scoped release.
+func validReleaseSelection(scope string, destinations []string) bool {
+	switch scope {
+	case "all":
+		return true
+	case "selected":
+		return len(destinations) > 0
+	default:
+		return false
+	}
 }
