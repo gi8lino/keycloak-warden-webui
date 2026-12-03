@@ -48,4 +48,12 @@ func TestIncidentFilters(t *testing.T) {
 
 		assert.False(t, validIncidentKindFilter("future"))
 	})
+
+	t.Run("rejects noncanonical event categories", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, validIncidentKindFilter("USER"))
+		assert.False(t, validIncidentKindFilter(" admin"))
+		assert.False(t, validIncidentKindFilter("user "))
+	})
 }

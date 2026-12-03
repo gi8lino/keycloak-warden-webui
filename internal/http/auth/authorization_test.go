@@ -15,40 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestIsExternalMode(t *testing.T) {
-	t.Parallel()
-
-	t.Run("OIDC", func(t *testing.T) {
-		t.Parallel()
-
-		assert.True(t, isExternalMode(appkitauth.ModeOIDC))
-	})
-
-	t.Run("proxy", func(t *testing.T) {
-		t.Parallel()
-
-		assert.True(t, isExternalMode(appkitauth.ModeProxy))
-	})
-
-	t.Run("local", func(t *testing.T) {
-		t.Parallel()
-
-		assert.False(t, isExternalMode(appkitauth.ModeLocal))
-	})
-
-	t.Run("empty", func(t *testing.T) {
-		t.Parallel()
-
-		assert.False(t, isExternalMode(appkitauth.Mode("")))
-	})
-
-	t.Run("unknown", func(t *testing.T) {
-		t.Parallel()
-
-		assert.False(t, isExternalMode(appkitauth.Mode("unknown")))
-	})
-}
-
 func TestExternalAuthorization(t *testing.T) {
 	t.Parallel()
 
@@ -134,6 +100,17 @@ func TestExternalAuthorization(t *testing.T) {
 		})
 		require.NoError(t, err)
 		assert.True(t, policy.permits(appkitauth.ExternalIdentity{}))
+	})
+
+	t.Run("disabled authentication does not need external policy", func(t *testing.T) {
+		t.Parallel()
+
+		policy, err := newExternalAuthorization(Config{
+			Mode:        appkitauth.ModeNone,
+			AdminGroups: []string{""},
+		})
+		require.NoError(t, err)
+		assert.Empty(t, policy.groups)
 	})
 
 	t.Run("local login does not need external policy", func(t *testing.T) {
