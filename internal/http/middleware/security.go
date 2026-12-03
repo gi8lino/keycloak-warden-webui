@@ -42,7 +42,12 @@ func RejectCrossSiteWrites(publicURL string) httpkitmiddleware.Middleware {
 
 // isReadOnlyMethod identifies methods that do not require a browser write-origin check.
 func isReadOnlyMethod(method string) bool {
-	return method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	default:
+		return false
+	}
 }
 
 // requestOrigin prefers Origin and falls back to a credential-free Referer.

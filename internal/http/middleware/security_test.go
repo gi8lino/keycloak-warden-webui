@@ -8,6 +8,82 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestIsReadOnlyMethod(t *testing.T) {
+	t.Parallel()
+
+	t.Run("get", func(t *testing.T) {
+		t.Parallel()
+
+		assert.True(t, isReadOnlyMethod(http.MethodGet))
+	})
+
+	t.Run("head", func(t *testing.T) {
+		t.Parallel()
+
+		assert.True(t, isReadOnlyMethod(http.MethodHead))
+	})
+
+	t.Run("options", func(t *testing.T) {
+		t.Parallel()
+
+		assert.True(t, isReadOnlyMethod(http.MethodOptions))
+	})
+
+	t.Run("post", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isReadOnlyMethod(http.MethodPost))
+	})
+
+	t.Run("put", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isReadOnlyMethod(http.MethodPut))
+	})
+
+	t.Run("patch", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isReadOnlyMethod(http.MethodPatch))
+	})
+
+	t.Run("delete", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isReadOnlyMethod(http.MethodDelete))
+	})
+
+	t.Run("connect", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isReadOnlyMethod(http.MethodConnect))
+	})
+
+	t.Run("trace", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isReadOnlyMethod(http.MethodTrace))
+	})
+
+	t.Run("empty", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isReadOnlyMethod(""))
+	})
+
+	t.Run("unknown", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isReadOnlyMethod("CUSTOM"))
+	})
+
+	t.Run("case sensitive", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isReadOnlyMethod("get"))
+	})
+}
+
 func TestRejectCrossSiteWrites(t *testing.T) {
 	t.Parallel()
 

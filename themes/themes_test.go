@@ -37,6 +37,40 @@ colors:
   selection_background: "#123456"
 `
 
+func TestColorSchemeValid(t *testing.T) {
+	t.Parallel()
+
+	t.Run("light", func(t *testing.T) {
+		t.Parallel()
+
+		assert.True(t, ColorSchemeLight.Valid())
+	})
+
+	t.Run("dark", func(t *testing.T) {
+		t.Parallel()
+
+		assert.True(t, ColorSchemeDark.Valid())
+	})
+
+	t.Run("empty", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, ColorScheme("").Valid())
+	})
+
+	t.Run("unknown", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, ColorScheme("auto").Valid())
+	})
+
+	t.Run("case sensitive", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, ColorScheme("Light").Valid())
+	})
+}
+
 func TestLoadEmbeddedThemeCatalog(t *testing.T) {
 	t.Parallel()
 
@@ -283,6 +317,28 @@ unknown: value
 
 func TestLoadYAMLValidation(t *testing.T) {
 	t.Parallel()
+
+	t.Run("rejects unsupported color scheme", func(t *testing.T) {
+		t.Parallel()
+
+		custom := strings.Replace(testTheme, "color_scheme: dark", "color_scheme: auto", 1)
+		_, err := Load(fstest.MapFS{
+			"Broken.yaml": {Data: []byte(custom)},
+		}, "")
+
+		require.ErrorContains(t, err, "color_scheme must be light or dark")
+	})
+
+	t.Run("rejects missing color scheme", func(t *testing.T) {
+		t.Parallel()
+
+		custom := strings.TrimPrefix(testTheme, "color_scheme: dark\n")
+		_, err := Load(fstest.MapFS{
+			"Broken.yaml": {Data: []byte(custom)},
+		}, "")
+
+		require.ErrorContains(t, err, "color_scheme must be light or dark")
+	})
 
 	t.Run("rejects unknown color fields", func(t *testing.T) {
 		t.Parallel()

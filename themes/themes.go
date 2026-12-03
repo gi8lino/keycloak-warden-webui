@@ -32,6 +32,16 @@ const (
 	ColorSchemeDark ColorScheme = "dark"
 )
 
+// Valid reports whether the color scheme identifies a supported browser palette.
+func (s ColorScheme) Valid() bool {
+	switch s {
+	case ColorSchemeLight, ColorSchemeDark:
+		return true
+	default:
+		return false
+	}
+}
+
 // Theme defines one file-backed theme available to the Warden interface.
 type Theme struct {
 	// Title is derived from the theme filename without its extension.
@@ -207,7 +217,7 @@ func isHexColor(value string) bool {
 
 // validate ensures a theme provides every required semantic color.
 func validate(theme Theme) error {
-	if theme.ColorScheme != ColorSchemeLight && theme.ColorScheme != ColorSchemeDark {
+	if !theme.ColorScheme.Valid() {
 		return fmt.Errorf("color_scheme must be light or dark")
 	}
 

@@ -15,6 +15,40 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestIsExternalMode(t *testing.T) {
+	t.Parallel()
+
+	t.Run("OIDC", func(t *testing.T) {
+		t.Parallel()
+
+		assert.True(t, isExternalMode(appkitauth.ModeOIDC))
+	})
+
+	t.Run("proxy", func(t *testing.T) {
+		t.Parallel()
+
+		assert.True(t, isExternalMode(appkitauth.ModeProxy))
+	})
+
+	t.Run("local", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isExternalMode(appkitauth.ModeLocal))
+	})
+
+	t.Run("empty", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isExternalMode(appkitauth.Mode("")))
+	})
+
+	t.Run("unknown", func(t *testing.T) {
+		t.Parallel()
+
+		assert.False(t, isExternalMode(appkitauth.Mode("unknown")))
+	})
+}
+
 func TestExternalAuthorization(t *testing.T) {
 	t.Parallel()
 
