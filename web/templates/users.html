@@ -7,7 +7,12 @@
         <p class="mt-2 text-sm leading-6 text-zinc-400">Accounts authorized to administer Warden.</p>
         <p class="mt-1 text-sm leading-6 text-zinc-400">Local login: {{if .LocalLoginEnabled}}Enabled{{else}}Disabled{{end}}{{if ne .Mode "local"}} · Automatic registration: {{if .RegistrationEnabled}}Enabled{{else}}Disabled{{end}}{{end}}</p>
       </div>
-      <span class="rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs font-medium text-zinc-400">
+      <span
+        class="
+          rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1
+          text-xs font-medium text-zinc-400
+        "
+      >
         {{if eq .Mode "oidc"}}OIDC authentication{{else if eq .Mode "proxy"}}Trusted proxy authentication{{else}}Local authentication{{end}}
       </span>
     </div>
@@ -15,7 +20,12 @@
   {{if .Users}}
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm" aria-labelledby="administrators-heading">
-        <thead class="bg-zinc-800/60 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+        <thead
+          class="
+            bg-zinc-800/60
+            text-xs font-semibold uppercase tracking-wider text-zinc-400
+          "
+        >
           <tr>
             <th scope="col" class="px-6 py-3">Username</th>
             <th scope="col" class="px-6 py-3">Status</th>
@@ -29,7 +39,13 @@
             <tr class="hover:bg-zinc-800/60">
               <th scope="row" class="break-words px-6 py-3 font-medium text-zinc-100">{{.Username}}</th>
               <td class="px-6 py-3">
-                <span class="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-medium {{if .Enabled}}text-emerald-200{{else}}text-zinc-400{{end}}">
+                <span
+                  class="
+                    rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1
+                    text-xs font-medium
+                    {{if .Enabled}}text-emerald-200{{else}}text-zinc-400{{end}}
+                  "
+                >
                   {{if .Enabled}}Active{{else}}Disabled{{end}}
                 </span>
               </td>
@@ -80,7 +96,12 @@
     {{if .Links}}
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm" aria-labelledby="identities-heading">
-          <thead class="bg-zinc-800/60 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          <thead
+            class="
+              bg-zinc-800/60
+              text-xs font-semibold uppercase tracking-wider text-zinc-400
+            "
+          >
             <tr>
               <th scope="col" class="px-6 py-3">Local account</th>
               <th scope="col" class="px-6 py-3">{{if eq .Mode "oidc"}}OIDC subject{{else}}Proxy username{{end}}</th>
@@ -125,7 +146,12 @@
     {{if .Pending}}
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm" aria-labelledby="pending-heading">
-          <thead class="bg-zinc-800/60 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          <thead
+            class="
+              bg-zinc-800/60
+              text-xs font-semibold uppercase tracking-wider text-zinc-400
+            "
+          >
             <tr>
               <th scope="col" class="px-6 py-3">{{if eq .Mode "oidc"}}OIDC subject{{else}}Proxy username{{end}}</th>
               <th scope="col" class="px-6 py-3">New account</th>
@@ -146,9 +172,20 @@
                       maxlength="64"
                       aria-label="New account for {{$subject}}"
                       placeholder="Username"
-                      class="min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-cyan-500 focus:outline-none"
+                      class="
+                        min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2
+                        text-sm text-zinc-100
+                        focus:border-cyan-500 focus:outline-none
+                      "
                     />
-                    <button type="submit" class="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-semibold text-zinc-950 hover:bg-cyan-400">Approve sign-in</button>
+                    <button
+                      type="submit"
+                      class="
+                        rounded-lg bg-cyan-500 px-3 py-2
+                        text-sm font-semibold text-zinc-950
+                        hover:bg-cyan-400
+                      "
+                    >Approve sign-in</button>
                   </form>
                 </td>
                 <td class="px-6 py-3">
@@ -159,7 +196,11 @@
                       name="username"
                       required
                       aria-label="Existing account for {{$subject}}"
-                      class="min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-cyan-500 focus:outline-none"
+                      class="
+                        min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2
+                        text-sm text-zinc-100
+                        focus:border-cyan-500 focus:outline-none
+                      "
                     >
                       <option value="">Choose an account</option>
                       {{range $.Users}}
@@ -168,7 +209,14 @@
                         {{end}}
                       {{end}}
                     </select>
-                    <button type="submit" class="rounded-lg border border-zinc-700 px-3 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800">Link account</button>
+                    <button
+                      type="submit"
+                      class="
+                        rounded-lg border border-zinc-700 px-3 py-2
+                        text-sm font-medium text-zinc-300
+                        hover:bg-zinc-800
+                      "
+                    >Link account</button>
                   </form>
                 </td>
               </tr>
