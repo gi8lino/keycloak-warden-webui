@@ -6,6 +6,7 @@ import (
 	"unicode"
 
 	"github.com/gi8lino/keycloak-warden/pkg/client"
+	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
 
 // Incidents displays recorded threshold hits independently of ban decisions.
@@ -57,12 +58,7 @@ func validIncidentRuleFilter(rule string) bool {
 	})
 }
 
-// validIncidentKindFilter accepts the event categories exposed by the incidents API.
+// validIncidentKindFilter accepts an optional supported event category.
 func validIncidentKindFilter(kind string) bool {
-	switch kind {
-	case "", "user", "admin":
-		return true
-	default:
-		return false
-	}
+	return kind == "" || model.EventKind(kind).Valid()
 }

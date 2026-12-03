@@ -17,7 +17,7 @@ type externalAuthorization struct {
 
 // newExternalAuthorization validates and copies the external authorization policy.
 func newExternalAuthorization(cfg Config) (externalAuthorization, error) {
-	if !isExternalMode(cfg.Mode) {
+	if !cfg.Mode.External() {
 		return externalAuthorization{}, nil
 	}
 
@@ -41,16 +41,6 @@ func newExternalAuthorization(cfg Config) (externalAuthorization, error) {
 	}
 
 	return policy, nil
-}
-
-// isExternalMode reports whether the authentication mode uses an external identity provider.
-func isExternalMode(mode appkitauth.Mode) bool {
-	switch mode {
-	case appkitauth.ModeOIDC, appkitauth.ModeProxy:
-		return true
-	default:
-		return false
-	}
 }
 
 // permits reports whether a verified external identity passes the group gate.
