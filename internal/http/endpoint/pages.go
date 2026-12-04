@@ -12,11 +12,11 @@ import (
 
 	appkitauth "github.com/containeroo/appkit/auth"
 
+	themes "github.com/containeroo/themekit"
 	"github.com/gi8lino/keycloak-warden/pkg/client"
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/gi8lino/warden-webui/internal/http/auth"
-	"github.com/gi8lino/warden-webui/themes"
 )
 
 // ThemePreferences is the narrow persistence capability required by page rendering.

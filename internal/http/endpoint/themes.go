@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"text/template"
 
-	"github.com/gi8lino/warden-webui/themes"
+	themes "github.com/containeroo/themekit"
 )
 
 // accountTheme selects the account preference, falling back when a custom theme has been removed.
