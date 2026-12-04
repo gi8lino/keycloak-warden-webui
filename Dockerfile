@@ -16,7 +16,6 @@ ARG VERSION=dev
 
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
-COPY themes/ ./themes/
 COPY web/ ./web/
 
 RUN --mount=type=cache,target=/go/pkg/mod \
