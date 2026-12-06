@@ -7,7 +7,7 @@ require (
 	github.com/containeroo/httpkit v0.3.0
 	github.com/containeroo/themekit v0.2.0
 	github.com/containeroo/tinyflags v0.14.0
-	github.com/gi8lino/keycloak-warden v0.64.0
+	github.com/gi8lino/keycloak-warden v0.65.0
 	github.com/gofrs/flock v0.13.2
 	github.com/stretchr/testify v1.12.1
 	modernc.org/sqlite v1.64.0
