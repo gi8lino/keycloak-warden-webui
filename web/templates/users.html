@@ -37,7 +37,7 @@
         <tbody class="divide-y divide-zinc-800">
           {{range .Users}}
             <tr class="hover:bg-zinc-800/60">
-              <th scope="row" class="break-words px-6 py-3 font-medium text-zinc-100">{{.Username}}</th>
+              <th scope="row" class="break-words px-6 py-3 font-medium text-zinc-100">{{.Profile.Label .Username}}{{if ne (.Profile.Label .Username) .Username}}<span class="block text-xs text-zinc-500">{{.Username}}</span>{{end}}</th>
               <td class="px-6 py-3">
                 <span
                   class="

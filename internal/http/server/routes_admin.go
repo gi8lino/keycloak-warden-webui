@@ -14,6 +14,7 @@ func registerAdminRoutes(mux *http.ServeMux, config Config) {
 	mux.Handle("GET /admin/users", protected(endpoint.Users(config.Identity, config.Pages)))
 	mux.Handle("POST /admin/users", protected(endpoint.Users(config.Identity, config.Pages)))
 
+	mux.Handle("POST /preferences/profile", protected(endpoint.SaveProfile(config.Identity, config.Pages)))
 	mux.Handle("POST /preferences/theme", protected(http.HandlerFunc(config.Pages.SaveTheme)))
 	mux.Handle("GET /preferences", protected(endpoint.Preferences(config.Pages)))
 

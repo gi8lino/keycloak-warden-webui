@@ -3,6 +3,8 @@ package accounts
 
 // LocalUser describes one account in the administration directory.
 type LocalUser struct {
+	// Profile contains non-authoritative account presentation fields.
+	Profile Profile
 	// Username is the local sign-in identifier.
 	Username string
 	// HasLocalCredentials indicates that the account has a local password.
@@ -19,7 +21,7 @@ type LocalUser struct {
 type IdentityLink struct {
 	// Issuer identifies the authority that verifies the subject.
 	Issuer string
-	// Subject is the immutable OIDC subject or trusted proxy username.
+	// Subject is the stable external subject or legacy trusted proxy username.
 	Subject string
 	// Username owns the mapping in the local directory.
 	Username string
@@ -27,6 +29,8 @@ type IdentityLink struct {
 
 // User is a verified Warden Web UI administrator identity.
 type User struct {
+	// Profile contains non-authoritative account presentation fields.
+	Profile Profile
 	// Name is the account username in the local directory.
 	Name string
 	// Local identifies administrator sessions created through local credentials.

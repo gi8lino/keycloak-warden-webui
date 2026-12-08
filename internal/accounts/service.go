@@ -4,6 +4,12 @@ import "context"
 
 // Repository is the persistence contract required by account administration.
 type Repository interface {
+	// AccountProfile loads the current profile of an enabled account.
+	AccountProfile(context.Context, string) (Profile, error)
+	// SyncExternalProfile records provider metadata for an existing identity link.
+	SyncExternalProfile(context.Context, IdentityLink, string, string) error
+	// SaveDisplayNameOverride updates only the account presentation preference.
+	SaveDisplayNameOverride(context.Context, string, string) error
 	LookupCredential(context.Context, string) (string, error)
 	ChangePassword(context.Context, string, string, string) error
 	LocalUsers(context.Context) ([]LocalUser, error)

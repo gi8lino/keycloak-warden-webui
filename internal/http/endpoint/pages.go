@@ -59,7 +59,9 @@ type pageData struct {
 	Title string
 	// Page selects one named template view.
 	Page string
-	// User is the authenticated administrator's display label.
+	// Profile contains the authenticated account presentation fields.
+	Profile accounts.Profile
+	// User is the authenticated account username.
 	User string
 	// Mode is the configured browser authentication mechanism.
 	Mode appkitauth.Mode
@@ -168,6 +170,7 @@ func (p *Pages) render(r *http.Request, w http.ResponseWriter, status int, data 
 	data.Mode = p.mode
 	user, _ := auth.CurrentUser(r)
 	data.LocalUser = user.Local
+	data.Profile = user.Profile
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 

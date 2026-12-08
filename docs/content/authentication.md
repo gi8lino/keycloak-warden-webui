@@ -70,3 +70,11 @@ When running OIDC or proxy mode, `WARDEN_WEBUI__LOCAL_LOGIN=true` enables an exp
 An externally authenticated subject that passes the configured group policy but has no approved mapping is recorded as **pending** and denied access when automatic registration is disabled or the identity was previously unlinked. An administrator can review verified pending identities in **User administration**, create a passwordless account or link an existing enabled account, and have the user sign in again. Removing an identity mapping or disabling an account revokes that identity's access.
 
 Read [Configuration](configuration.md) for public URL, route prefix, and session storage settings.
+
+### Stable trusted-proxy subjects
+
+Set `--trusted-subject-headers` (`WARDEN_WEBUI__TRUSTED_SUBJECT_HEADERS`) to `X-Auth-Request-Subject` to use the verified provider subject instead of the legacy username/email. This is opt-in; when configured, a missing subject rejects authentication. Keep the previous header configuration until an administrator has explicitly linked existing accounts to their new subjects. Disable automatic registration during migration to avoid duplicate accounts; use the local recovery login to manage identity links. Never adopt an account merely because its email or username matches. The ingress must sanitize all accepted headers.
+
+Account preferences include an optional display name override. Verified nonblank provider email and display-name claims are synchronized after successful external authorization; absent claims retain the last known values. The override takes precedence over the provider name and username, and an empty override resets it. Display names and email metadata never grant access or change identity links.
+
+During rollout, keep the existing username/email header priority unchanged while adding new gateway claims. Otherwise adding a username header can change a legacy subject even before stable subject headers are enabled. When ready, disable registration, enable stable subjects and authenticate through the gateway to record the pending verified subject. Use the local recovery account to assign that subject to the existing account, verify access, and retire obsolete mappings. Keep the same issuer namespace.

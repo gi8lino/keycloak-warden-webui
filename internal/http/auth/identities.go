@@ -27,9 +27,11 @@ func (s *Service) resolveExternal(ctx context.Context, identity appkitauth.Exter
 			AllowRegistration:    s.RegistrationEnabled(),
 		},
 		provisioning.Identity{
-			Issuer:   identity.Issuer,
-			Subject:  identity.Subject,
-			Username: identity.Username,
+			Issuer:      identity.Issuer,
+			Subject:     identity.Subject,
+			Username:    identity.Username,
+			Email:       identity.Email,
+			DisplayName: identity.DisplayName,
 		})
 }
 
@@ -47,6 +49,13 @@ func (s *Service) lookupAdministrator(ctx context.Context, id provisioning.Ident
 		return User{}, appkitauth.ErrForbidden
 	}
 	if err != nil {
+		return User{}, err
+	}
+
+	if err := s.Accounts.SyncExternalProfile(ctx, user, id.Email, id.DisplayName); err != nil {
+		if errors.Is(err, accounts.ErrNotFound) {
+			return User{}, appkitauth.ErrForbidden
+		}
 		return User{}, err
 	}
 

@@ -10,7 +10,7 @@ import (
 // LocalUsers lists accounts without exposing credential material.
 func (s *Store) LocalUsers(ctx context.Context) ([]accounts.LocalUser, error) {
 	rows, err := s.db.QueryContext(ctx, `
-SELECT u.username, u.enabled, u.id = 1, c.username IS NOT NULL,
+SELECT u.username, u.email, u.display_name, u.display_name_override, u.enabled, u.id = 1, c.username IS NOT NULL,
        EXISTS (SELECT 1 FROM identity_links i WHERE i.username = u.username)
 FROM local_users u
 LEFT JOIN local_credentials c USING (username)
@@ -24,7 +24,7 @@ ORDER BY username
 	var users []accounts.LocalUser
 	for rows.Next() {
 		var u accounts.LocalUser
-		if err := rows.Scan(&u.Username, &u.Enabled, &u.Founder, &u.HasLocalCredentials, &u.HasExternalIdentity); err != nil {
+		if err := rows.Scan(&u.Username, &u.Profile.Email, &u.Profile.DisplayName, &u.Profile.DisplayNameOverride, &u.Enabled, &u.Founder, &u.HasLocalCredentials, &u.HasExternalIdentity); err != nil {
 			return nil, err
 		}
 
