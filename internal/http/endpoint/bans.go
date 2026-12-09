@@ -103,22 +103,8 @@ func BanDetails(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		active := make([]string, 0, len(latest.Sources))
-		for _, source := range latest.Sources {
-			if !slices.Contains(active, source.Destination) {
-				active = append(active, source.Destination)
-			}
-		}
-
-		releaseTargets := make([]destinationChoice, 0, len(active))
-		for _, target := range choices(catalog, "enforcement", active) {
-			if target.Selected {
-				releaseTargets = append(releaseTargets, target)
-			}
-		}
-
 		pages.render(r, w, http.StatusOK, pageData{
-			BanTargets:    releaseTargets,
+			BanTargets:    releaseChoices(catalog, latest.Sources),
 			NotifyTargets: choices(catalog, "notification", catalog.Defaults.Notify),
 			Title:         "Decision details",
 			Page:          "detail",
@@ -135,6 +121,25 @@ func BanDetails(api API, pages *Pages) http.HandlerFunc {
 			),
 		})
 	}
+}
+
+// releaseChoices returns only configured enforcement destinations with active sources.
+func releaseChoices(catalog model.DestinationCatalog, sources []model.Source) []destinationChoice {
+	active := make([]string, 0, len(sources))
+	for _, source := range sources {
+		if !slices.Contains(active, source.Destination) {
+			active = append(active, source.Destination)
+		}
+	}
+
+	releaseTargets := make([]destinationChoice, 0, len(active))
+	for _, target := range choices(catalog, "enforcement", active) {
+		if target.Selected {
+			releaseTargets = append(releaseTargets, target)
+		}
+	}
+
+	return releaseTargets
 }
 
 // CreateBan validates the browser form and creates a manual ban through Warden.
