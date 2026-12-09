@@ -1,6 +1,7 @@
 package endpoint
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
@@ -78,23 +79,10 @@ func BanDetails(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		requestedThrough := through
-
-		// Capture the revision before fetching another page so concurrent changes
-		// cannot move an unpinned history traversal to a newer revision.
-		if through == 0 {
-			through = latest.Decision.Revision
-		}
-
-		history := latest
-		// The default first page is already part of the current-state response.
-		// Explicitly anchored pages must still be fetched through Warden's API.
-		if page != 1 || requestedThrough != 0 {
-			history, err = api.GetPageThroughRevision(r.Context(), id, page, through)
-			if err != nil {
-				pages.fail(r, w, user, err)
-				return
-			}
+		history, through, err := loadBanHistory(r.Context(), api, latest, id, page, through)
+		if err != nil {
+			pages.fail(r, w, user, err)
+			return
 		}
 
 		catalog, err := api.Destinations(r.Context())
@@ -289,4 +277,19 @@ func validReleaseSelection(scope string, destinations []string) bool {
 	default:
 		return false
 	}
+}
+
+// loadBanHistory reuses the latest page or loads a page anchored to a stable revision.
+func loadBanHistory(ctx context.Context, api API, latest model.Record, id string, page int, through int64) (model.Record, int64, error) {
+	if page == 1 && through == 0 {
+		return latest, latest.Decision.Revision, nil
+	}
+
+	// Capture the revision before another request can observe a newer decision.
+	if through == 0 {
+		through = latest.Decision.Revision
+	}
+
+	history, err := api.GetPageThroughRevision(ctx, id, page, through)
+	return history, through, err
 }

@@ -50,16 +50,7 @@ func ChangePassword(identity *auth.Service, pages *Pages) http.HandlerFunc {
 		}
 
 		if err := identity.Accounts.ChangeLocalPassword(r.Context(), user, current, newPassword); err != nil {
-			if errors.Is(err, appkitauth.ErrInvalidCredentials) {
-				passwordError(r, w, pages, user, "Current password is incorrect.")
-				return
-			}
-			if errors.Is(err, accounts.ErrInvalidLocalInput) {
-				passwordError(r, w, pages, user, "New password must contain 12–72 bytes.")
-				return
-			}
-
-			pages.failure(r, w, err, "Unable to update the password.")
+			passwordChangeFailure(r, w, pages, user, err)
 			return
 		}
 
@@ -95,4 +86,18 @@ func Preferences(pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pages.render(r, w, http.StatusOK, pageData{Title: "Preferences", Page: "password", User: currentUser(r).Name})
 	}
+}
+
+// passwordChangeFailure maps credential and validation failures to safe browser messages.
+func passwordChangeFailure(r *http.Request, w http.ResponseWriter, pages *Pages, user auth.User, err error) {
+	if errors.Is(err, appkitauth.ErrInvalidCredentials) {
+		passwordError(r, w, pages, user, "Current password is incorrect.")
+		return
+	}
+	if errors.Is(err, accounts.ErrInvalidLocalInput) {
+		passwordError(r, w, pages, user, "New password must contain 12–72 bytes.")
+		return
+	}
+
+	pages.failure(r, w, err, "Unable to update the password.")
 }
