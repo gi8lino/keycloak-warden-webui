@@ -10,8 +10,8 @@ github.com/coreos/go-oidc/v3 v3.22.0 h1:y8M77qLxyngarwgF2GyM8BNksxlcvofh5o/47cZN
 github.com/coreos/go-oidc/v3 v3.22.0/go.mod h1:hXahH/nlbP1Mi2E5FvVsIQVa6ZM2UlLSDizduhbtoDw=
 github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=
 github.com/dustin/go-humanize v1.1.0/go.mod h1:hc1CvRkJMsgxqjmjMQF3QNRAZBwY8AXBAzKYoSX9sFI=
-github.com/gi8lino/keycloak-warden v0.65.1 h1:r8TJ2iX4y28v56L00/p42vhmNRLz89Kt25ped/7GnsA=
-github.com/gi8lino/keycloak-warden v0.65.1/go.mod h1:QiqQ58COAW41iA/tQBj3ocVwOiLannSdY6F52Yo6lSQ=
+github.com/gi8lino/keycloak-warden v0.68.0 h1:EYCA97wOYTPS9/OutftBd3B6DZGKFdmUf/pcsX+p/Pc=
+github.com/gi8lino/keycloak-warden v0.68.0/go.mod h1:i/7EyLoZwEokO2cLdWFCpf0neQzIvGr3qAt71n85WDY=
 github.com/go-jose/go-jose/v4 v4.1.8 h1:k38WifTutpGuqt6Imq9xW1OgCvnWFri0Nz7FnfiACM8=
 github.com/go-jose/go-jose/v4 v4.1.8/go.mod h1:x4oUasVrzR7071A4TnHLGSPpNOm2a21K9Kf04k1rs08=
 github.com/gofrs/flock v0.13.2 h1:9o62TArG4T0f8L46kSf8sLtNUGvJEfiCK9md7/ilko0=
