@@ -3,6 +3,7 @@ package endpoint
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -196,9 +197,17 @@ func currentUser(r *http.Request) auth.User {
 	return user
 }
 
-// parseForm bounds the size of a browser form before parsing it.
+// maxFormBytes bounds URL-encoded browser form bodies to 16 KiB.
+const maxFormBytes = 16 << 10
+
+// parseForm bounds browser form bodies and rejects ambiguous query parameters on writes.
 func parseForm(w http.ResponseWriter, r *http.Request) error {
-	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
+	if r.URL.RawQuery != "" {
+		return errors.New("form submissions must not contain query parameters")
+	}
+
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)
+
 	return r.ParseForm()
 }
 

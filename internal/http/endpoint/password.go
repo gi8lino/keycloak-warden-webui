@@ -42,9 +42,9 @@ func ChangePassword(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		current := r.FormValue("currentPassword")
-		newPassword := r.FormValue("newPassword")
-		if newPassword != r.FormValue("confirmPassword") {
+		current := r.PostForm.Get("currentPassword")
+		newPassword := r.PostForm.Get("newPassword")
+		if newPassword != r.PostForm.Get("confirmPassword") {
 			passwordError(r, w, pages, user, "New passwords do not match.")
 			return
 		}

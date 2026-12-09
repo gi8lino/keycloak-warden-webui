@@ -27,8 +27,8 @@ func SetupLocal(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		password := r.FormValue("password")
-		if password != r.FormValue("confirmPassword") {
+		password := r.PostForm.Get("password")
+		if password != r.PostForm.Get("confirmPassword") {
 			pages.render(r, w, http.StatusBadRequest, pageData{
 				Title: "Create administrator",
 				Page:  "setup",
@@ -37,7 +37,7 @@ func SetupLocal(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		err := identity.SetupLocal(w, r, r.FormValue("setupToken"), r.FormValue("username"), password)
+		err := identity.SetupLocal(w, r, r.PostForm.Get("setupToken"), r.PostForm.Get("username"), password)
 		if err == nil {
 			redirectAfterAuthForm(w, r, identity, pages, "/")
 			return

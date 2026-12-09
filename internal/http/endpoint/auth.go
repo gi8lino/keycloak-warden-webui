@@ -74,8 +74,8 @@ func LoginLocal(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		u := r.FormValue("username")
-		pw := r.FormValue("password")
+		u := r.PostForm.Get("username")
+		pw := r.PostForm.Get("password")
 
 		if err := identity.SignInLocal(w, r, u, pw); err != nil {
 			if !isRejectedLocalLogin(err) {

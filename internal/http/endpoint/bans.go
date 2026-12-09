@@ -145,9 +145,9 @@ func CreateBan(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		ip := strings.TrimSpace(r.FormValue("ip"))
-		duration := strings.TrimSpace(r.FormValue("duration"))
-		reason := strings.TrimSpace(r.FormValue("reason"))
+		ip := strings.TrimSpace(r.PostForm.Get("ip"))
+		duration := strings.TrimSpace(r.PostForm.Get("duration"))
+		reason := strings.TrimSpace(r.PostForm.Get("reason"))
 		if !validBanFields(ip, duration, reason) {
 			pages.Problem(r, w, http.StatusBadRequest, "IP, duration, and reason are required.")
 			return
