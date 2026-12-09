@@ -10,14 +10,43 @@ import (
 	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
-// CreateSession stores only Appkit's purpose-separated token hash.
+// CreateLocalSession atomically persists a local session only for the verified, current credential.
+func (s *Store) CreateLocalSession(ctx context.Context, hash, username, credentialHash string, expires time.Time) error {
+	if err := s.pruneExpiredSessions(ctx); err != nil {
+		return err
+	}
+
+	// The conditional write serializes with password rotation: either the session
+	// is created first and revoked by rotation, or the stale hash cannot insert it.
+	result, err := s.db.ExecContext(ctx, `
+INSERT INTO sessions (token_hash, username, is_local, expires_at)
+SELECT ?, u.username, 1, ?
+FROM local_users u
+JOIN local_credentials c USING (username)
+WHERE u.username = ? AND u.enabled = 1 AND c.password_hash = ?
+`, hash, expires.UnixNano(), username, credentialHash)
+	if err != nil {
+		return err
+	}
+
+	created, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if created == 0 {
+		return accounts.ErrNotFound
+	}
+
+	return nil
+}
+
+// CreateSession stores only Appkit's purpose-separated token hash for an external identity.
 func (s *Store) CreateSession(ctx context.Context, hash string, user accounts.User, expires time.Time) error {
-	// Prune expired records during session creation to keep the store bounded.
-	if _, err := s.db.ExecContext(ctx, `
-DELETE FROM sessions
-WHERE expires_at <= ?
-`, time.Now().UnixNano()); err != nil {
-		return fmt.Errorf("prune expired sessions: %w", err)
+	if user.Local {
+		return accounts.ErrNotFound
+	}
+	if err := s.pruneExpiredSessions(ctx); err != nil {
+		return err
 	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -29,19 +58,16 @@ WHERE expires_at <= ?
 	_, err = tx.ExecContext(ctx, `
 INSERT INTO sessions (token_hash, username, is_local, expires_at)
 VALUES (?, ?, ?, ?)
-`, hash, user.Name, user.Local, expires.UnixNano())
+`, hash, user.Name, false, expires.UnixNano())
 	if err != nil {
 		return err
 	}
 
-	if !user.Local {
-		_, err = tx.ExecContext(ctx, `
+	if _, err := tx.ExecContext(ctx, `
 INSERT INTO session_links (token_hash, issuer, subject)
 VALUES (?, ?, ?)
-`, hash, user.Issuer, user.Subject)
-		if err != nil {
-			return err
-		}
+`, hash, user.Issuer, user.Subject); err != nil {
+		return err
 	}
 
 	return tx.Commit()
@@ -92,4 +118,16 @@ WHERE token_hash = ?
 `, hash)
 
 	return err
+}
+
+// pruneExpiredSessions removes expired bearer tokens before issuing a new session.
+func (s *Store) pruneExpiredSessions(ctx context.Context) error {
+	if _, err := s.db.ExecContext(ctx, `
+DELETE FROM sessions
+WHERE expires_at <= ?
+`, time.Now().UnixNano()); err != nil {
+		return fmt.Errorf("prune expired sessions: %w", err)
+	}
+
+	return nil
 }

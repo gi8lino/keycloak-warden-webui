@@ -46,7 +46,11 @@ func TestDurableSessions(t *testing.T) {
 		t.Parallel()
 
 		store := authStore(t)
-		adapter := sessionStore{repository: store}
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
+		adapter := sessionStore{
+			repository:     store,
+			credentialHash: "hash",
+		}
 		require.NoError(t, adapter.Create(t.Context(), "expired", User{Name: "admin", Local: true}, time.Now().Add(-time.Second)))
 
 		_, err := adapter.Lookup(t.Context(), "expired")
@@ -58,7 +62,11 @@ func TestDurableSessions(t *testing.T) {
 		t.Parallel()
 
 		store := authStore(t)
-		adapter := sessionStore{repository: store}
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
+		adapter := sessionStore{
+			repository:     store,
+			credentialHash: "hash",
+		}
 		require.NoError(t, adapter.Create(t.Context(), "hash", User{Name: "admin", Local: true}, time.Now().Add(time.Hour)))
 		require.NoError(t, adapter.Revoke(t.Context(), "hash"))
 

@@ -16,7 +16,8 @@ func TestStoredSessions(t *testing.T) {
 		t.Parallel()
 
 		store := testStore(t)
-		require.NoError(t, store.CreateSession(t.Context(), "expired", accounts.User{Name: "admin", Local: true}, time.Now().Add(-time.Second)))
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
+		require.NoError(t, store.CreateLocalSession(t.Context(), "expired", "admin", "hash", time.Now().Add(-time.Second)))
 
 		_, err := store.LookupSession(t.Context(), "expired")
 
@@ -52,7 +53,7 @@ func TestStoredSessions(t *testing.T) {
 
 		store := testStore(t)
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "old-hash"))
-		require.NoError(t, store.CreateSession(t.Context(), "local", accounts.User{Name: "admin", Local: true}, time.Now().Add(time.Hour)))
+		require.NoError(t, store.CreateLocalSession(t.Context(), "local", "admin", "old-hash", time.Now().Add(time.Hour)))
 		linkTestIdentity(t, store, accounts.IdentityLink{Username: "admin", Issuer: "issuer", Subject: "sub"})
 		require.NoError(t, store.CreateSession(t.Context(), "oidc", accounts.User{Name: "admin", Issuer: "issuer", Subject: "sub"}, time.Now().Add(time.Hour)))
 
@@ -75,7 +76,7 @@ func TestStoredSessions(t *testing.T) {
 
 		store := testStore(t)
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "old-hash"))
-		require.NoError(t, store.CreateSession(t.Context(), "live", accounts.User{Name: "admin", Local: true}, time.Now().Add(time.Hour)))
+		require.NoError(t, store.CreateLocalSession(t.Context(), "live", "admin", "old-hash", time.Now().Add(time.Hour)))
 		require.ErrorIs(t, store.ChangePassword(t.Context(), "admin", "wrong-hash", "new-hash"), accounts.ErrNotFound)
 
 		hash, err := store.LookupCredential(t.Context(), "admin")
@@ -90,10 +91,45 @@ func TestStoredSessions(t *testing.T) {
 		t.Parallel()
 
 		store := testStore(t)
-		require.NoError(t, store.CreateSession(t.Context(), "orphan", accounts.User{Name: "admin", Local: true}, time.Now().Add(time.Hour)))
+		require.ErrorIs(t, store.CreateLocalSession(t.Context(), "orphan", "admin", "hash", time.Now().Add(time.Hour)), accounts.ErrNotFound)
 
 		_, err := store.LookupSession(t.Context(), "orphan")
 
+		require.ErrorIs(t, err, accounts.ErrNotFound)
+	})
+}
+
+func TestLocalSessionCredentialFence(t *testing.T) {
+	t.Parallel()
+
+	t.Run("rejects a verified credential after rotation", func(t *testing.T) {
+		t.Parallel()
+
+		store := testStore(t)
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "old-hash"))
+		verifiedHash, err := store.LookupCredential(t.Context(), "admin")
+		require.NoError(t, err)
+
+		require.NoError(t, store.ChangePassword(t.Context(), "admin", verifiedHash, "new-hash"))
+		require.ErrorIs(t, store.CreateLocalSession(t.Context(), "stale", "admin", verifiedHash, time.Now().Add(time.Hour)), accounts.ErrNotFound)
+		_, err = store.LookupSession(t.Context(), "stale")
+		require.ErrorIs(t, err, accounts.ErrNotFound)
+
+		require.NoError(t, store.CreateLocalSession(t.Context(), "fresh", "admin", "new-hash", time.Now().Add(time.Hour)))
+		user, err := store.LookupSession(t.Context(), "fresh")
+		require.NoError(t, err)
+		assert.True(t, user.Local)
+	})
+
+	t.Run("rejects local sessions without a credential proof", func(t *testing.T) {
+		t.Parallel()
+
+		store := testStore(t)
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
+		err := store.CreateSession(t.Context(), "unverified", accounts.User{
+			Name:  "admin",
+			Local: true,
+		}, time.Now().Add(time.Hour))
 		require.ErrorIs(t, err, accounts.ErrNotFound)
 	})
 }

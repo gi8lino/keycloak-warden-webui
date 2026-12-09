@@ -8,36 +8,8 @@ import (
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/local"
-	"github.com/containeroo/appkit/auth/session"
 	"github.com/gi8lino/warden-webui/internal/accounts"
 )
-
-// localCredentials fetches the administrator's persisted bcrypt hash.
-type localCredentials struct {
-	// repository reads local account credentials.
-	repository Repository
-}
-
-// LookupCredential implements Appkit's local credential-store contract.
-func (s localCredentials) LookupCredential(ctx context.Context, username string) (User, string, error) {
-	hash, err := s.repository.LookupCredential(ctx, username)
-	if errors.Is(err, accounts.ErrNotFound) {
-		return User{}, "", appkitauth.ErrInvalidCredentials
-	}
-	if err != nil {
-		return User{}, "", err
-	}
-
-	return User{Name: username, Local: true}, hash, nil
-}
-
-// newLocal connects Appkit's local credential verifier to persisted credentials.
-func newLocal(repository Repository, manager session.Manager[User]) local.Service[User] {
-	return local.Service[User]{
-		Credentials: localCredentials{repository: repository},
-		Sessions:    manager,
-	}
-}
 
 // SetupLocal atomically provisions the initial administrator and issues a session in local mode.
 func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, username, password string) error {
@@ -47,9 +19,11 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 
 	username = strings.TrimSpace(username)
 
+	var credentialHash string
 	setup := local.Setup[User]{
 		TokenDigest: &s.setupDigest, Validate: accounts.ValidateCredentials,
 		Create: func(ctx context.Context, name, hash string) (User, error) {
+			credentialHash = hash
 			return User{
 				Name:  name,
 				Local: true,
@@ -92,7 +66,7 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 		return nil
 	}
 	// A setup commit cannot be rolled back if issuing a session fails; normal login remains available.
-	sessionToken, err := s.sessions.Start(r.Context(), user)
+	sessionToken, err := s.startLocalSession(r.Context(), user, credentialHash)
 	if err != nil {
 		return err
 	}
@@ -112,7 +86,7 @@ func (s *Service) SignInLocal(w http.ResponseWriter, r *http.Request, username, 
 		return appkitauth.ErrForbidden
 	}
 
-	_, sessionToken, err := s.local.SignIn(r.Context(), username, password)
+	sessionToken, err := s.authenticateLocal(r.Context(), username, password)
 	if err != nil {
 		if errors.Is(err, appkitauth.ErrInvalidCredentials) || errors.Is(err, appkitauth.ErrForbidden) {
 			s.logger.DebugContext(r.Context(), "local sign-in rejected",
@@ -127,4 +101,41 @@ func (s *Service) SignInLocal(w http.ResponseWriter, r *http.Request, username, 
 	http.SetCookie(w, s.cookies.Cookie(sessionToken, false))
 
 	return nil
+}
+
+// authenticateLocal verifies a password snapshot before issuing a session bound to that snapshot.
+func (s *Service) authenticateLocal(ctx context.Context, username, password string) (string, error) {
+	username = strings.TrimSpace(username)
+	hash, err := s.repository.LookupCredential(ctx, username)
+	if errors.Is(err, accounts.ErrNotFound) {
+		return "", appkitauth.ErrInvalidCredentials
+	}
+	if err != nil {
+		return "", err
+	}
+	if err := local.VerifyPassword(hash, password); err != nil {
+		return "", appkitauth.ErrInvalidCredentials
+	}
+
+	return s.startLocalSession(ctx, User{
+		Name:  username,
+		Local: true,
+	}, hash)
+}
+
+// startLocalSession uses a request-local session adapter to atomically recheck the verified credential.
+func (s *Service) startLocalSession(ctx context.Context, user User, credentialHash string) (string, error) {
+	// Copy the manager rather than mutating the shared session configuration.
+	manager := s.sessions
+	manager.Store = sessionStore{
+		repository:     s.repository,
+		credentialHash: credentialHash,
+	}
+
+	token, err := manager.Start(ctx, user)
+	if errors.Is(err, accounts.ErrNotFound) {
+		return "", appkitauth.ErrInvalidCredentials
+	}
+
+	return token, err
 }

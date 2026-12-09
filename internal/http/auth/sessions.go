@@ -22,10 +22,20 @@ const (
 type sessionStore struct {
 	// repository persists sessions and their account bindings.
 	repository Repository
+	// credentialHash is the verified password snapshot for a single local session issuance.
+	credentialHash string
 }
 
 // Create persists only the purpose-separated session hash.
 func (s sessionStore) Create(ctx context.Context, hash string, user User, expires time.Time) error {
+	if user.Local {
+		if s.credentialHash == "" {
+			return accounts.ErrNotFound
+		}
+
+		return s.repository.CreateLocalSession(ctx, hash, user.Name, s.credentialHash, expires)
+	}
+
 	return s.repository.CreateSession(ctx, hash, user, expires)
 }
 

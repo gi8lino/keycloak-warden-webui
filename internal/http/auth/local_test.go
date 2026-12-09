@@ -2,12 +2,15 @@ package auth
 
 import (
 	"bytes"
+	"context"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	appkitauth "github.com/containeroo/appkit/auth"
+	"github.com/containeroo/appkit/auth/local"
 	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -196,4 +199,47 @@ func TestSignInLocalDiagnostics(t *testing.T) {
 	assert.Contains(t, logs.String(), `"reason":"credentials_rejected"`)
 	assert.NotContains(t, logs.String(), "private-user")
 	assert.NotContains(t, logs.String(), "private-password")
+}
+
+// rotatingSessionRepository rotates the credential at the session issuance boundary.
+type rotatingSessionRepository struct {
+	Repository
+	// replacement is the bcrypt hash of the new credential.
+	replacement string
+}
+
+// CreateLocalSession simulates a password change after verification but before session persistence.
+func (s rotatingSessionRepository) CreateLocalSession(ctx context.Context, tokenHash, username, credentialHash string, expires time.Time) error {
+	if err := s.Repository.ChangePassword(ctx, username, credentialHash, s.replacement); err != nil {
+		return err
+	}
+
+	return s.Repository.CreateLocalSession(ctx, tokenHash, username, credentialHash, expires)
+}
+
+func TestSignInRejectsPasswordRotatedBeforeSessionCreation(t *testing.T) {
+	t.Parallel()
+
+	store := authStore(t)
+	oldHash, err := local.HashPassword("correct-password")
+	require.NoError(t, err)
+	newHash, err := local.HashPassword("replacement-password")
+	require.NoError(t, err)
+	require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", oldHash))
+
+	service, err := New(t.Context(), localConfig(), rotatingSessionRepository{
+		Repository:  store,
+		replacement: newHash,
+	})
+	require.NoError(t, err)
+
+	response := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/login", nil)
+	err = service.SignInLocal(response, request, "admin", "correct-password")
+	require.ErrorIs(t, err, appkitauth.ErrInvalidCredentials)
+	assert.Empty(t, response.Result().Cookies())
+
+	fresh, err := New(t.Context(), localConfig(), store)
+	require.NoError(t, err)
+	require.NoError(t, fresh.SignInLocal(httptest.NewRecorder(), request, "admin", "replacement-password"))
 }

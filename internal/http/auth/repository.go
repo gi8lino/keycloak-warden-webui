@@ -14,7 +14,9 @@ type Repository interface {
 	SetupRequired(context.Context) (bool, error)
 	// CreateInitialAdministrator atomically creates the first account and password hash.
 	CreateInitialAdministrator(context.Context, string, string) error
-	// CreateSession persists an opaque session hash with its identity and expiry.
+	// CreateLocalSession persists a local session only if the verified credential remains current.
+	CreateLocalSession(context.Context, string, string, string, time.Time) error
+	// CreateSession persists an opaque external session hash with its identity and expiry.
 	CreateSession(context.Context, string, accounts.User, time.Time) error
 	// LookupSession resolves an unexpired session for an enabled account.
 	LookupSession(context.Context, string) (accounts.User, error)

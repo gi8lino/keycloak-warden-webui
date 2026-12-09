@@ -10,7 +10,6 @@ import (
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/browser"
-	"github.com/containeroo/appkit/auth/local"
 	"github.com/containeroo/appkit/auth/oidc"
 	"github.com/containeroo/appkit/auth/proxy"
 	"github.com/containeroo/appkit/auth/session"
@@ -41,8 +40,6 @@ type Service struct {
 	sessions session.Manager[User]
 	// cookies configures the HTTP-only, path-scoped browser session cookie.
 	cookies session.CookieConfig
-	// local verifies the local administrator's stored credentials.
-	local local.Service[User]
 	// recovery permits local sessions alongside the configured external provider.
 	recovery bool
 	// issuer scopes identity links to the configured OIDC provider or proxy.

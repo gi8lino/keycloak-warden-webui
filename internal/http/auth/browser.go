@@ -31,7 +31,6 @@ func New(ctx context.Context, cfg Config, repository Repository) (*Service, erro
 		logger:        cfg.Logger.With("component", "authentication", "auth_mode", cfg.Mode),
 		mode:          cfg.Mode,
 		recovery:      cfg.LocalLogin,
-		local:         newLocal(repository, manager),
 		routePrefix:   cfg.RoutePrefix,
 		authorization: authorization,
 		registration:  cfg.AllowUserRegistration,
