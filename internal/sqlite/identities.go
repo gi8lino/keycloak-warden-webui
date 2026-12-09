@@ -175,7 +175,20 @@ func (s *Store) ResolveExternalAccount(
 		return name, err
 	}
 
-	return registerOrQueueIdentity(ctx, tx, link, fallback, registration)
+	name, err = registerOrQueueIdentity(ctx, tx, link, fallback, registration)
+	if err != nil {
+		return "", err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", err
+	}
+
+	// A successfully queued approval request has no account yet, but must be committed.
+	if name == "" {
+		return "", accounts.ErrNotFound
+	}
+
+	return name, nil
 }
 
 // provisionExternalAccount tries the preferred name, falling back without adopting an existing account.
@@ -265,7 +278,7 @@ WHERE issuer = ? AND subject = ?
 	return "", false, nil
 }
 
-// registerOrQueueIdentity provisions eligible users or records a pending identity for approval.
+// registerOrQueueIdentity provisions an eligible account or queues approval, returning an empty name for pending identities.
 func registerOrQueueIdentity(ctx context.Context, tx *sql.Tx, link accounts.IdentityLink, fallback string, registration bool) (string, error) {
 	eligible, err := registrationEligible(ctx, tx, link)
 	if err != nil {
@@ -274,10 +287,6 @@ func registerOrQueueIdentity(ctx context.Context, tx *sql.Tx, link accounts.Iden
 	if registration && eligible {
 		name, err := provisionExternalAccount(ctx, tx, link, fallback)
 		if err == nil {
-			if err := tx.Commit(); err != nil {
-				return "", err
-			}
-
 			return name, nil
 		}
 		if !errors.Is(err, accounts.ErrUsernameTaken) {
@@ -288,11 +297,7 @@ func registerOrQueueIdentity(ctx context.Context, tx *sql.Tx, link accounts.Iden
 	if err := queuePendingIdentity(ctx, tx, link); err != nil {
 		return "", err
 	}
-	if err := tx.Commit(); err != nil {
-		return "", err
-	}
-
-	return "", accounts.ErrNotFound
+	return "", nil
 }
 
 // registrationEligible checks initialization and identity revocation in the current transaction.
