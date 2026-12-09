@@ -102,11 +102,13 @@ func DecisionTimeline(api API, pages *Pages) http.HandlerFunc {
 		}
 
 		pages.render(r, w, http.StatusOK, pageData{
-			Title:    "Decision timeline",
-			Page:     "timeline",
-			User:     currentUser(r).Name,
-			Timeline: result,
-			Overview: overviewLinks(pages.prefix, "/bans/"+url.PathEscape(id)+"/timeline", page, result.NextPage, values, 0),
+			Title: "Decision timeline",
+			Page:  "timeline",
+			User:  currentUser(r).Name,
+			Content: timelineView{
+				Timeline: result,
+				Overview: overviewLinks(pages.prefix, "/bans/"+url.PathEscape(id)+"/timeline", page, result.NextPage, values, 0),
+			},
 		})
 	}
 }

@@ -7,7 +7,7 @@
         <p class="mt-2 text-sm leading-6 text-zinc-400">Independent notifications of detection incidents, manual actions and automatic ban expirations. Retry requests are subject to Warden's destination identity and eligibility checks.</p>
       </div>
       <a
-        href="{{.Cursor.Refresh}}"
+        href="{{.Content.Cursor.Refresh}}"
         aria-label="Refresh latest notification deliveries"
         title="Refresh latest notification deliveries"
         class="
@@ -27,7 +27,7 @@
         <tr><th scope="col" class="px-6 py-4">Notification</th><th scope="col" class="px-4 py-4">Destination</th><th scope="col" class="px-4 py-4">Status</th><th scope="col" class="px-4 py-4">Attempts</th><th scope="col" class="px-4 py-4">Timing</th><th scope="col" class="px-4 py-4">Actions</th></tr>
       </thead>
       <tbody class="divide-y divide-zinc-800">
-        {{range .Notifications.Items}}
+        {{range .Content.Notifications.Items}}
           <tr>
             <td class="px-6 py-4 text-zinc-300"><span class="break-all font-mono text-xs">{{.ID}}</span><p class="text-xs text-zinc-400">Event: {{.Kind}} <span class="break-all font-mono">{{.OccurrenceID}}</span></p></td>
             <td class="px-4 py-4 text-zinc-300 break-words">{{.Destination}}</td>
@@ -77,6 +77,6 @@
       </tbody>
     </table>
   </div>
-  {{template "cursor-pagination" .Cursor}}
+  {{template "cursor-pagination" .Content.Cursor}}
 </section>
 {{end}}

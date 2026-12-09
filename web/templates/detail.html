@@ -8,19 +8,19 @@
           mt-2 break-all font-mono text-xl font-semibold text-zinc-100 sm:text-2xl
         "
       >
-        {{.Ban.Decision.IP}}
+        {{.Content.Ban.Decision.IP}}
       </h2>
-      <p class="mt-2 break-all text-xs text-zinc-500">Decision ID: {{.Ban.Decision.ID}}</p>
+      <p class="mt-2 break-all text-xs text-zinc-500">Decision ID: {{.Content.Ban.Decision.ID}}</p>
     </div>
     <div class="flex flex-wrap items-center gap-3">
-      {{if eq .Ban.Decision.State "banned"}}
+      {{if eq .Content.Ban.Decision.State "banned"}}
         <span
           class="
             rounded-full border border-red-900/70 bg-red-950/30 px-3 py-1.5
             text-xs font-medium capitalize text-red-200
           "
         >
-          {{.Ban.Decision.State}}
+          {{.Content.Ban.Decision.State}}
         </span>
       {{else}}
         <span
@@ -29,11 +29,11 @@
             text-xs font-medium capitalize text-zinc-200
           "
         >
-          {{.Ban.Decision.State}}
+          {{.Content.Ban.Decision.State}}
         </span>
       {{end}}
       <span class="text-sm font-medium tabular-nums text-zinc-400">
-        Revision {{.Ban.Decision.Revision}}
+        Revision {{.Content.Ban.Decision.Revision}}
       </span>
     </div>
   </div>
@@ -59,22 +59,22 @@
     <dl class="grid flex-1 gap-4 text-sm sm:grid-cols-2">
       <div>
         <dt class="text-xs font-medium text-zinc-500">Expires</dt>
-        <dd class="mt-1 text-zinc-200">{{fmtTime .Ban.Decision.ExpiresAt}}</dd>
+        <dd class="mt-1 text-zinc-200">{{fmtTime .Content.Ban.Decision.ExpiresAt}}</dd>
       </div>
       <div>
         <dt class="text-xs font-medium text-zinc-500">Active sources</dt>
-        <dd class="mt-1 font-medium tabular-nums text-zinc-200">{{len .Ban.Sources}}</dd>
+        <dd class="mt-1 font-medium tabular-nums text-zinc-200">{{len .Content.Ban.Sources}}</dd>
       </div>
     </dl>
-    {{if eq .Ban.Decision.State "banned"}}
-      <form method="post" action="{{.Prefix}}/bans/{{.Ban.Decision.ID}}/release" class="grid gap-4">
+    {{if eq .Content.Ban.Decision.State "banned"}}
+      <form method="post" action="{{.Prefix}}/bans/{{.Content.Ban.Decision.ID}}/release" class="grid gap-4">
         <fieldset class="grid gap-2">
           <legend class="text-sm font-medium text-zinc-300">Release scope</legend>
           <label class="flex items-center gap-2 text-sm text-zinc-200"><input type="radio" name="scope" value="all"> All active destinations</label>
           <label class="flex items-center gap-2 text-sm text-zinc-200"><input type="radio" name="scope" value="selected" checked> Selected destinations only</label>
-          {{range .BanTargets}}<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="destinations" value="{{.Name}}" checked> {{.Name}}</label>{{end}}
+          {{range .Content.BanTargets}}<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="destinations" value="{{.Name}}" checked> {{.Name}}</label>{{end}}
         </fieldset>
-        {{template "notify-choices" .NotifyTargets}}
+        {{template "notify-choices" .Content.NotifyTargets}}
         <button
           type="submit"
           class="
@@ -105,9 +105,9 @@
       <h2 id="sources-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Active sources</h2>
       <p class="mt-2 text-sm leading-6 text-zinc-400">Independent reasons for the current decision.</p>
     </header>
-    {{if .Ban.Sources}}
+    {{if .Content.Ban.Sources}}
       <div class="divide-y divide-zinc-800 px-6 sm:px-8">
-        {{range .Ban.Sources}}
+        {{range .Content.Ban.Sources}}
           <article class="py-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h3 class="text-sm font-semibold capitalize text-zinc-200">{{.Kind}} · {{.Destination}}</h3>
@@ -149,9 +149,9 @@
       <h2 id="current-deliveries-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Current delivery</h2>
       <p class="mt-2 text-sm leading-6 text-zinc-400">Last known progress; acknowledgement does not prove downstream enforcement.</p>
     </header>
-    {{if .History.Current}}
+    {{if .Content.History.Current}}
       <div class="divide-y divide-zinc-800 px-6 sm:px-8">
-        {{range .History.Current}}
+        {{range .Content.History.Current}}
           <article data-delivery-destination="{{.Destination}}" class="min-w-0 py-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h3 class="min-w-0 break-all text-sm font-semibold text-zinc-200">{{.Destination}}</h3>
@@ -176,7 +176,7 @@
               </div>
             </dl>
             {{if eq .Progress.Status "exhausted"}}
-              <form method="post" action="{{$.Prefix}}/bans/{{$.Ban.Decision.ID}}/retry" class="mt-4">
+              <form method="post" action="{{$.Prefix}}/bans/{{$.Content.Ban.Decision.ID}}/retry" class="mt-4">
                 <input type="hidden" name="revision" value="{{.DesiredRevision}}">
                 <input type="hidden" name="destination" value="{{.Destination}}">
                 <button
@@ -224,9 +224,9 @@
       Recent source additions, edits and removals, even when the effective decision revision did not change.
     </p>
   </header>
-  {{if .Ban.SourceChanges}}
+  {{if .Content.Ban.SourceChanges}}
     <div class="divide-y divide-zinc-800 px-6 sm:px-8">
-      {{range .Ban.SourceChanges}}
+      {{range .Content.Ban.SourceChanges}}
         <div class="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
           <div class="min-w-0">
             <span class="font-semibold capitalize text-zinc-200">{{.Kind}} · {{.Action}} · {{.Destination}}</span>
@@ -248,7 +248,7 @@
   <h2 class="text-lg font-semibold text-zinc-100">Decision timeline</h2>
   <p class="mt-2 text-sm text-zinc-400">Source changes, effective decisions, expiries, delivery attempts, and explicit retries in recorded chronological order.</p>
   <a
-    href="{{.Prefix}}/bans/{{.Ban.Decision.ID}}/timeline"
+    href="{{.Prefix}}/bans/{{.Content.Ban.Decision.ID}}/timeline"
     class="
       mt-4 inline-flex rounded-lg border border-zinc-700 px-4 py-2
       text-sm font-medium text-cyan-400

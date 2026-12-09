@@ -210,7 +210,7 @@ type rotatingSessionRepository struct {
 
 // CreateLocalSession simulates a password change after verification but before session persistence.
 func (s rotatingSessionRepository) CreateLocalSession(ctx context.Context, tokenHash, username, credentialHash string, expires time.Time) error {
-	if err := s.Repository.ChangePassword(ctx, username, credentialHash, s.replacement); err != nil {
+	if err := s.ChangePassword(ctx, username, credentialHash, s.replacement); err != nil {
 		return err
 	}
 

@@ -44,15 +44,17 @@ func Dashboard(api API, pages *Pages) http.HandlerFunc {
 		cursor.NextLabel = "Next page"
 
 		pages.render(r, w, http.StatusOK, pageData{
-			Title:         "Active bans",
-			Page:          "dashboard",
-			User:          user.Name,
-			Bans:          bans.Items,
-			Cursor:        cursor,
-			BanTargets:    choices(catalog, "enforcement", catalog.Defaults.Destinations),
-			NotifyTargets: choices(catalog, "notification", catalog.Defaults.Notify),
-			ObserveOnly:   catalog.ObserveOnly,
-			Notice:        notices[values.Get("notice")],
+			Title:  "Active bans",
+			Page:   "dashboard",
+			User:   user.Name,
+			Notice: notices[values.Get("notice")],
+			Content: dashboardView{
+				Bans:          bans.Items,
+				Cursor:        cursor,
+				BanTargets:    choices(catalog, "enforcement", catalog.Defaults.Destinations),
+				NotifyTargets: choices(catalog, "notification", catalog.Defaults.Notify),
+				ObserveOnly:   catalog.ObserveOnly,
+			},
 		})
 	}
 }
@@ -92,21 +94,23 @@ func BanDetails(api API, pages *Pages) http.HandlerFunc {
 		}
 
 		pages.render(r, w, http.StatusOK, pageData{
-			BanTargets:    releaseChoices(catalog, latest.Sources),
-			NotifyTargets: choices(catalog, "notification", catalog.Defaults.Notify),
-			Title:         "Decision details",
-			Page:          "detail",
-			User:          user.Name,
-			Ban:           latest,
-			History: historyView(
-				pages.prefix,
-				id,
-				page,
-				through,
-				history.HistoryNextPage,
-				currentDeliveryViews(latest),
-				history.DeliveryHistory,
-			),
+			Title: "Decision details",
+			Page:  "detail",
+			User:  user.Name,
+			Content: banDetailView{
+				BanTargets:    releaseChoices(catalog, latest.Sources),
+				NotifyTargets: choices(catalog, "notification", catalog.Defaults.Notify),
+				Ban:           latest,
+				History: historyView(
+					pages.prefix,
+					id,
+					page,
+					through,
+					history.HistoryNextPage,
+					currentDeliveryViews(latest),
+					history.DeliveryHistory,
+				),
+			},
 		})
 	}
 }

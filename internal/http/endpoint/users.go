@@ -37,14 +37,16 @@ func Users(identity *auth.Service, pages *Pages) http.HandlerFunc {
 		}
 
 		pages.render(r, w, http.StatusOK, pageData{
-			Title:               "User administration",
-			Page:                "users",
-			User:                actor.Name,
-			Users:               users,
-			Links:               links,
-			Pending:             pending,
-			LocalLoginEnabled:   identity.LocalLoginEnabled(),
-			RegistrationEnabled: identity.RegistrationEnabled(),
+			Title: "User administration",
+			Page:  "users",
+			User:  actor.Name,
+			Content: usersView{
+				Users:               users,
+				Links:               links,
+				Pending:             pending,
+				LocalLoginEnabled:   identity.LocalLoginEnabled(),
+				RegistrationEnabled: identity.RegistrationEnabled(),
+			},
 		})
 	}
 }

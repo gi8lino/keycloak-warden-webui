@@ -17,7 +17,7 @@
         id="history-ip"
         name="ip"
         type="text"
-        value="{{.Overview.IP}}"
+        value="{{.Content.Overview.IP}}"
         maxlength="64"
         placeholder="203.0.113.42"
         autocomplete="off"
@@ -41,8 +41,8 @@
         "
       >
         <option value="">All states</option>
-        <option value="banned" {{if eq .Overview.State "banned"}}selected{{end}}>Banned</option>
-        <option value="unbanned" {{if eq .Overview.State "unbanned"}}selected{{end}}>Unbanned</option>
+        <option value="banned" {{if eq .Content.Overview.State "banned"}}selected{{end}}>Banned</option>
+        <option value="unbanned" {{if eq .Content.Overview.State "unbanned"}}selected{{end}}>Unbanned</option>
       </select>
     </label>
     <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
@@ -81,7 +81,7 @@
     </p>
   </header>
 
-  {{if .Revisions.Items}}
+  {{if .Content.Revisions.Items}}
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead
@@ -100,7 +100,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-zinc-800">
-          {{range .Revisions.Items}}
+          {{range .Content.Revisions.Items}}
             <tr class="hover:bg-zinc-800/60">
               <td class="break-words px-6 py-4 text-zinc-300">{{fmtTime .ChangedAt}}</td>
               <td class="px-6 py-4 font-mono text-xs font-medium text-zinc-100">{{.IPAddress}}</td>
@@ -161,13 +161,13 @@
       text-sm
     "
   >
-    <span class="text-zinc-400">Page {{.Overview.Page}}</span>
+    <span class="text-zinc-400">Page {{.Content.Overview.Page}}</span>
     <div class="flex gap-4">
-      {{if .Overview.Previous}}
-        <a href="{{.Overview.Previous}}" class="font-medium text-cyan-400 underline">Newer</a>
+      {{if .Content.Overview.Previous}}
+        <a href="{{.Content.Overview.Previous}}" class="font-medium text-cyan-400 underline">Newer</a>
       {{end}}
-      {{if .Overview.Next}}
-        <a href="{{.Overview.Next}}" class="font-medium text-cyan-400 underline">Older</a>
+      {{if .Content.Overview.Next}}
+        <a href="{{.Content.Overview.Next}}" class="font-medium text-cyan-400 underline">Older</a>
       {{end}}
     </div>
   </nav>

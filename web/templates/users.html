@@ -5,7 +5,7 @@
       <div class="min-w-0">
         <h2 id="administrators-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Administrators</h2>
         <p class="mt-2 text-sm leading-6 text-zinc-400">Accounts authorized to administer Warden.</p>
-        <p class="mt-1 text-sm leading-6 text-zinc-400">Local login: {{if .LocalLoginEnabled}}Enabled{{else}}Disabled{{end}}{{if ne .Mode "local"}} · Automatic registration: {{if .RegistrationEnabled}}Enabled{{else}}Disabled{{end}}{{end}}</p>
+        <p class="mt-1 text-sm leading-6 text-zinc-400">Local login: {{if .Content.LocalLoginEnabled}}Enabled{{else}}Disabled{{end}}{{if ne .Mode "local"}} · Automatic registration: {{if .Content.RegistrationEnabled}}Enabled{{else}}Disabled{{end}}{{end}}</p>
       </div>
       <span
         class="
@@ -17,7 +17,7 @@
       </span>
     </div>
   </header>
-  {{if .Users}}
+  {{if .Content.Users}}
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm" aria-labelledby="administrators-heading">
         <thead
@@ -35,7 +35,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-zinc-800">
-          {{range .Users}}
+          {{range .Content.Users}}
             <tr class="hover:bg-zinc-800/60">
               <th scope="row" class="break-words px-6 py-3 font-medium text-zinc-100">{{.Profile.Label .Username}}{{if ne (.Profile.Label .Username) .Username}}<span class="block text-xs text-zinc-500">{{.Username}}</span>{{end}}</th>
               <td class="px-6 py-3">
@@ -93,7 +93,7 @@
       </h2>
       <p class="mt-2 text-sm leading-6 text-zinc-400">Verified external identities linked to administrator accounts.</p>
     </header>
-    {{if .Links}}
+    {{if .Content.Links}}
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm" aria-labelledby="identities-heading">
           <thead
@@ -109,7 +109,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-zinc-800">
-            {{range .Links}}
+            {{range .Content.Links}}
               <tr class="hover:bg-zinc-800/60">
                 <th scope="row" class="break-words px-6 py-3 font-medium text-zinc-100">{{.Username}}</th>
                 <td class="break-all px-6 py-3 text-zinc-300">{{.Subject}}</td>
@@ -143,7 +143,7 @@
       <h2 id="pending-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Pending sign-ins</h2>
       <p class="mt-2 text-sm leading-6 text-zinc-400">Create a passwordless administrator or link the verified identity to an existing enabled account.</p>
     </header>
-    {{if .Pending}}
+    {{if .Content.Pending}}
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm" aria-labelledby="pending-heading">
           <thead
@@ -159,7 +159,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-zinc-800">
-            {{range $subject := .Pending}}
+            {{range $subject := .Content.Pending}}
               <tr class="hover:bg-zinc-800/60">
                 <th scope="row" class="break-all px-6 py-3 font-medium text-zinc-100">{{$subject}}</th>
                 <td class="px-6 py-3">
@@ -203,7 +203,7 @@
                       "
                     >
                       <option value="">Choose an account</option>
-                      {{range $.Users}}
+                      {{range $.Content.Users}}
                         {{if .Enabled}}
                           <option value="{{.Username}}">{{.Username}}</option>
                         {{end}}
@@ -230,7 +230,7 @@
   </section>
 {{end}}
 
-{{if .LocalLoginEnabled}}
+{{if .Content.LocalLoginEnabled}}
 <section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8" aria-labelledby="add-administrator-heading">
   <h2 id="add-administrator-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Add local administrator</h2>
   <p class="mt-2 text-sm leading-6 text-zinc-400">Create an administrator with a password for local sign-in.</p>

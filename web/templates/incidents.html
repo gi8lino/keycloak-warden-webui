@@ -6,7 +6,7 @@
       <p class="mt-2 max-w-3xl text-sm leading-6 text-zinc-400">Named rule threshold hits, including recording-only rules and hypothetical bans. Incidents are not proof of successful enforcement.</p>
     </div>
     <a
-      href="{{.Cursor.Refresh}}"
+      href="{{.Content.Cursor.Refresh}}"
       aria-label="Refresh latest incidents"
       title="Refresh latest incidents"
       class="
@@ -25,7 +25,7 @@
       <input
         id="incident-rule"
         name="rule"
-        value="{{.IncidentFilter.Rule}}"
+        value="{{.Content.IncidentFilter.Rule}}"
         maxlength="64"
         class="
           w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3
@@ -45,8 +45,8 @@
         "
       >
         <option value="">All events</option>
-        <option value="user" {{if eq .IncidentFilter.Kind "user"}}selected{{end}}>User</option>
-        <option value="admin" {{if eq .IncidentFilter.Kind "admin"}}selected{{end}}>Administrative</option>
+        <option value="user" {{if eq .Content.IncidentFilter.Kind "user"}}selected{{end}}>User</option>
+        <option value="admin" {{if eq .Content.IncidentFilter.Kind "admin"}}selected{{end}}>Administrative</option>
       </select>
     </label>
     <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
@@ -82,7 +82,7 @@
         <tr><th scope="col" class="px-6 py-4">Incident / time</th><th scope="col" class="px-4 py-4">Rule / event</th><th scope="col" class="px-4 py-4">Aggregation</th><th scope="col" class="px-4 py-4">Ban request</th></tr>
       </thead>
       <tbody class="divide-y divide-zinc-800">
-        {{range .Incidents.Items}}
+        {{range .Content.Incidents.Items}}
           <tr>
             <td class="px-6 py-4 text-zinc-300"><span class="break-all font-mono text-xs">{{.ID}}</span><br>{{fmtTime .At}}</td>
             <td class="px-4 py-4 text-zinc-300">
@@ -124,6 +124,6 @@
       </tbody>
     </table>
   </div>
-  {{template "cursor-pagination" .Cursor}}
+  {{template "cursor-pagination" .Content.Cursor}}
 </section>
 {{end}}

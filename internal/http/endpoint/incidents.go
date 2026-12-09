@@ -37,12 +37,14 @@ func Incidents(api API, pages *Pages) http.HandlerFunc {
 		}
 
 		pages.render(r, w, http.StatusOK, pageData{
-			Title:          "Incidents",
-			Page:           "incidents",
-			User:           currentUser(r).Name,
-			Incidents:      result,
-			IncidentFilter: filter,
-			Cursor:         cursorLinks(pages.prefix, "/incidents", "before-id", result.NextBeforeID, values),
+			Title: "Incidents",
+			Page:  "incidents",
+			User:  currentUser(r).Name,
+			Content: incidentsView{
+				Incidents:      result,
+				IncidentFilter: filter,
+				Cursor:         cursorLinks(pages.prefix, "/incidents", "before-id", result.NextBeforeID, values),
+			},
 		})
 	}
 }

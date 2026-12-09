@@ -14,7 +14,6 @@ import (
 	appkitauth "github.com/containeroo/appkit/auth"
 
 	themes "github.com/containeroo/themekit"
-	"github.com/gi8lino/keycloak-warden/pkg/client"
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/gi8lino/warden-webui/internal/http/auth"
@@ -46,7 +45,7 @@ type Pages struct {
 	logger *slog.Logger
 }
 
-// pageData supplies metadata and view data for one rendered HTML page.
+// pageData carries the common page metadata and the selected page-specific view.
 type pageData struct {
 	// Version identifies the running Web UI build.
 	Version string
@@ -70,60 +69,10 @@ type pageData struct {
 	Notice string
 	// Error is a safe operator-facing error message.
 	Error string
-	// Bans are Warden's current active decisions.
-	Bans []model.Record
-	// BanTargets lists selectable enforcement destinations.
-	BanTargets []destinationChoice
-	// NotifyTargets lists selectable notification destinations.
-	NotifyTargets []destinationChoice
-	// ObserveOnly disables new manual bans.
-	ObserveOnly bool
-	// Ban is the selected persisted decision.
-	Ban model.Record
-	// History provides navigation and current delivery progress for decision details.
-	History deliveryHistoryView
-	// Revisions contains one page of immutable ban and release changes.
-	Revisions model.RevisionPage
-	// DeliveryList contains one page of current destination reconciliation states.
-	DeliveryList model.DeliveryOverviewPage
-	// DeliveryHealth aggregates current status across every delivery page.
-	DeliveryHealth []model.DestinationHealth
-	// HealthUnavailable indicates the aggregate query failed.
-	HealthUnavailable bool
-	// Timeline contains the selected chronological audit page.
-	Timeline model.TimelinePage
-	// Incidents contains the selected page of detection incidents.
-	Incidents model.IncidentPage
-	// IncidentFilter retains the selected rule and event kind.
-	IncidentFilter client.IncidentFilter
-	// Notifications contains the selected notification delivery page.
-	Notifications model.NotificationPage
-	// NotificationID identifies the selected notification delivery.
-	NotificationID string
-	// NotificationAttempts contains the selected page of recorded sends.
-	NotificationAttempts model.NotificationAttemptPage
-	// Cursor provides navigation for cursor-paginated listings.
-	Cursor cursorNavigation
-	// Overview supplies filtering and pagination for cross-decision pages.
-	Overview overviewNavigation
 	// LocalUser permits local account actions only for local sessions.
 	LocalUser bool
-	// LocalLoginEnabled permits creation of local password accounts.
-	LocalLoginEnabled bool
-	// RegistrationEnabled indicates whether external accounts are automatically provisioned.
-	RegistrationEnabled bool
-	// Users lists administrator accounts on the administration page.
-	Users []accounts.LocalUser
-	// Links shows the verified identities assigned to accounts.
-	Links []accounts.IdentityLink
-	// Pending contains verified subjects awaiting a local account assignment.
-	Pending []string
-	// Maintenance contains the maintenance scheduler state.
-	Maintenance model.Maintenance
-	// Workers is the optional live status of Warden background workers.
-	Workers *model.Workers
-	// WorkersUnavailable explains why a worker snapshot could not be read.
-	WorkersUnavailable string
+	// Content holds the typed view for the selected page, or nil for metadata-only pages.
+	Content any
 }
 
 // NewPages parses HTML templates once during startup.

@@ -19,10 +19,10 @@
           text-zinc-200
         "
       >
-        {{len .Bans}} on this page
+        {{len .Content.Bans}} on this page
       </span>
       <a
-        href="{{.Cursor.Refresh}}" class="font-medium text-cyan-400 underline">Refresh</a>
+        href="{{.Content.Cursor.Refresh}}" class="font-medium text-cyan-400 underline">Refresh</a>
       <a
         href="{{.Prefix}}/incidents"
         class="
@@ -33,9 +33,9 @@
       >View incidents</a>
     </div>
   </header>
-  {{if .Bans}}
+  {{if .Content.Bans}}
     <div class="grid gap-3 p-4 md:hidden">
-      {{range .Bans}}
+      {{range .Content.Bans}}
         <article class="rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <p class="min-w-0 break-all font-mono text-sm font-semibold text-zinc-100">{{.Decision.IP}}</p>
@@ -93,7 +93,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-zinc-800">
-          {{range .Bans}}
+          {{range .Content.Bans}}
             <tr class="transition-all duration-150 hover:bg-zinc-800/60">
               <td class="px-6 py-4 font-mono text-xs font-medium text-zinc-100">{{.Decision.IP}}</td>
               <td class="px-6 py-4">
@@ -159,7 +159,7 @@
       </a>
     </div>
   {{end}}
-  {{template "cursor-pagination" .Cursor}}
+  {{template "cursor-pagination" .Content.Cursor}}
 </section>
 <section
   id="create-ban"
@@ -171,7 +171,7 @@
     <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Manual ban</h2>
     <p class="mt-2 text-sm leading-6 text-zinc-400">Create or extend a block directly through Warden.</p>
   </div>
-  {{if .ObserveOnly}}<p class="text-sm text-zinc-400">Manual bans are disabled in observe-only mode.</p>{{else if not .BanTargets}}<p class="text-sm text-zinc-400">No enforcement destinations are configured.</p>{{else}}
+  {{if .Content.ObserveOnly}}<p class="text-sm text-zinc-400">Manual bans are disabled in observe-only mode.</p>{{else if not .Content.BanTargets}}<p class="text-sm text-zinc-400">No enforcement destinations are configured.</p>{{else}}
   <form method="post" action="{{.Prefix}}/bans" class="grid gap-6 sm:grid-cols-2">
     <label class="grid self-start gap-2 text-sm font-medium text-zinc-300" for="ban-ip">
       IP address
@@ -239,7 +239,7 @@
     <fieldset class="min-w-0 sm:col-span-2">
       <legend class="mb-3 text-sm font-medium text-zinc-300">Enforcement destinations</legend>
       <div class="grid gap-3 sm:grid-cols-2">
-        {{range .BanTargets}}
+        {{range .Content.BanTargets}}
           <label
             class="
               flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-zinc-700
@@ -265,7 +265,7 @@
       </div>
     </fieldset>
     <div class="min-w-0 sm:col-span-2">
-      {{template "notify-choices" .NotifyTargets}}
+      {{template "notify-choices" .Content.NotifyTargets}}
     </div>
     <div class="sm:col-span-2">
       <button

@@ -5,46 +5,46 @@
     <p class="mt-2 text-sm leading-6 text-zinc-400">Live Warden snapshot of enforcement, notification delivery and scheduled maintenance.</p>
   </header>
   <div class="p-6 sm:p-8">
-    {{if .Workers}}
+    {{if .Content.Workers}}
       <div class="grid gap-6 lg:grid-cols-2">
         <div class="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
           <h3 class="font-semibold text-zinc-100">Enforcement</h3>
           <p class="mt-1 text-sm text-zinc-400">Ban expiry and enforcement delivery</p>
           <dl class="mt-4 divide-y divide-zinc-800 text-sm">
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.State}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Enforcement.StartedAt}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Active bans</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.ActiveBans}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Pending deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.PendingDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Retrying deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.RetryingDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Exhausted deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Enforcement.ExhaustedDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Next deadline</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Enforcement.NextDeadline}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last delivery attempt</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Enforcement.LastAttemptAt}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Enforcement.State}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Enforcement.StartedAt}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Active bans</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Enforcement.ActiveBans}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Pending deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Enforcement.PendingDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Retrying deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Enforcement.RetryingDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Exhausted deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Enforcement.ExhaustedDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Next deadline</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Enforcement.NextDeadline}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last delivery attempt</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Enforcement.LastAttemptAt}}</dd></div>
           </dl>
         </div>
         <div class="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
           <h3 class="font-semibold text-zinc-100">Notifications</h3>
           <p class="mt-1 text-sm text-zinc-400">Occurrence notification delivery</p>
           <dl class="mt-4 divide-y divide-zinc-800 text-sm">
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{if .Workers.Notifications.Runtime}}{{.Workers.Notifications.Runtime.State}}{{else}}Not configured{{end}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{if .Workers.Notifications.Runtime}}{{fmtTime .Workers.Notifications.Runtime.StartedAt}}{{else}}—{{end}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Delivered</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.Delivered}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Pending deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.PendingDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Retrying deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.RetryingDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Exhausted deliveries</dt><dd class="font-medium text-zinc-100">{{.Workers.Notifications.ExhaustedDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Next deadline</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Notifications.NextDeadline}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last delivery attempt</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Notifications.LastAttemptAt}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{if .Content.Workers.Notifications.Runtime}}{{.Content.Workers.Notifications.Runtime.State}}{{else}}Not configured{{end}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{if .Content.Workers.Notifications.Runtime}}{{fmtTime .Content.Workers.Notifications.Runtime.StartedAt}}{{else}}—{{end}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Delivered</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Notifications.Delivered}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Pending deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Notifications.PendingDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Retrying deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Notifications.RetryingDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Exhausted deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Notifications.ExhaustedDeliveries}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Next deadline</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Notifications.NextDeadline}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last delivery attempt</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Notifications.LastAttemptAt}}</dd></div>
           </dl>
         </div>
         <div class="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
           <h3 class="font-semibold text-zinc-100">Maintenance</h3>
           <p class="mt-1 text-sm text-zinc-400">Scheduled retention cleanup and SQLite optimization</p>
           <dl class="mt-4 divide-y divide-zinc-800 text-sm">
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Workers.Maintenance.State}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Maintenance.StartedAt}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Prune interval</dt><dd class="text-zinc-200">{{.Workers.Maintenance.PruneInterval}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Optimize interval</dt><dd class="text-zinc-200">{{.Workers.Maintenance.OptimizeInterval}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last prune success</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Maintenance.Prune.LastSuccessAt}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last optimize success</dt><dd class="text-right text-zinc-200">{{fmtTime .Workers.Maintenance.Optimize.LastSuccessAt}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Maintenance.State}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Maintenance.StartedAt}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Prune interval</dt><dd class="text-zinc-200">{{.Content.Workers.Maintenance.PruneInterval}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Optimize interval</dt><dd class="text-zinc-200">{{.Content.Workers.Maintenance.OptimizeInterval}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last prune success</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Maintenance.Prune.LastSuccessAt}}</dd></div>
+            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last optimize success</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Maintenance.Optimize.LastSuccessAt}}</dd></div>
           </dl>
         </div>
       </div>
@@ -56,7 +56,7 @@
           text-sm text-zinc-400
         "
         role="status"
-      >{{.WorkersUnavailable}}</p>
+      >{{.Content.WorkersUnavailable}}</p>
     {{end}}
   </div>
 </section>
@@ -93,25 +93,25 @@
     <dl class="mt-6 divide-y divide-zinc-800 border-y border-zinc-800 text-sm">
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Interval</dt>
-        <dd class="font-medium text-zinc-200">{{.Maintenance.PruneInterval}}</dd>
+        <dd class="font-medium text-zinc-200">{{.Content.Maintenance.PruneInterval}}</dd>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Observation retention</dt>
-        <dd class="font-medium text-zinc-200">{{if .Maintenance.ObservationRetention}}{{.Maintenance.ObservationRetention}}{{else}}—{{end}}</dd>
+        <dd class="font-medium text-zinc-200">{{if .Content.Maintenance.ObservationRetention}}{{.Content.Maintenance.ObservationRetention}}{{else}}—{{end}}</dd>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">History retention</dt>
-        <dd class="font-medium text-zinc-200">{{if .Maintenance.IncidentRetention}}{{.Maintenance.IncidentRetention}}{{else}}—{{end}}</dd>
+        <dd class="font-medium text-zinc-200">{{if .Content.Maintenance.IncidentRetention}}{{.Content.Maintenance.IncidentRetention}}{{else}}—{{end}}</dd>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Status</dt>
-        <dd class="font-medium text-zinc-200">{{if .Maintenance.Prune.Running}}Running{{else}}Idle{{end}}</dd>
+        <dd class="font-medium text-zinc-200">{{if .Content.Maintenance.Prune.Running}}Running{{else}}Idle{{end}}</dd>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Last attempt</dt>
         <dd class="text-right text-zinc-200">
-          {{if .Maintenance.Prune.LastAttemptAt}}
-            {{fmtTime .Maintenance.Prune.LastAttemptAt}}
+          {{if .Content.Maintenance.Prune.LastAttemptAt}}
+            {{fmtTime .Content.Maintenance.Prune.LastAttemptAt}}
           {{else}}
             Not yet run
           {{end}}
@@ -120,15 +120,15 @@
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Last success</dt>
         <dd class="text-right text-zinc-200">
-          {{if .Maintenance.Prune.LastSuccessAt}}
-            {{fmtTime .Maintenance.Prune.LastSuccessAt}}
+          {{if .Content.Maintenance.Prune.LastSuccessAt}}
+            {{fmtTime .Content.Maintenance.Prune.LastSuccessAt}}
           {{else}}
             Not yet run
           {{end}}
         </dd>
       </div>
     </dl>
-    {{if .Maintenance.Prune.LastError}}
+    {{if .Content.Maintenance.Prune.LastError}}
       <div
         class="
           mt-4 flex items-start gap-3 rounded-lg border border-red-900/60 bg-red-950/30 p-3
@@ -137,13 +137,13 @@
         role="alert"
       >
         {{template "icon-alert"}}
-        <span class="min-w-0 break-words">{{.Maintenance.Prune.LastError}}</span>
+        <span class="min-w-0 break-words">{{.Content.Maintenance.Prune.LastError}}</span>
       </div>
     {{end}}
     <form method="post" action="{{.Prefix}}/maintenance/prune" class="mt-6">
       <button
         type="submit"
-        {{if .Maintenance.Prune.Running}}disabled{{end}}
+        {{if .Content.Maintenance.Prune.Running}}disabled{{end}}
         class="
           inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5
           text-sm font-semibold text-zinc-950
@@ -177,19 +177,19 @@
     <dl class="mt-6 divide-y divide-zinc-800 border-y border-zinc-800 text-sm">
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Interval</dt>
-        <dd class="font-medium text-zinc-200">{{.Maintenance.OptimizeInterval}}</dd>
+        <dd class="font-medium text-zinc-200">{{.Content.Maintenance.OptimizeInterval}}</dd>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Status</dt>
         <dd class="font-medium text-zinc-200">
-          {{if .Maintenance.Optimize.Running}}Running{{else}}Idle{{end}}
+          {{if .Content.Maintenance.Optimize.Running}}Running{{else}}Idle{{end}}
         </dd>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Last attempt</dt>
         <dd class="text-right text-zinc-200">
-          {{if .Maintenance.Optimize.LastAttemptAt}}
-            {{fmtTime .Maintenance.Optimize.LastAttemptAt}}
+          {{if .Content.Maintenance.Optimize.LastAttemptAt}}
+            {{fmtTime .Content.Maintenance.Optimize.LastAttemptAt}}
           {{else}}
             Not yet run
           {{end}}
@@ -198,15 +198,15 @@
       <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <dt class="text-zinc-400">Last success</dt>
         <dd class="text-right text-zinc-200">
-          {{if .Maintenance.Optimize.LastSuccessAt}}
-            {{fmtTime .Maintenance.Optimize.LastSuccessAt}}
+          {{if .Content.Maintenance.Optimize.LastSuccessAt}}
+            {{fmtTime .Content.Maintenance.Optimize.LastSuccessAt}}
           {{else}}
             Not yet run
           {{end}}
         </dd>
       </div>
     </dl>
-    {{if .Maintenance.Optimize.LastError}}
+    {{if .Content.Maintenance.Optimize.LastError}}
       <div
         class="
           mt-4 flex items-start gap-3 rounded-lg border border-red-900/60 bg-red-950/30 p-3
@@ -215,13 +215,13 @@
         role="alert"
       >
         {{template "icon-alert"}}
-        <span class="min-w-0 break-words">{{.Maintenance.Optimize.LastError}}</span>
+        <span class="min-w-0 break-words">{{.Content.Maintenance.Optimize.LastError}}</span>
       </div>
     {{end}}
     <form method="post" action="{{.Prefix}}/maintenance/optimize" class="mt-6">
       <button
         type="submit"
-        {{if .Maintenance.Optimize.Running}}disabled{{end}}
+        {{if .Content.Maintenance.Optimize.Running}}disabled{{end}}
         class="
           inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5
           text-sm font-semibold text-zinc-950

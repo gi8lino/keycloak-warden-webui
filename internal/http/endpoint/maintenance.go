@@ -23,13 +23,15 @@ func Maintenance(api API, pages *Pages) http.HandlerFunc {
 		notice := maintenanceNotice(r.URL.Query().Get("done"))
 
 		pages.render(r, w, http.StatusOK, pageData{
-			Title:              "Database maintenance",
-			Page:               "maintenance",
-			User:               user.Name,
-			Maintenance:        status,
-			Workers:            workerView,
-			WorkersUnavailable: workerMessage,
-			Notice:             notice,
+			Title:  "Database maintenance",
+			Page:   "maintenance",
+			User:   user.Name,
+			Notice: notice,
+			Content: maintenanceView{
+				Maintenance:        status,
+				Workers:            workerView,
+				WorkersUnavailable: workerMessage,
+			},
 		})
 	}
 }

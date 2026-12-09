@@ -1,14 +1,14 @@
 {{define "timeline"}}
 <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70">
   <header class="border-b border-zinc-800 p-6 sm:p-8">
-    <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Recorded activity · {{.Timeline.IP}}</h2>
+    <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Recorded activity · {{.Content.Timeline.IP}}</h2>
     <p class="mt-2 text-sm leading-6 text-zinc-400">Newest first. Only recorded facts are shown; older events may predate the audit journals. Deadlines are not proof of an actual release. Pages reflect live data; refresh to see new events.</p>
     <div class="mt-4">
-      <a href="{{.Prefix}}/bans/{{.Timeline.DecisionID}}" class="text-sm font-medium text-cyan-400 underline">Back to decision details</a>
+      <a href="{{.Prefix}}/bans/{{.Content.Timeline.DecisionID}}" class="text-sm font-medium text-cyan-400 underline">Back to decision details</a>
     </div>
   </header>
   <ol class="divide-y divide-zinc-800 px-6">
-    {{range .Timeline.Items}}
+    {{range .Content.Timeline.Items}}
       <li class="py-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h3 class="font-semibold capitalize text-zinc-200">{{.Kind}} · {{if .SourceKind}}{{.SourceKind}} · {{end}}{{.Action}}{{if .State}} · {{.State}}{{end}}</h3>
@@ -35,11 +35,11 @@
     text-sm
   "
 >
-  <span class="text-zinc-400">Page {{.Overview.Page}}</span>
+  <span class="text-zinc-400">Page {{.Content.Overview.Page}}</span>
   <div class="flex gap-4">
-    <a href="{{.Overview.Refresh}}" class="text-cyan-400 underline">Latest</a>
-    {{if .Overview.Previous}}<a href="{{.Overview.Previous}}" class="text-cyan-400 underline">Newer</a>{{end}}
-    {{if .Overview.Next}}<a href="{{.Overview.Next}}" class="text-cyan-400 underline">Older</a>{{end}}
+    <a href="{{.Content.Overview.Refresh}}" class="text-cyan-400 underline">Latest</a>
+    {{if .Content.Overview.Previous}}<a href="{{.Content.Overview.Previous}}" class="text-cyan-400 underline">Newer</a>{{end}}
+    {{if .Content.Overview.Next}}<a href="{{.Content.Overview.Next}}" class="text-cyan-400 underline">Older</a>{{end}}
   </div>
 </nav>
 {{end}}

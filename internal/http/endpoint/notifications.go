@@ -27,12 +27,14 @@ func Notifications(api API, pages *Pages) http.HandlerFunc {
 		}
 
 		pages.render(r, w, http.StatusOK, pageData{
-			Title:         "Notifications",
-			Page:          "notifications",
-			User:          currentUser(r).Name,
-			Notice:        notice,
-			Notifications: result,
-			Cursor:        cursorLinks(pages.prefix, "/notifications", "before-id", result.NextBeforeID, values),
+			Title:  "Notifications",
+			Page:   "notifications",
+			User:   currentUser(r).Name,
+			Notice: notice,
+			Content: notificationsView{
+				Notifications: result,
+				Cursor:        cursorLinks(pages.prefix, "/notifications", "before-id", result.NextBeforeID, values),
+			},
 		})
 	}
 }
@@ -60,12 +62,14 @@ func NotificationAttempts(api API, pages *Pages) http.HandlerFunc {
 
 		path := "/notifications/" + id + "/attempts"
 		pages.render(r, w, http.StatusOK, pageData{
-			Title:                "Notification attempts",
-			Page:                 "notification-attempts",
-			User:                 currentUser(r).Name,
-			NotificationID:       id,
-			NotificationAttempts: result,
-			Cursor:               cursorLinks(pages.prefix, path, "before-number", attemptCursor(result.NextBeforeNumber), values),
+			Title: "Notification attempts",
+			Page:  "notification-attempts",
+			User:  currentUser(r).Name,
+			Content: notificationAttemptsView{
+				NotificationID:       id,
+				NotificationAttempts: result,
+				Cursor:               cursorLinks(pages.prefix, path, "before-number", attemptCursor(result.NextBeforeNumber), values),
+			},
 		})
 	}
 }

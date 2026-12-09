@@ -9,16 +9,16 @@
     <h2 id="delivery-health-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Destination health</h2>
     <p class="mt-2 text-sm leading-6 text-zinc-400">Across all current revisions, independent of the filters below. Exhausted releases are listed first.</p>
   </header>
-  {{if .HealthUnavailable}}
+  {{if .Content.HealthUnavailable}}
     <p class="px-6 py-4 text-sm text-zinc-400">Destination health is unavailable. Current delivery rows are shown below.</p>
-  {{else if .DeliveryHealth}}
+  {{else if .Content.DeliveryHealth}}
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="bg-zinc-800/60 text-xs font-semibold text-zinc-400">
           <tr><th scope="col" class="px-6 py-4">Destination</th><th scope="col" class="px-4 py-4">Pending</th><th scope="col" class="px-4 py-4">Retrying</th><th scope="col" class="px-4 py-4">Exhausted</th><th scope="col" class="px-4 py-4">Failed unbans</th><th scope="col" class="px-4 py-4">Exhausted unbans</th><th scope="col" class="px-4 py-4">Delivered</th></tr>
         </thead>
         <tbody class="divide-y divide-zinc-800">
-          {{range .DeliveryHealth}}
+          {{range .Content.DeliveryHealth}}
             <tr>
               <th scope="row" class="px-6 py-4 break-all text-zinc-200"><a class="text-cyan-400 underline" href="{{$.Prefix}}/deliveries?destination={{.Destination | urlquery}}">{{.Destination}}</a></th>
               <td class="px-4 py-4 tabular-nums text-zinc-300">{{.Pending}}</td>
@@ -56,7 +56,7 @@
       </p>
     </div>
     <a
-      href="{{.Overview.Refresh}}"
+      href="{{.Content.Overview.Refresh}}"
       aria-label="Refresh latest deliveries"
       title="Refresh latest deliveries"
       class="
@@ -83,10 +83,10 @@
         "
       >
         <option value="">All statuses</option>
-        <option value="pending" {{if eq .Overview.Status "pending"}}selected{{end}}>Pending</option>
-        <option value="retrying" {{if eq .Overview.Status "retrying"}}selected{{end}}>Retrying</option>
-        <option value="exhausted" {{if eq .Overview.Status "exhausted"}}selected{{end}}>Exhausted</option>
-        <option value="delivered" {{if eq .Overview.Status "delivered"}}selected{{end}}>Delivered</option>
+        <option value="pending" {{if eq .Content.Overview.Status "pending"}}selected{{end}}>Pending</option>
+        <option value="retrying" {{if eq .Content.Overview.Status "retrying"}}selected{{end}}>Retrying</option>
+        <option value="exhausted" {{if eq .Content.Overview.Status "exhausted"}}selected{{end}}>Exhausted</option>
+        <option value="delivered" {{if eq .Content.Overview.Status "delivered"}}selected{{end}}>Delivered</option>
       </select>
     </label>
     <label class="grid gap-2 text-sm font-medium text-zinc-300" for="deliveries-destination">
@@ -95,7 +95,7 @@
         id="deliveries-destination"
         name="destination"
         type="text"
-        value="{{.Overview.Destination}}"
+        value="{{.Content.Overview.Destination}}"
         maxlength="128"
         placeholder="receiver"
         autocomplete="off"
@@ -132,7 +132,7 @@
     </p>
   </header>
 
-  {{if .DeliveryList.Items}}
+  {{if .Content.DeliveryList.Items}}
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead
@@ -151,7 +151,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-zinc-800">
-          {{range .DeliveryList.Items}}
+          {{range .Content.DeliveryList.Items}}
             <tr class="hover:bg-zinc-800/60">
               <td class="px-6 py-4 font-mono text-xs font-medium text-zinc-100">{{.IPAddress}}</td>
               <td class="px-6 py-4 break-all font-medium text-zinc-200">{{.Destination}}</td>
@@ -224,13 +224,13 @@
       text-sm
     "
   >
-    <span class="text-zinc-400">Page {{.Overview.Page}}</span>
+    <span class="text-zinc-400">Page {{.Content.Overview.Page}}</span>
     <div class="flex gap-4">
-      {{if .Overview.Previous}}
-        <a href="{{.Overview.Previous}}" class="font-medium text-cyan-400 underline">Newer</a>
+      {{if .Content.Overview.Previous}}
+        <a href="{{.Content.Overview.Previous}}" class="font-medium text-cyan-400 underline">Newer</a>
       {{end}}
-      {{if .Overview.Next}}
-        <a href="{{.Overview.Next}}" class="font-medium text-cyan-400 underline">Older</a>
+      {{if .Content.Overview.Next}}
+        <a href="{{.Content.Overview.Next}}" class="font-medium text-cyan-400 underline">Older</a>
       {{end}}
     </div>
   </nav>
