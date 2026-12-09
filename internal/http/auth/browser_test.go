@@ -12,7 +12,6 @@ import (
 	"time"
 
 	appkitauth "github.com/containeroo/appkit/auth"
-	"github.com/containeroo/appkit/auth/session"
 	"github.com/gi8lino/warden-webui/internal/accounts"
 	"github.com/gi8lino/warden-webui/internal/sqlite"
 	"github.com/stretchr/testify/assert"
@@ -263,11 +262,13 @@ func TestSetupState(t *testing.T) {
 		t.Parallel()
 
 		store := authStore(t)
-		service, err := New(t.Context(), localConfig(), store)
-		require.NoError(t, err)
-
 		failure := errors.New("session persistence unavailable")
-		service.sessions.Store = failingSessionStore{Store: service.sessions.Store, err: failure}
+		repository := &failingLocalSessionRepository{
+			Repository: store,
+			err:        failure,
+		}
+		service, err := New(t.Context(), localConfig(), repository)
+		require.NoError(t, err)
 
 		response := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodPost, "/setup", nil).WithContext(t.Context())
@@ -282,7 +283,8 @@ func TestSetupState(t *testing.T) {
 		assert.False(t, required)
 		require.ErrorIs(t, service.SetupLocal(httptest.NewRecorder(), request, testSetupToken, "other", "correct-password"), accounts.ErrSetupComplete)
 
-		// The regular login manager still uses the healthy session store.
+		// Once session persistence recovers, the committed administrator can sign in.
+		repository.err = nil
 		login := httptest.NewRecorder()
 		require.NoError(t, service.SignInLocal(login, request, "admin", "correct-password"))
 		require.Len(t, login.Result().Cookies(), 1)
@@ -309,17 +311,21 @@ func TestSetupState(t *testing.T) {
 	})
 }
 
-// failingSessionStore injects a session-write failure while preserving reads and revocation.
-type failingSessionStore struct {
-	// Store delegates session lookup and revocation to the real persistence adapter.
-	session.Store[User]
-	// err is the failure returned when setup tries to persist its first session.
+// failingLocalSessionRepository injects a local session-write failure while preserving other persistence operations.
+type failingLocalSessionRepository struct {
+	// Repository delegates account and session operations to the real database.
+	Repository
+	// err is the failure returned during local session creation until persistence recovers.
 	err error
 }
 
-// Create simulates unavailable session persistence after the administrator has committed.
-func (s failingSessionStore) Create(context.Context, string, User, time.Time) error {
-	return s.err
+// CreateLocalSession simulates unavailable session persistence or delegates to the credential-bound insertion.
+func (s *failingLocalSessionRepository) CreateLocalSession(ctx context.Context, tokenHash, username, credentialHash string, expires time.Time) error {
+	if s.err != nil {
+		return s.err
+	}
+
+	return s.Repository.CreateLocalSession(ctx, tokenHash, username, credentialHash, expires)
 }
 
 func TestProxyRecoveryLogin(t *testing.T) {
