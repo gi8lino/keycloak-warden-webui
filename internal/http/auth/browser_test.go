@@ -52,6 +52,16 @@ func localConfig() Config {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
+	t.Run("rejects missing logger", func(t *testing.T) {
+		t.Parallel()
+
+		cfg := localConfig()
+		cfg.Logger = nil
+		_, err := New(t.Context(), cfg, authStore(t))
+
+		require.ErrorContains(t, err, "authentication logger is required")
+	})
+
 	t.Run("rejects unauthenticated mode", func(t *testing.T) {
 		t.Parallel()
 

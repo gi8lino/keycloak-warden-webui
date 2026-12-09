@@ -3,6 +3,7 @@ package bootstrap
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/gi8lino/keycloak-warden/pkg/client"
@@ -36,8 +37,7 @@ func NewInfrastructure(ctx context.Context, cfg cli.Flags) (*Infrastructure, err
 
 	warden, err := client.New(cfg.WardenURL, cfg.WardenToken, options...)
 	if err != nil {
-		_ = store.Close()
-		return nil, fmt.Errorf("configure Warden API client: %w", err)
+		return nil, errors.Join(fmt.Errorf("configure Warden API client: %w", err), store.Close())
 	}
 
 	return &Infrastructure{
