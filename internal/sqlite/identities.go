@@ -170,58 +170,12 @@ func (s *Store) ResolveExternalAccount(
 	}
 	defer tx.Rollback() // nolint:errcheck
 
-	// Recheck ownership in the transaction, including disabled accounts.
-	var enabled bool
-	err = tx.QueryRowContext(ctx, `
-SELECT username, enabled
-FROM identity_links JOIN local_users USING (username)
-WHERE issuer = ? AND subject = ?
-`, link.Issuer, link.Subject).Scan(&name, &enabled)
-	if err == nil {
-		if !enabled {
-			return "", accounts.ErrNotFound
-		}
-		return name, nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return "", err
+	name, found, err := resolveLinkedAccount(ctx, tx, link)
+	if err != nil || found {
+		return name, err
 	}
 
-	var eligible bool
-	if err := tx.QueryRowContext(ctx, `
-SELECT EXISTS (SELECT 1 FROM local_users WHERE id = 1)
-   AND NOT EXISTS (SELECT 1 FROM revoked_identities WHERE issuer = ? AND subject = ?)
-`, link.Issuer, link.Subject).Scan(&eligible); err != nil {
-		return "", err
-	}
-
-	if registration && eligible {
-		name, err := provisionExternalAccount(ctx, tx, link, fallback)
-		if err == nil {
-			if err := tx.Commit(); err != nil {
-				return "", err
-			}
-
-			return name, nil
-		}
-		if !errors.Is(err, accounts.ErrUsernameTaken) {
-			return "", err
-		}
-	}
-
-	if _, err := tx.ExecContext(ctx, `
-INSERT INTO pending_identities (issuer, subject)
-SELECT ?, ?
-WHERE EXISTS (SELECT 1 FROM local_users WHERE id = 1)
-ON CONFLICT DO NOTHING
-`, link.Issuer, link.Subject); err != nil {
-		return "", err
-	}
-	if err := tx.Commit(); err != nil {
-		return "", err
-	}
-
-	return "", accounts.ErrNotFound
+	return registerOrQueueIdentity(ctx, tx, link, fallback, registration)
 }
 
 // provisionExternalAccount tries the preferred name, falling back without adopting an existing account.
@@ -287,4 +241,82 @@ INSERT INTO identity_links (issuer, subject, username) VALUES (?, ?, ?)
 `, link.Issuer, link.Subject, link.Username)
 
 	return err
+}
+
+// resolveLinkedAccount rechecks ownership under the write transaction, including disabled accounts.
+func resolveLinkedAccount(ctx context.Context, tx *sql.Tx, link accounts.IdentityLink) (string, bool, error) {
+	var name string
+	var enabled bool
+	err := tx.QueryRowContext(ctx, `
+SELECT username, enabled
+FROM identity_links JOIN local_users USING (username)
+WHERE issuer = ? AND subject = ?
+`, link.Issuer, link.Subject).Scan(&name, &enabled)
+	if err == nil {
+		if !enabled {
+			return "", true, accounts.ErrNotFound
+		}
+		return name, true, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", false, err
+	}
+
+	return "", false, nil
+}
+
+// registerOrQueueIdentity provisions eligible users or records a pending identity for approval.
+func registerOrQueueIdentity(ctx context.Context, tx *sql.Tx, link accounts.IdentityLink, fallback string, registration bool) (string, error) {
+	eligible, err := registrationEligible(ctx, tx, link)
+	if err != nil {
+		return "", err
+	}
+	if registration && eligible {
+		name, err := provisionExternalAccount(ctx, tx, link, fallback)
+		if err == nil {
+			if err := tx.Commit(); err != nil {
+				return "", err
+			}
+
+			return name, nil
+		}
+		if !errors.Is(err, accounts.ErrUsernameTaken) {
+			return "", err
+		}
+	}
+
+	if err := queuePendingIdentity(ctx, tx, link); err != nil {
+		return "", err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", err
+	}
+
+	return "", accounts.ErrNotFound
+}
+
+// registrationEligible checks initialization and identity revocation in the current transaction.
+func registrationEligible(ctx context.Context, tx *sql.Tx, link accounts.IdentityLink) (bool, error) {
+	var eligible bool
+	if err := tx.QueryRowContext(ctx, `
+SELECT EXISTS (SELECT 1 FROM local_users WHERE id = 1)
+   AND NOT EXISTS (SELECT 1 FROM revoked_identities WHERE issuer = ? AND subject = ?)
+`, link.Issuer, link.Subject).Scan(&eligible); err != nil {
+		return false, err
+	}
+
+	return eligible, nil
+}
+
+// queuePendingIdentity records a verified subject only after initial setup.
+func queuePendingIdentity(ctx context.Context, tx *sql.Tx, link accounts.IdentityLink) error {
+	if _, err := tx.ExecContext(ctx, `
+INSERT INTO pending_identities (issuer, subject)
+SELECT ?, ?
+WHERE EXISTS (SELECT 1 FROM local_users WHERE id = 1)
+ON CONFLICT DO NOTHING
+`, link.Issuer, link.Subject); err != nil {
+		return err
+	}
+	return nil
 }
