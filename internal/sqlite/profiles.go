@@ -23,23 +23,44 @@ FROM local_users WHERE username = ? AND enabled
 
 // SyncExternalProfile updates changed provider fields without overwriting the user's override.
 func (s *Store) SyncExternalProfile(ctx context.Context, link accounts.IdentityLink, email, name string) error {
-	// Avoid taking a SQLite write lock when the provider attributes are unchanged.
-	profile, err := s.AccountProfile(ctx, link.Username)
+	// Check the mapping and apply changed fields in the same transaction, including no-op updates.
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	if (email == "" || email == profile.Email) && (name == "" || name == profile.DisplayName) {
+	defer tx.Rollback() // nolint:errcheck
+
+	var profile accounts.Profile
+	err = tx.QueryRowContext(ctx, `
+SELECT u.email, u.display_name
+FROM local_users u JOIN identity_links i USING (username)
+WHERE u.username = ? AND u.enabled AND i.issuer = ? AND i.subject = ?
+`, link.Username, link.Issuer, link.Subject).Scan(&profile.Email, &profile.DisplayName)
+	if errors.Is(err, sql.ErrNoRows) {
+		return accounts.ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if profileUnchanged(profile, email, name) {
 		return nil
 	}
-	_, err = s.db.ExecContext(ctx, `
+
+	if _, err := tx.ExecContext(ctx, `
 UPDATE local_users
-SET email = COALESCE(NULLIF(?4, ''), email),
-    display_name = COALESCE(NULLIF(?5, ''), display_name)
-WHERE username = ?1 AND enabled
-  AND EXISTS (SELECT 1 FROM identity_links i WHERE i.username = local_users.username AND i.issuer = ?2 AND i.subject = ?3)
-  AND ((?4 <> '' AND email <> ?4) OR (?5 <> '' AND display_name <> ?5))
-`, link.Username, link.Issuer, link.Subject, email, name)
-	return err
+SET email = COALESCE(NULLIF(?, ''), email),
+    display_name = COALESCE(NULLIF(?, ''), display_name)
+WHERE username = ?
+`, email, name, link.Username); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+// profileUnchanged reports whether nonblank provider attributes already match the stored profile.
+func profileUnchanged(profile accounts.Profile, email, name string) bool {
+	return (email == "" || email == profile.Email) && (name == "" || name == profile.DisplayName)
 }
 
 // SaveDisplayNameOverride changes only the account's optional presentation preference.

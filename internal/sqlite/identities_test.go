@@ -23,7 +23,15 @@ func TestIdentityOwnership(t *testing.T) {
 
 	require.ErrorIs(t, err, accounts.ErrNotFound)
 	require.NoError(t, store.CreateSession(t.Context(), "token", accounts.User{Name: "admin", Issuer: link.Issuer, Subject: link.Subject}, time.Now().Add(time.Hour)))
+	require.NoError(t, store.CreateSession(t.Context(), "local", accounts.User{Name: "admin", Local: true}, time.Now().Add(time.Hour)))
 	require.NoError(t, store.UnlinkIdentity(t.Context(), link))
+
+	var count int
+	require.NoError(t, store.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM sessions WHERE token_hash = ?", "token").Scan(&count))
+	assert.Zero(t, count)
+	_, err = store.LookupSession(t.Context(), "local")
+	require.NoError(t, err)
+
 	linkTestIdentity(t, store, link)
 
 	_, err = store.LookupSession(t.Context(), "token")

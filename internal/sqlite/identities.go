@@ -8,13 +8,22 @@ import (
 	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
-// UnlinkIdentity drops the mapping and invalidates sessions bound to it by foreign key.
+// UnlinkIdentity atomically revokes the mapping, its sessions and automatic registration.
 func (s *Store) UnlinkIdentity(ctx context.Context, link accounts.IdentityLink) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback() // nolint:errcheck
+
+	// Delete only sessions bound to this exact mapping before its cascade removes their links.
+	if _, err := tx.ExecContext(ctx, `
+DELETE FROM sessions
+WHERE username = ? AND is_local = 0
+  AND token_hash IN (SELECT token_hash FROM session_links WHERE issuer = ? AND subject = ?)
+`, link.Username, link.Issuer, link.Subject); err != nil {
+		return err
+	}
 
 	result, err := tx.ExecContext(ctx, `
 DELETE FROM identity_links
@@ -41,7 +50,6 @@ ON CONFLICT DO NOTHING
 		return err
 	}
 
-	// Removing session_links by cascade invalidates the associated sessions.
 	return tx.Commit()
 }
 
@@ -188,17 +196,13 @@ SELECT EXISTS (SELECT 1 FROM local_users WHERE id = 1)
 	}
 
 	if registration && eligible {
-		// A username collision never grants ownership of an existing account.
-		err = insertExternalAccount(ctx, tx, link)
-		if errors.Is(err, accounts.ErrUsernameTaken) && link.Username != fallback {
-			link.Username = fallback
-			err = insertExternalAccount(ctx, tx, link)
-		}
+		name, err := provisionExternalAccount(ctx, tx, link, fallback)
 		if err == nil {
 			if err := tx.Commit(); err != nil {
 				return "", err
 			}
-			return link.Username, nil
+
+			return name, nil
 		}
 		if !errors.Is(err, accounts.ErrUsernameTaken) {
 			return "", err
@@ -218,6 +222,21 @@ ON CONFLICT DO NOTHING
 	}
 
 	return "", accounts.ErrNotFound
+}
+
+// provisionExternalAccount tries the preferred name, falling back without adopting an existing account.
+func provisionExternalAccount(ctx context.Context, tx *sql.Tx, link accounts.IdentityLink, fallback string) (string, error) {
+	err := insertExternalAccount(ctx, tx, link)
+	if !errors.Is(err, accounts.ErrUsernameTaken) || link.Username == fallback {
+		return link.Username, err
+	}
+
+	link.Username = fallback
+	if err := insertExternalAccount(ctx, tx, link); err != nil {
+		return "", err
+	}
+
+	return fallback, nil
 }
 
 // ApproveExternalAccount creates a passwordless account for a previously verified pending subject.
