@@ -4,7 +4,7 @@ Warden Web UI does **not** support anonymous administrative access. It uses one 
 
 ## Local administrators
 
-Local authentication is the default. On first startup, open `/setup` and create the initial administrator using the configured 32-character-or-longer setup token. Local usernames and password hashes, plus hashed browser sessions, are stored in Web UI's private SQLite database. Passwords must be 12–72 bytes.
+Local authentication is the default. On first startup, open `/setup` and create the initial administrator using the configured setup token of at least 32 bytes. Local usernames and password hashes, plus hashed browser sessions, are stored in Web UI's private SQLite database. Passwords must be 12–72 bytes. Generate the setup token with `openssl rand -hex 32` (64 hexadecimal ASCII characters); it can be removed after initial setup. See [Credential lengths and generation](configuration.md#credential-lengths-and-generation).
 
 Subsequent sessions use `/login`. Administrators can change their password in the account preferences; changing a password invalidates that account's existing local sessions. Additional local administrators can be created or disabled in **User administration**. The initial administrator cannot be disabled.
 
@@ -18,10 +18,12 @@ WARDEN_WEBUI__PUBLIC_URL=https://warden-ui.example.com
 WARDEN_WEBUI__OIDC_ISSUER=https://keycloak.example.com/realms/services
 WARDEN_WEBUI__OIDC_CLIENT_ID=warden-webui
 WARDEN_WEBUI__OIDC_CLIENT_SECRET=... # Secret
-WARDEN_WEBUI__OIDC_SESSION_SECRET=... # Secret, at least 32 bytes
+WARDEN_WEBUI__OIDC_SESSION_SECRET=... # Secret, at least 32 bytes; openssl rand -hex 32
 WARDEN_WEBUI__OIDC_GROUP_CLAIM=groups
 WARDEN_WEBUI__ADMIN_GROUPS=warden-admins,platform-admins
 ```
+
+Use the exact client secret issued by Keycloak. Generate the independent OIDC session secret with `openssl rand -hex 32` (64 hexadecimal ASCII characters) and store it securely. Keep it unchanged across restarts. It protects authorization state and is not the Warden admin token or the initial setup token.
 
 In Keycloak, register **`https://warden-ui.example.com/auth/callback`** as the allowed redirect URI. Include the Web UI route prefix if configured. The OIDC client must use the authorization-code flow (PKCE) and, when `ADMIN_GROUPS` is configured, expose at least one matching administrative group in the configured ID-token claim. Web UI verifies the OIDC identity and required group before using the local account mapping.
 

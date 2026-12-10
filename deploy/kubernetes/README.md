@@ -32,7 +32,7 @@ Create/manage these Secrets separately (for example using your existing External
   `CLOUDFLARE_API_TOKEN` for the included Cloudflare target example; adjust
   the keys to the targets in your real `sidecar/warden.yaml`.
 - `keycloak-warden-webui`: key `setup-token`, containing a random one-time
-  setup token with at least 32 characters.
+  setup token with at least 32 bytes (generate with `openssl rand -hex 32`).
 
 The sidecar reads `WARDEN__ADMIN_TOKEN` directly from Warden's Secret, so the administrative API token cannot accidentally drift between containers.
 
@@ -45,7 +45,7 @@ Plain HTTP transmits the admin token unencrypted within the cluster. Use Cilium 
 Create/manage `keycloak-warden-webui` separately with keys:
 
 - `warden-admin-token`: the same value as Warden's `WARDEN__ADMIN_TOKEN`.
-- `setup-token`: a random one-time setup token with at least 32 characters.
+- `setup-token`: a random one-time setup token with at least 32 bytes (generate with `openssl rand -hex 32`).
 
 The standalone WebUI has its own Deployment, PVC, and ClusterIP Service.
 No Warden service, volume, configuration, or Secret is recreated in this variant.
@@ -62,6 +62,6 @@ For OIDC, set `WARDEN_WEBUI__AUTH_MODE=oidc`,
 `WARDEN_WEBUI__OIDC_SESSION_SECRET` as Secret-backed environment variables,
 then enable `WARDEN_WEBUI__ALLOW_USER_REGISTRATION` for automatic provisioning or
 `WARDEN_WEBUI__LOCAL_LOGIN` for recovery before first setup. Register the exact HTTPS callback
-`<public-url>/auth/callback` with Keycloak. Never put credentials in `.env`.
+`<public-url>/auth/callback` with Keycloak. Use the provider-issued client secret and generate the independent OIDC session secret (at least 32 bytes) with `openssl rand -hex 32`. The command produces 64 hexadecimal ASCII characters; use separate values for setup and OIDC. Never put credentials in the checked-in `base/webui.env` file. See [Credential lengths and generation](../../docs/content/configuration.md#credential-lengths-and-generation).
 
 The deployment images must be changed from `latest` to a tested release tag or immutable digest before production use. Set PVC sizes and StorageClass for the cluster. Configure Warden's own webhook/Cloudflare target details and associated Secrets before enabling the sidecar alternative.

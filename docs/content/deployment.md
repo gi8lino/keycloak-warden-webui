@@ -35,7 +35,7 @@ The standalone manifest connects to `http://keycloak-warden.keycloak.svc.cluster
 
 ### Common settings
 
-Before deployment, adjust `deploy/kubernetes/base/webui.env` to match the browser-visible HTTPS URL and desired authentication mode. Keep the setup token, Warden admin token, and OIDC secrets **out** of ConfigMaps. Pin tested container images rather than using `:latest`, and use persistent storage for each database.
+Before deployment, adjust `deploy/kubernetes/base/webui.env` to match the browser-visible HTTPS URL and desired authentication mode. Keep the setup token, Warden admin token, and OIDC secrets **out** of ConfigMaps. Generate the setup token (at least 32 bytes) and, for OIDC, the independent session secret (at least 32 bytes) with separate `openssl rand -hex 32` invocations. Each produces 64 hexadecimal ASCII characters. Use the existing Warden admin token and provider-issued OIDC client secret unchanged. See [Credential lengths and generation](configuration.md#credential-lengths-and-generation). Pin tested container images rather than using `:latest`, and use persistent storage for each database.
 
 Expose the Web UI Service through a protected TLS ingress or Gateway. Do not publicly expose the management listener or Warden's administrative API. See [Authentication](authentication.md) for OIDC and proxy requirements.
 

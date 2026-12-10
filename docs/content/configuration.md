@@ -7,12 +7,12 @@ Web UI has **one CLI flag set** (no subcommands). All options are available as f
 | Environment variable                       | Purpose                                                                                          |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | `WARDEN_WEBUI__WARDEN_URL`                 | Warden application API URL, default `http://127.0.0.1:8080`                                      |
-| `WARDEN_WEBUI__WARDEN_ADMIN_TOKEN`         | Private bearer token for Warden administration                                                   |
+| `WARDEN_WEBUI__WARDEN_ADMIN_TOKEN`         | Private bearer token matching Warden’s `WARDEN__ADMIN_TOKEN`                                     |
 | `WARDEN_WEBUI__ALLOW_INSECURE_WARDEN_HTTP` | Allow non-loopback HTTP to Warden (default `false`; sends token in cleartext)                    |
 | `WARDEN_WEBUI__WARDEN_REQUEST_TIMEOUT`     | Timeout for ordinary Warden API requests (default `10s`)                                         |
 | `WARDEN_WEBUI__WARDEN_MAINTENANCE_TIMEOUT` | Timeout for Warden maintenance requests (default `35s`)                                          |
 | `WARDEN_WEBUI__WARDEN_MAX_RESPONSE_BYTES`  | Maximum successful Warden API response size (default `1048576` bytes / 1 MiB)                    |
-| `WARDEN_WEBUI__SETUP_TOKEN`                | One-time bootstrap token (at least 32 characters on first startup)                               |
+| `WARDEN_WEBUI__SETUP_TOKEN`                | One-time bootstrap token (at least 32 bytes until setup completes)                               |
 | `WARDEN_WEBUI__DATABASE`                   | Web UI's **own** SQLite store, default `warden-webui.db`                                         |
 | `WARDEN_WEBUI__LISTEN_ADDRESS`             | Browser-facing application listener, default `127.0.0.1:8082`                                    |
 | `WARDEN_WEBUI__MANAGEMENT_LISTEN_ADDRESS`  | Health listener, default `127.0.0.1:8083`                                                        |
@@ -26,6 +26,33 @@ Web UI has **one CLI flag set** (no subcommands). All options are available as f
 With automatic registration enabled and `ADMIN_GROUPS` empty, every verified external identity is eligible for administrator provisioning; startup logs warn about this policy.
 
 The admin API token stays in the Web UI process; it must **never** be put in browser code, URLs, HTML, ConfigMaps, or committed files. Web UI doesn't read or write Warden's SQLite file. Supply a separate persistent writable directory for its own database, including SQLite WAL/SHM files.
+
+## Credential lengths and generation
+
+| Flag                    | Environment variable                | Requirement                                                                                       |
+| ----------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `--setup-token`         | `WARDEN_WEBUI__SETUP_TOKEN`         | At least 32 bytes until the first administrator exists; optional afterwards                       |
+| `--warden-admin-token`  | `WARDEN_WEBUI__WARDEN_ADMIN_TOKEN`  | Exact value of Warden's `WARDEN__ADMIN_TOKEN`; follow the upstream Warden credential requirements |
+| `--oidc-session-secret` | `WARDEN_WEBUI__OIDC_SESSION_SECRET` | At least 32 bytes for OIDC authorization state (shared AppKit setting)                            |
+| `--oidc-client-secret`  | `WARDEN_WEBUI__OIDC_CLIENT_SECRET`  | Exact client secret issued by the identity provider; length is provider-specific                  |
+
+Generate independent random setup and OIDC session secrets with `openssl rand -hex 32`. This command generates 32 random bytes encoded as 64 hexadecimal ASCII characters (64 bytes of configuration text). ASCII avoids ambiguity between character and byte counts. The setup token has no required encoding; the minimum length alone does not guarantee sufficient randomness.
+
+```sh
+export WARDEN_WEBUI__SETUP_TOKEN="$(openssl rand -hex 32)"
+# For OIDC deployments only:
+export WARDEN_WEBUI__OIDC_SESSION_SECRET="$(openssl rand -hex 32)"
+```
+
+For a new Warden deployment, `openssl rand -hex 32` is a suitable way to generate a random administrator token; configure it on Warden first, then supply the exact same value to Web UI. Do not generate a separate admin token on Web UI or change an existing upstream token independently. The Web UI flags do not impose their own length rule on this credential; the shared Warden client and upstream server govern acceptance.
+
+Use environment variables backed by a secret store instead of passing credentials on the command line. Do not include trailing newlines or commit generated values. Keep the OIDC client and session secrets independent of the Warden admin token and setup token. Keep the session secret stable across restarts.
+
+To check the setup token length without printing the credential:
+
+```sh
+printf '%s' "$WARDEN_WEBUI__SETUP_TOKEN" | wc -c
+```
 
 ## Upstream connectivity
 
@@ -68,7 +95,7 @@ Use the **actual external URL**; Web UI checks form Origin or Referer against it
 
 ## First-run setup and storage
 
-A random setup token is required until the first local administrator has been created:
+A random setup token of at least 32 bytes is required until the first local administrator has been created. Generate it as follows (64 hexadecimal ASCII characters):
 
 ```sh
 export WARDEN_WEBUI__SETUP_TOKEN="$(openssl rand -hex 32)"

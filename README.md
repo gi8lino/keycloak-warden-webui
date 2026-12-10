@@ -40,6 +40,8 @@ Open [http://127.0.0.1:18092/setup](http://127.0.0.1:18092/setup) and create the
 development-setup-token-0123456789abcdef
 ```
 
+For production, generate an independent setup token with `openssl rand -hex 32` (64 hexadecimal ASCII characters; at least 32 bytes required until setup is complete). Reuse Warden’s existing administrator API token exactly. See [Credential lengths and generation](docs/content/configuration.md#credential-lengths-and-generation) for OIDC secrets and other credential requirements. Never reuse demo credentials in production.
+
 Follow the logs or stop the demo:
 
 ```sh

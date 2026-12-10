@@ -138,7 +138,7 @@ func registerWardenFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 		Section(sectionWarden).
 		NotBlank()
 
-	tf.StringVar(&cfg.WardenToken, "warden-admin-token", "", "Bearer token for Warden administration").
+	tf.StringVar(&cfg.WardenToken, "warden-admin-token", "", "Bearer token matching Warden's admin token (generate on Warden with openssl rand -hex 32)").
 		Section(sectionWarden).
 		OverriddenValueMaskFn(tinyflags.MaskFirstLastLimit(5))
 
@@ -169,7 +169,7 @@ func registerLocalFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 		Section(appkitconfig.SectionDatabase).
 		NotBlank()
 
-	tf.StringVar(&cfg.SetupToken, "setup-token", "", "One-time setup authorization token (at least 32 characters)").
+	tf.StringVar(&cfg.SetupToken, "setup-token", "", "One-time setup token (at least 32 bytes until initial setup is complete; generate with openssl rand -hex 32)").
 		Section(sectionSetup).
 		OverriddenValueMaskFn(tinyflags.MaskFirstLastLimit(5))
 }

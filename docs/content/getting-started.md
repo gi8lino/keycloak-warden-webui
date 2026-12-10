@@ -67,6 +67,8 @@ export WARDEN_WEBUI__SETUP_TOKEN="$(openssl rand -hex 32)"
 make run
 ```
 
+The setup token must contain at least 32 bytes; the generation command above produces 64 hexadecimal ASCII characters. The Warden admin token must match the existing upstream token exactly. See [Credential lengths and generation](configuration.md#credential-lengths-and-generation) for all credential requirements.
+
 `make run` prints the assigned local URL; open its `/setup` path for first-time initialization. By default, Web UI connects to Warden at `http://127.0.0.1:8080`; set `WARDEN_WEBUI__WARDEN_URL` if necessary. Use a Warden release compatible with the Go client dependency in `go.mod`.
 
 Read [Configuration](configuration.md) and [Authentication](authentication.md) before deploying outside a development environment.

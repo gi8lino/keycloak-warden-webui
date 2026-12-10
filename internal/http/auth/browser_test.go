@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -99,7 +100,39 @@ func TestNew(t *testing.T) {
 		cfg.SetupToken = ""
 		_, err := New(t.Context(), cfg, authStore(t))
 
-		require.ErrorContains(t, err, "setup-token")
+		require.ErrorContains(t, err, "setup-token must be at least 32 bytes")
+	})
+
+	t.Run("rejects a 31-byte setup token", func(t *testing.T) {
+		t.Parallel()
+
+		cfg := localConfig()
+		cfg.SetupToken = strings.Repeat("a", 31)
+		_, err := New(t.Context(), cfg, authStore(t))
+
+		require.ErrorContains(t, err, "setup-token must be at least 32 bytes")
+	})
+
+	t.Run("accepts a 32-byte setup token", func(t *testing.T) {
+		t.Parallel()
+
+		cfg := localConfig()
+		cfg.SetupToken = strings.Repeat("a", 32)
+		service, err := New(t.Context(), cfg, authStore(t))
+
+		require.NoError(t, err)
+		assert.True(t, service.SetupRequired())
+	})
+
+	t.Run("measures setup token length in bytes", func(t *testing.T) {
+		t.Parallel()
+
+		cfg := localConfig()
+		cfg.SetupToken = strings.Repeat("é", 16)
+		service, err := New(t.Context(), cfg, authStore(t))
+
+		require.NoError(t, err)
+		assert.True(t, service.SetupRequired())
 	})
 
 	t.Run("permits an existing local administrator without a setup token", func(t *testing.T) {

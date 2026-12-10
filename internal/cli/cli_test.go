@@ -29,6 +29,10 @@ func TestParse(t *testing.T) {
 		assert.Contains(t, err.Error(), "--warden-request-timeout")
 		assert.Contains(t, err.Error(), "--warden-maintenance-timeout")
 		assert.Contains(t, err.Error(), "--warden-max-response-bytes")
+		assert.Contains(t, err.Error(), "--setup-token")
+		assert.Contains(t, err.Error(), "at least 32 bytes")
+		assert.Contains(t, err.Error(), "--warden-admin-token")
+		assert.Contains(t, err.Error(), "openssl rand -hex 32")
 	})
 
 	t.Run("flags configure listeners and route prefix", func(t *testing.T) {
