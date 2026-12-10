@@ -1,5 +1,5 @@
-github.com/containeroo/appkit v0.13.0 h1:5bhRssRxOsp7HBtANNRatuaF6o7SnU8OM8qumD7sLtk=
-github.com/containeroo/appkit v0.13.0/go.mod h1:XkMUjNIHEGxKLN85n6pBAmcT8cj3P8bJhrcgXdgbAoY=
+github.com/containeroo/appkit v0.14.0 h1:L9ecDVjMjUSFmjHsBTXga4B7M3i5GucTsDZAp/rAgvE=
+github.com/containeroo/appkit v0.14.0/go.mod h1:XkMUjNIHEGxKLN85n6pBAmcT8cj3P8bJhrcgXdgbAoY=
 github.com/containeroo/httpkit v0.3.0 h1:Wnp4fAWVYkfFO5s90nEseVzVZwzf4m+mA2j3FBPhWqk=
 github.com/containeroo/httpkit v0.3.0/go.mod h1:Bls6WhCGipr/1GfPq/pNNfTVyBTaKM76c6/nqR0ep+4=
 github.com/containeroo/themekit v0.2.0 h1:VA89B1AGSM8yu4ehhkHO/zBTTr8wJAnpyWjRPe1M+Z8=
@@ -10,8 +10,6 @@ github.com/coreos/go-oidc/v3 v3.22.0 h1:y8M77qLxyngarwgF2GyM8BNksxlcvofh5o/47cZN
 github.com/coreos/go-oidc/v3 v3.22.0/go.mod h1:hXahH/nlbP1Mi2E5FvVsIQVa6ZM2UlLSDizduhbtoDw=
 github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=
 github.com/dustin/go-humanize v1.1.0/go.mod h1:hc1CvRkJMsgxqjmjMQF3QNRAZBwY8AXBAzKYoSX9sFI=
-github.com/gi8lino/keycloak-warden v0.68.0 h1:EYCA97wOYTPS9/OutftBd3B6DZGKFdmUf/pcsX+p/Pc=
-github.com/gi8lino/keycloak-warden v0.68.0/go.mod h1:i/7EyLoZwEokO2cLdWFCpf0neQzIvGr3qAt71n85WDY=
 github.com/gi8lino/keycloak-warden v0.68.1 h1:Yk6tGlEi55Eheaby4JsG4X2rvhkoiS23jtVSAmCVA2c=
 github.com/gi8lino/keycloak-warden v0.68.1/go.mod h1:i/7EyLoZwEokO2cLdWFCpf0neQzIvGr3qAt71n85WDY=
 github.com/gi8lino/keycloak-warden v0.69.1 h1:WuZ/oDY0OTOiWmvzhbDAm+SwQpPMiIazqgTpVFTWO7Y=
