@@ -33,8 +33,16 @@ func TestStoredSessions(t *testing.T) {
 
 		store := testStore(t)
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "oidc-admin", "hash"))
-		linkTestIdentity(t, store, accounts.IdentityLink{Username: "oidc-admin", Issuer: "issuer", Subject: "sub"})
-		require.NoError(t, store.CreateSession(t.Context(), "hash", accounts.User{Name: "oidc-admin", Issuer: "issuer", Subject: "sub"}, time.Now().Add(time.Hour)))
+		linkTestIdentity(t, store, accounts.IdentityLink{
+			Username: "oidc-admin",
+			Issuer:   "issuer",
+			Subject:  "sub",
+		})
+		require.NoError(t, store.CreateSession(t.Context(), "hash", accounts.User{
+			Name:    "oidc-admin",
+			Issuer:  "issuer",
+			Subject: "sub",
+		}, time.Now().Add(time.Hour)))
 
 		identity, err := store.LookupSession(t.Context(), "hash")
 		require.NoError(t, err)
@@ -54,8 +62,16 @@ func TestStoredSessions(t *testing.T) {
 		store := testStore(t)
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "old-hash"))
 		require.NoError(t, store.CreateLocalSession(t.Context(), "local", "admin", "old-hash", time.Now().Add(time.Hour)))
-		linkTestIdentity(t, store, accounts.IdentityLink{Username: "admin", Issuer: "issuer", Subject: "sub"})
-		require.NoError(t, store.CreateSession(t.Context(), "oidc", accounts.User{Name: "admin", Issuer: "issuer", Subject: "sub"}, time.Now().Add(time.Hour)))
+		linkTestIdentity(t, store, accounts.IdentityLink{
+			Username: "admin",
+			Issuer:   "issuer",
+			Subject:  "sub",
+		})
+		require.NoError(t, store.CreateSession(t.Context(), "oidc", accounts.User{
+			Name:    "admin",
+			Issuer:  "issuer",
+			Subject: "sub",
+		}, time.Now().Add(time.Hour)))
 
 		require.NoError(t, store.ChangePassword(t.Context(), "admin", "old-hash", "new-hash"))
 

@@ -104,7 +104,10 @@ func TestLocalAuthentication(t *testing.T) {
 
 		oldCookie := recorder.Result().Cookies()[0]
 
-		require.NoError(t, service.Accounts.ChangeLocalPassword(t.Context(), User{Name: "admin", Local: true}, "correct-password", "new-password-2026"))
+		require.NoError(t, service.Accounts.ChangeLocalPassword(t.Context(), User{
+			Name:  "admin",
+			Local: true,
+		}, "correct-password", "new-password-2026"))
 
 		oldRequest := httptest.NewRequest(http.MethodGet, "/", nil)
 		oldRequest.AddCookie(oldCookie)

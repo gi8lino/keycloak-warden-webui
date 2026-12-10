@@ -46,5 +46,9 @@ type Service struct {
 
 // New configures account administration using the finalized authentication policy.
 func New(repository Repository, localLogin bool, issuer string) *Service {
-	return &Service{repository: repository, localLogin: localLogin, issuer: issuer}
+	return &Service{
+		repository: repository,
+		localLogin: localLogin,
+		issuer:     issuer,
+	}
 }

@@ -26,9 +26,17 @@ func TestDurableSessions(t *testing.T) {
 
 		manager, _ := newSessions(store, time.Hour, "http://localhost", "")
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "oidc-operator", "hash"))
-		linkTestIdentity(t, store, accounts.IdentityLink{Username: "oidc-operator", Issuer: "issuer", Subject: "sub"})
+		linkTestIdentity(t, store, accounts.IdentityLink{
+			Username: "oidc-operator",
+			Issuer:   "issuer",
+			Subject:  "sub",
+		})
 
-		token, err := manager.Start(t.Context(), User{Name: "oidc-operator", Issuer: "issuer", Subject: "sub"})
+		token, err := manager.Start(t.Context(), User{
+			Name:    "oidc-operator",
+			Issuer:  "issuer",
+			Subject: "sub",
+		})
 		require.NoError(t, err)
 		require.NoError(t, store.Close())
 
@@ -51,7 +59,10 @@ func TestDurableSessions(t *testing.T) {
 			repository:     store,
 			credentialHash: "hash",
 		}
-		require.NoError(t, adapter.Create(t.Context(), "expired", User{Name: "admin", Local: true}, time.Now().Add(-time.Second)))
+		require.NoError(t, adapter.Create(t.Context(), "expired", User{
+			Name:  "admin",
+			Local: true,
+		}, time.Now().Add(-time.Second)))
 
 		_, err := adapter.Lookup(t.Context(), "expired")
 
@@ -67,7 +78,10 @@ func TestDurableSessions(t *testing.T) {
 			repository:     store,
 			credentialHash: "hash",
 		}
-		require.NoError(t, adapter.Create(t.Context(), "hash", User{Name: "admin", Local: true}, time.Now().Add(time.Hour)))
+		require.NoError(t, adapter.Create(t.Context(), "hash", User{
+			Name:  "admin",
+			Local: true,
+		}, time.Now().Add(time.Hour)))
 		require.NoError(t, adapter.Revoke(t.Context(), "hash"))
 
 		_, err := adapter.Lookup(t.Context(), "hash")

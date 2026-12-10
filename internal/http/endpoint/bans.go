@@ -256,7 +256,11 @@ func choices(catalog model.DestinationCatalog, role string, selected []string) [
 	result := make([]destinationChoice, 0, len(catalog.Items))
 	for _, d := range catalog.Items {
 		if d.Role == role {
-			result = append(result, destinationChoice{Name: d.Name, Provider: d.Provider, Selected: slices.Contains(selected, d.Name)})
+			result = append(result, destinationChoice{
+				Name:     d.Name,
+				Provider: d.Provider,
+				Selected: slices.Contains(selected, d.Name),
+			})
 		}
 	}
 	return result

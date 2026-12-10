@@ -97,7 +97,10 @@ func assertActionLogs(t *testing.T, operation administrativeAction, failure erro
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	request.Header.Set("Authorization", "Bearer private-token")
-	request = auth.WithUser(request, auth.User{Name: "operator", Local: true})
+	request = auth.WithUser(request, auth.User{
+		Name:  "operator",
+		Local: true,
+	})
 	response := httptest.NewRecorder()
 	switch operation {
 	case actionBan:

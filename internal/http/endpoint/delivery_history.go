@@ -171,7 +171,10 @@ func currentDeliveryViews(record model.Record) []deliveryDestinationView {
 		view.DesiredRevision = entry.Revision
 		view.State = entry.DesiredState
 		view.ExpiresAt = entry.ExpiresAt
-		view.Progress = deliveryStatusView{Status: entry.Status, Known: entry.Status.Valid()}
+		view.Progress = deliveryStatusView{
+			Status: entry.Status,
+			Known:  entry.Status.Valid(),
+		}
 		if entry.Status == model.DeliveryDelivered {
 			view.AcknowledgedRevision = entry.Revision
 			view.HasAcknowledgement = true

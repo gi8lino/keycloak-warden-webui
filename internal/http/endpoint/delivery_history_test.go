@@ -117,10 +117,25 @@ func TestDeliveryHistoryPage(t *testing.T) {
 	t.Parallel()
 
 	record := model.Record{
-		Decision:          model.Decision{ID: "018f1234-5678-7000-8000-000000000001", Revision: 9},
-		Deliveries:        []model.Acknowledgement{{Destination: "receiver", DesiredRevision: 9, Revision: 8}},
-		CurrentDeliveries: []model.Delivery{{Destination: "receiver", Revision: 9, Status: model.DeliveryRetrying}},
-		DeliveryHistory:   []model.Delivery{{Destination: "receiver", Revision: 9, Status: model.DeliveryRetrying}},
+		Decision: model.Decision{
+			ID:       "018f1234-5678-7000-8000-000000000001",
+			Revision: 9,
+		},
+		Deliveries: []model.Acknowledgement{{
+			Destination:     "receiver",
+			DesiredRevision: 9,
+			Revision:        8,
+		}},
+		CurrentDeliveries: []model.Delivery{{
+			Destination: "receiver",
+			Revision:    9,
+			Status:      model.DeliveryRetrying,
+		}},
+		DeliveryHistory: []model.Delivery{{
+			Destination: "receiver",
+			Revision:    9,
+			Status:      model.DeliveryRetrying,
+		}},
 	}
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/destinations" {
@@ -141,8 +156,17 @@ func TestDeliveryHistoryPage(t *testing.T) {
 				Destination: "receiver", Revision: 8,
 				Status: model.DeliveryDelivered, AttemptsTruncated: true,
 				Attempts: []model.DeliveryAttempt{
-					{Number: 1, At: time.Now(), Outcome: model.AttemptFailed, Error: "<script>unsafe()</script>"},
-					{Number: 2, At: time.Now(), Outcome: model.AttemptSucceeded},
+					{
+						Number:  1,
+						At:      time.Now(),
+						Outcome: model.AttemptFailed,
+						Error:   "<script>unsafe()</script>",
+					},
+					{
+						Number:  2,
+						At:      time.Now(),
+						Outcome: model.AttemptSucceeded,
+					},
 				},
 			}}
 		}
@@ -195,10 +219,18 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 				Revision: 11,
 			},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "receiver", DesiredRevision: 11, Revision: 10},
+				{
+					Destination:     "receiver",
+					DesiredRevision: 11,
+					Revision:        10,
+				},
 			},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "receiver", Revision: 11, Status: model.DeliveryRetrying},
+				{
+					Destination: "receiver",
+					Revision:    11,
+					Status:      model.DeliveryRetrying,
+				},
 			},
 		}
 		historical := model.Record{
@@ -208,10 +240,18 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 				Revision: 8,
 			},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "receiver", DesiredRevision: 8, Revision: 8},
+				{
+					Destination:     "receiver",
+					DesiredRevision: 8,
+					Revision:        8,
+				},
 			},
 			DeliveryHistory: []model.Delivery{
-				{Destination: "receiver", Revision: 8, Status: model.DeliveryDelivered},
+				{
+					Destination: "receiver",
+					Revision:    8,
+					Status:      model.DeliveryDelivered,
+				},
 			},
 		}
 
@@ -279,7 +319,11 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 			HistoryPage:     2,
 			HistoryNextPage: 3,
 			DeliveryHistory: []model.Delivery{
-				{Destination: "receiver", Revision: 8, Status: model.DeliveryDelivered},
+				{
+					Destination: "receiver",
+					Revision:    8,
+					Status:      model.DeliveryDelivered,
+				},
 			},
 		}
 
@@ -335,8 +379,16 @@ func TestDeliveryHistoryWithoutAcknowledgements(t *testing.T) {
 			Revision: 3,
 		},
 		CurrentDeliveries: []model.Delivery{
-			{Destination: "retrying", Revision: 3, Status: model.DeliveryRetrying},
-			{Destination: "exhausted", Revision: 3, Status: model.DeliveryExhausted},
+			{
+				Destination: "retrying",
+				Revision:    3,
+				Status:      model.DeliveryRetrying,
+			},
+			{
+				Destination: "exhausted",
+				Revision:    3,
+				Status:      model.DeliveryExhausted,
+			},
 		},
 	}
 
@@ -384,8 +436,15 @@ func TestLatestDeliveryStatus(t *testing.T) {
 	t.Run("older history cannot describe current status", func(t *testing.T) {
 		t.Parallel()
 
-		status := deliveryStatus(model.Acknowledgement{Destination: "a", Revision: 1}, 2,
-			[]model.Delivery{{Destination: "a", Revision: 1, Status: model.DeliveryDelivered}})
+		status := deliveryStatus(model.Acknowledgement{
+			Destination: "a",
+			Revision:    1,
+		}, 2,
+			[]model.Delivery{{
+				Destination: "a",
+				Revision:    1,
+				Status:      model.DeliveryDelivered,
+			}})
 
 		assert.False(t, status.Known)
 		assert.Empty(t, status.Status)
@@ -403,8 +462,15 @@ func TestLatestDeliveryStatus(t *testing.T) {
 	t.Run("current history preserves its enum", func(t *testing.T) {
 		t.Parallel()
 
-		status := deliveryStatus(model.Acknowledgement{Destination: "a", Revision: 1}, 2,
-			[]model.Delivery{{Destination: "a", Revision: 2, Status: model.DeliveryRetrying}})
+		status := deliveryStatus(model.Acknowledgement{
+			Destination: "a",
+			Revision:    1,
+		}, 2,
+			[]model.Delivery{{
+				Destination: "a",
+				Revision:    2,
+				Status:      model.DeliveryRetrying,
+			}})
 
 		assert.True(t, status.Known)
 		assert.Equal(t, model.DeliveryRetrying, status.Status)
@@ -414,7 +480,11 @@ func TestLatestDeliveryStatus(t *testing.T) {
 		t.Parallel()
 
 		status := deliveryStatus(model.Acknowledgement{Destination: "a"}, 2,
-			[]model.Delivery{{Destination: "a", Revision: 2, Status: model.DeliveryStatus("future")}})
+			[]model.Delivery{{
+				Destination: "a",
+				Revision:    2,
+				Status:      model.DeliveryStatus("future"),
+			}})
 
 		assert.False(t, status.Known)
 	})
@@ -455,8 +525,16 @@ func TestCurrentDeliveryViews(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 3},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "retrying", Revision: 3, Status: model.DeliveryRetrying},
-				{Destination: "exhausted", Revision: 3, Status: model.DeliveryExhausted},
+				{
+					Destination: "retrying",
+					Revision:    3,
+					Status:      model.DeliveryRetrying,
+				},
+				{
+					Destination: "exhausted",
+					Revision:    3,
+					Status:      model.DeliveryExhausted,
+				},
 			},
 		}
 
@@ -479,12 +557,28 @@ func TestCurrentDeliveryViews(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 3},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "acknowledged", DesiredRevision: 3, Revision: 3},
-				{Destination: "retrying", DesiredRevision: 3, Revision: 2},
+				{
+					Destination:     "acknowledged",
+					DesiredRevision: 3,
+					Revision:        3,
+				},
+				{
+					Destination:     "retrying",
+					DesiredRevision: 3,
+					Revision:        2,
+				},
 			},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "retrying", Revision: 3, Status: model.DeliveryRetrying},
-				{Destination: "unacknowledged", Revision: 3, Status: model.DeliveryExhausted},
+				{
+					Destination: "retrying",
+					Revision:    3,
+					Status:      model.DeliveryRetrying,
+				},
+				{
+					Destination: "unacknowledged",
+					Revision:    3,
+					Status:      model.DeliveryExhausted,
+				},
 			},
 		}
 
@@ -507,7 +601,11 @@ func TestCurrentDeliveryViews(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 4},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "released", Revision: 4, Status: model.DeliveryDelivered},
+				{
+					Destination: "released",
+					Revision:    4,
+					Status:      model.DeliveryDelivered,
+				},
 			},
 		}
 
@@ -525,10 +623,18 @@ func TestCurrentDeliveryViews(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 3},
 			Deliveries: []model.Acknowledgement{
-				{Destination: "known", DesiredRevision: 3, Revision: 2},
+				{
+					Destination:     "known",
+					DesiredRevision: 3,
+					Revision:        2,
+				},
 			},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "old", Revision: 2, Status: model.DeliveryDelivered},
+				{
+					Destination: "old",
+					Revision:    2,
+					Status:      model.DeliveryDelivered,
+				},
 			},
 		}
 
@@ -556,7 +662,10 @@ func (missingHistoryAPI) Get(context.Context, string) (model.Record, error) {
 
 // GetPageThroughRevision simulates an unavailable history backend.
 func (missingHistoryAPI) GetPageThroughRevision(context.Context, string, int, int64) (model.Record, error) {
-	return model.Record{}, &client.Error{Code: http.StatusServiceUnavailable, Message: "private failure"}
+	return model.Record{}, &client.Error{
+		Code:    http.StatusServiceUnavailable,
+		Message: "private failure",
+	}
 }
 
 func TestHistoryFailure(t *testing.T) {
@@ -584,11 +693,23 @@ func TestCurrentDeliveryViewsIndependentOfHistoryPage(t *testing.T) {
 		record := model.Record{
 			Decision: model.Decision{Revision: 3},
 			CurrentDeliveries: []model.Delivery{
-				{Destination: "first", Revision: 3, Status: model.DeliveryDelivered},
-				{Destination: "last", Revision: 3, Status: model.DeliveryExhausted},
+				{
+					Destination: "first",
+					Revision:    3,
+					Status:      model.DeliveryDelivered,
+				},
+				{
+					Destination: "last",
+					Revision:    3,
+					Status:      model.DeliveryExhausted,
+				},
 			},
 			DeliveryHistory: []model.Delivery{
-				{Destination: "first", Revision: 3, Status: model.DeliveryDelivered},
+				{
+					Destination: "first",
+					Revision:    3,
+					Status:      model.DeliveryDelivered,
+				},
 			},
 		}
 

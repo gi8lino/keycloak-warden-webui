@@ -74,9 +74,15 @@ func Parse(args []string, version string) (flags Flags, err error) {
 
 	localhost := net.IPv4(127, 0, 0, 1)
 	finalizeServer := appkitconfig.RegisterServer(tf, &flags.Server, appkitconfig.ServerOptions{
-		ListenAddress:           &net.TCPAddr{IP: localhost, Port: 8082},
-		ManagementListenAddress: &net.TCPAddr{IP: localhost, Port: 8083},
-		PublicURL:               "http://127.0.0.1:8082",
+		ListenAddress: &net.TCPAddr{
+			IP:   localhost,
+			Port: 8082,
+		},
+		ManagementListenAddress: &net.TCPAddr{
+			IP:   localhost,
+			Port: 8083,
+		},
+		PublicURL: "http://127.0.0.1:8082",
 	})
 
 	finalizeAuthentication := RegisterAuthentication(tf, &flags)

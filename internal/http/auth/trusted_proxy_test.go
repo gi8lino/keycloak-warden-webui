@@ -22,7 +22,11 @@ func proxyService(t *testing.T, logger *slog.Logger) *Service {
 	mode := appkitauth.ModeProxy
 	store := authStore(t)
 	require.NoError(t, store.CreateInitialAdministrator(t.Context(), "local-admin", "hash"))
-	linkTestIdentity(t, store, accounts.IdentityLink{Username: "local-admin", Issuer: proxyIssuer, Subject: "operator"})
+	linkTestIdentity(t, store, accounts.IdentityLink{
+		Username: "local-admin",
+		Issuer:   proxyIssuer,
+		Subject:  "operator",
+	})
 
 	service, err := New(t.Context(), Config{
 		Logger:      logger,
@@ -215,7 +219,11 @@ func TestRecoveryDuringOIDCOutage(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, user.Local)
 
-	_, err = service.resolveExternal(t.Context(), appkitauth.ExternalIdentity{Issuer: cfg.OIDC.Issuer, Subject: "provider-subject", Username: "provider-user"})
+	_, err = service.resolveExternal(t.Context(), appkitauth.ExternalIdentity{
+		Issuer:   cfg.OIDC.Issuer,
+		Subject:  "provider-subject",
+		Username: "provider-user",
+	})
 
 	require.ErrorIs(t, err, appkitauth.ErrForbidden)
 	require.NoError(t, service.Accounts.UpdateIdentity(t.Context(), user, "owner", "provider-subject", true))
@@ -239,7 +247,11 @@ func TestTrustedProxyWithoutGroupRequirement(t *testing.T) {
 
 		store := authStore(t)
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "local-admin", "hash"))
-		linkTestIdentity(t, store, accounts.IdentityLink{Username: "local-admin", Issuer: proxyIssuer, Subject: "operator"})
+		linkTestIdentity(t, store, accounts.IdentityLink{
+			Username: "local-admin",
+			Issuer:   proxyIssuer,
+			Subject:  "operator",
+		})
 		cfg := testProxyConfig()
 		cfg.GroupHeaders = nil
 		service, err := New(t.Context(), Config{

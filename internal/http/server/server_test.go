@@ -49,17 +49,27 @@ type fakeAPI struct {
 
 // ListActivePage returns a deterministic active decision.
 func (*fakeAPI) ListActivePage(context.Context, string) (model.ActiveBanPage, error) {
-	return model.ActiveBanPage{Items: []model.Record{{Decision: model.Decision{ID: "018f1234-5678-7000-8000-000000000001", IP: "203.0.113.1", State: "banned"}}}}, nil
+	return model.ActiveBanPage{Items: []model.Record{{Decision: model.Decision{
+		ID:    "018f1234-5678-7000-8000-000000000001",
+		IP:    "203.0.113.1",
+		State: "banned",
+	}}}}, nil
 }
 
 // ListDecisionHistory supplies the audit view for routing tests.
 func (*fakeAPI) ListDecisionHistory(context.Context, client.RevisionFilter) (model.RevisionPage, error) {
-	return model.RevisionPage{Items: []model.Revision{}, Page: 1}, nil
+	return model.RevisionPage{
+		Items: []model.Revision{},
+		Page:  1,
+	}, nil
 }
 
 // ListDeliveries supplies current progress for routing tests.
 func (*fakeAPI) ListDeliveries(context.Context, client.DeliveryFilter) (model.DeliveryOverviewPage, error) {
-	return model.DeliveryOverviewPage{Items: []model.DeliveryOverview{}, Page: 1}, nil
+	return model.DeliveryOverviewPage{
+		Items: []model.DeliveryOverview{},
+		Page:  1,
+	}, nil
 }
 
 // DeliveryHealth supplies aggregate destination progress.
@@ -69,7 +79,11 @@ func (*fakeAPI) DeliveryHealth(context.Context) ([]model.DestinationHealth, erro
 
 // DecisionTimeline supplies recorded activity for route tests.
 func (*fakeAPI) DecisionTimeline(_ context.Context, id string, page int) (model.TimelinePage, error) {
-	return model.TimelinePage{DecisionID: id, IP: "203.0.113.1", Page: page}, nil
+	return model.TimelinePage{
+		DecisionID: id,
+		IP:         "203.0.113.1",
+		Page:       page,
+	}, nil
 }
 
 // RetryDelivery accepts a retry request in route tests.
@@ -124,7 +138,11 @@ func (a *fakeAPI) RetryNotification(_ context.Context, id string, request model.
 
 // Get returns an existing decision.
 func (*fakeAPI) Get(context.Context, string) (model.Record, error) {
-	return model.Record{Decision: model.Decision{ID: "018f1234-5678-7000-8000-000000000001", IP: "203.0.113.1", State: "banned"}}, nil
+	return model.Record{Decision: model.Decision{
+		ID:    "018f1234-5678-7000-8000-000000000001",
+		IP:    "203.0.113.1",
+		State: "banned",
+	}}, nil
 }
 
 // GetPageThroughRevision supplies decision history for browser pagination tests.
@@ -215,7 +233,11 @@ func testHandlersWithAPIError(t *testing.T, prefix string, workersError error) (
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, repository.Close()) })
 	require.NoError(t, repository.CreateInitialAdministrator(t.Context(), "operator", "hash"))
-	linkTestIdentity(t, repository, accounts.IdentityLink{Username: "operator", Issuer: "warden-webui-proxy", Subject: "operator"})
+	linkTestIdentity(t, repository, accounts.IdentityLink{
+		Username: "operator",
+		Issuer:   "warden-webui-proxy",
+		Subject:  "operator",
+	})
 
 	identity, err := auth.New(t.Context(), cfg, repository)
 	require.NoError(t, err)
@@ -653,5 +675,12 @@ func testProxyConfig() proxy.Config {
 
 // Destinations returns safe manual routing metadata for handler tests.
 func (*fakeAPI) Destinations(context.Context) (model.DestinationCatalog, error) {
-	return model.DestinationCatalog{Items: []model.Destination{{Name: "edge", Role: "enforcement", Provider: "cloudflare"}}, Defaults: model.ManualRouting{Destinations: []string{"edge"}}}, nil
+	return model.DestinationCatalog{
+		Items: []model.Destination{{
+			Name:     "edge",
+			Role:     "enforcement",
+			Provider: "cloudflare",
+		}},
+		Defaults: model.ManualRouting{Destinations: []string{"edge"}},
+	}, nil
 }

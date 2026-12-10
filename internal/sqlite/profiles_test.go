@@ -16,7 +16,11 @@ func TestSyncExternalProfile(t *testing.T) {
 
 		store := testStore(t)
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
-		link := accounts.IdentityLink{Issuer: "issuer", Subject: "subject", Username: "admin"}
+		link := accounts.IdentityLink{
+			Issuer:   "issuer",
+			Subject:  "subject",
+			Username: "admin",
+		}
 
 		require.ErrorIs(t, store.SyncExternalProfile(t.Context(), link, "", ""), accounts.ErrNotFound)
 		linkTestIdentity(t, store, link)
@@ -31,7 +35,11 @@ func TestSyncExternalProfile(t *testing.T) {
 
 		store := testStore(t)
 		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
-		link := accounts.IdentityLink{Issuer: "issuer", Subject: "subject", Username: "admin"}
+		link := accounts.IdentityLink{
+			Issuer:   "issuer",
+			Subject:  "subject",
+			Username: "admin",
+		}
 		linkTestIdentity(t, store, link)
 		require.NoError(t, store.SyncExternalProfile(t.Context(), link, "admin@example.com", "Admin"))
 		require.NoError(t, store.SaveDisplayNameOverride(t.Context(), "admin", "Operator"))

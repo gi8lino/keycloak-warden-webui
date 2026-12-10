@@ -26,7 +26,10 @@ type activePageAPI struct {
 // ListActivePage supplies one page and records its starting position.
 func (a *activePageAPI) ListActivePage(_ context.Context, after string) (model.ActiveBanPage, error) {
 	a.after = after
-	return model.ActiveBanPage{Items: []model.Record{}, NextAfterIP: "203.0.113.20"}, nil
+	return model.ActiveBanPage{
+		Items:       []model.Record{},
+		NextAfterIP: "203.0.113.20",
+	}, nil
 }
 
 // Destinations supplies an empty catalog for the manual-ban form.

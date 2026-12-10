@@ -44,7 +44,10 @@ func TestPagesFail(t *testing.T) {
 		require.NoError(t, err)
 
 		recorder := httptest.NewRecorder()
-		pages.fail(httptest.NewRequest("GET", "/", nil), recorder, auth.User{Name: "operator"}, &client.Error{Code: http.StatusNotFound, Message: "private details"})
+		pages.fail(httptest.NewRequest("GET", "/", nil), recorder, auth.User{Name: "operator"}, &client.Error{
+			Code:    http.StatusNotFound,
+			Message: "private details",
+		})
 
 		assert.Equal(t, http.StatusNotFound, recorder.Code)
 		assert.Contains(t, recorder.Body.String(), "The requested record was not found.")
@@ -84,7 +87,10 @@ func TestPagesFailUpstreamStatusBounds(t *testing.T) {
 		pages, err := NewPages(web.Assets, "", appkitauth.ModeLocal, logger, nil, "", "test")
 		require.NoError(t, err)
 
-		failure := fmt.Errorf("wrapped: %w", &client.Error{Code: 399, Message: "private details"})
+		failure := fmt.Errorf("wrapped: %w", &client.Error{
+			Code:    399,
+			Message: "private details",
+		})
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		recorder := httptest.NewRecorder()
 
@@ -101,7 +107,10 @@ func TestPagesFailUpstreamStatusBounds(t *testing.T) {
 		pages, err := NewPages(web.Assets, "", appkitauth.ModeLocal, logger, nil, "", "test")
 		require.NoError(t, err)
 
-		failure := fmt.Errorf("wrapped: %w", &client.Error{Code: http.StatusBadRequest, Message: "private details"})
+		failure := fmt.Errorf("wrapped: %w", &client.Error{
+			Code:    http.StatusBadRequest,
+			Message: "private details",
+		})
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		recorder := httptest.NewRecorder()
 
@@ -118,7 +127,10 @@ func TestPagesFailUpstreamStatusBounds(t *testing.T) {
 		pages, err := NewPages(web.Assets, "", appkitauth.ModeLocal, logger, nil, "", "test")
 		require.NoError(t, err)
 
-		failure := fmt.Errorf("wrapped: %w", &client.Error{Code: 599, Message: "private details"})
+		failure := fmt.Errorf("wrapped: %w", &client.Error{
+			Code:    599,
+			Message: "private details",
+		})
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		recorder := httptest.NewRecorder()
 
@@ -135,7 +147,10 @@ func TestPagesFailUpstreamStatusBounds(t *testing.T) {
 		pages, err := NewPages(web.Assets, "", appkitauth.ModeLocal, logger, nil, "", "test")
 		require.NoError(t, err)
 
-		failure := fmt.Errorf("wrapped: %w", &client.Error{Code: 600, Message: "private details"})
+		failure := fmt.Errorf("wrapped: %w", &client.Error{
+			Code:    600,
+			Message: "private details",
+		})
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		recorder := httptest.NewRecorder()
 
@@ -153,7 +168,10 @@ func TestBackendErrorPresentation(t *testing.T) {
 	t.Run("unavailable backend keeps shell and hides backend details", func(t *testing.T) {
 		t.Parallel()
 
-		assertBackendErrorPage(t, &client.Error{Code: http.StatusServiceUnavailable, Message: "secret backend response"}, http.StatusServiceUnavailable, "currently unavailable")
+		assertBackendErrorPage(t, &client.Error{
+			Code:    http.StatusServiceUnavailable,
+			Message: "secret backend response",
+		}, http.StatusServiceUnavailable, "currently unavailable")
 	})
 
 	t.Run("timeout warns against duplicate actions", func(t *testing.T) {
@@ -165,19 +183,28 @@ func TestBackendErrorPresentation(t *testing.T) {
 	t.Run("backend authorization failure explains server configuration", func(t *testing.T) {
 		t.Parallel()
 
-		assertBackendErrorPage(t, &client.Error{Code: http.StatusForbidden, Message: "secret backend response"}, http.StatusForbidden, "configured Warden API credentials")
+		assertBackendErrorPage(t, &client.Error{
+			Code:    http.StatusForbidden,
+			Message: "secret backend response",
+		}, http.StatusForbidden, "configured Warden API credentials")
 	})
 
 	t.Run("conflict asks to review current state", func(t *testing.T) {
 		t.Parallel()
 
-		assertBackendErrorPage(t, &client.Error{Code: http.StatusConflict, Message: "secret backend response"}, http.StatusConflict, "Review the latest data")
+		assertBackendErrorPage(t, &client.Error{
+			Code:    http.StatusConflict,
+			Message: "secret backend response",
+		}, http.StatusConflict, "Review the latest data")
 	})
 
 	t.Run("validation error gives safe input guidance", func(t *testing.T) {
 		t.Parallel()
 
-		assertBackendErrorPage(t, &client.Error{Code: http.StatusBadRequest, Message: "secret backend response"}, http.StatusBadRequest, "Check your input")
+		assertBackendErrorPage(t, &client.Error{
+			Code:    http.StatusBadRequest,
+			Message: "secret backend response",
+		}, http.StatusBadRequest, "Check your input")
 	})
 
 	t.Run("connection failure is a bad gateway", func(t *testing.T) {

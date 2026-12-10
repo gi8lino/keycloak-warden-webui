@@ -51,7 +51,11 @@ func (s *Service) UpdateIdentity(ctx context.Context, actor User, name, subject 
 		return ErrInvalidLocalInput
 	}
 
-	link := IdentityLink{Username: name, Issuer: s.issuer, Subject: subject}
+	link := IdentityLink{
+		Username: name,
+		Issuer:   s.issuer,
+		Subject:  subject,
+	}
 	if add {
 		return accountOperationError(s.repository.ApproveIdentity(ctx, link))
 	}
@@ -78,5 +82,9 @@ func (s *Service) ResolveExternal(ctx context.Context, link IdentityLink, regist
 	if err != nil {
 		return User{}, err
 	}
-	return User{Name: name, Issuer: link.Issuer, Subject: link.Subject}, nil
+	return User{
+		Name:    name,
+		Issuer:  link.Issuer,
+		Subject: link.Subject,
+	}, nil
 }

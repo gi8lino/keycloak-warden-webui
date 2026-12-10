@@ -84,7 +84,11 @@ func passwordError(r *http.Request, w http.ResponseWriter, pages *Pages, user au
 // Preferences displays the signed-in user's account settings for the active authentication mode.
 func Preferences(pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pages.render(r, w, http.StatusOK, pageData{Title: "Preferences", Page: "password", User: currentUser(r).Name})
+		pages.render(r, w, http.StatusOK, pageData{
+			Title: "Preferences",
+			Page:  "password",
+			User:  currentUser(r).Name,
+		})
 	}
 }
 

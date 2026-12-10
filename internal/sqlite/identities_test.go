@@ -14,7 +14,11 @@ func TestIdentityOwnership(t *testing.T) {
 	t.Parallel()
 
 	store := testStore(t)
-	link := accounts.IdentityLink{Issuer: "https://identity.example", Subject: "123", Username: "admin"}
+	link := accounts.IdentityLink{
+		Issuer:   "https://identity.example",
+		Subject:  "123",
+		Username: "admin",
+	}
 	require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
 	linkTestIdentity(t, store, link)
 	require.ErrorIs(t, store.ApproveIdentity(t.Context(), link), accounts.ErrNotFound)
@@ -22,7 +26,11 @@ func TestIdentityOwnership(t *testing.T) {
 	_, err := store.ResolveIdentity(t.Context(), "https://other.example", "123")
 
 	require.ErrorIs(t, err, accounts.ErrNotFound)
-	require.NoError(t, store.CreateSession(t.Context(), "token", accounts.User{Name: "admin", Issuer: link.Issuer, Subject: link.Subject}, time.Now().Add(time.Hour)))
+	require.NoError(t, store.CreateSession(t.Context(), "token", accounts.User{
+		Name:    "admin",
+		Issuer:  link.Issuer,
+		Subject: link.Subject,
+	}, time.Now().Add(time.Hour)))
 	require.NoError(t, store.CreateLocalSession(t.Context(), "local", "admin", "hash", time.Now().Add(time.Hour)))
 	require.NoError(t, store.UnlinkIdentity(t.Context(), link))
 
@@ -158,7 +166,10 @@ func TestResolveExternalAccount(t *testing.T) {
 			go func() {
 				<-start
 				name, err := store.ResolveExternalAccount(t.Context(), link, "fallback", true)
-				results <- result{name: name, err: err}
+				results <- result{
+					name: name,
+					err:  err,
+				}
 			}()
 		}
 		close(start)

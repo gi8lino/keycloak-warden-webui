@@ -61,5 +61,9 @@ func (s *Service) SyncExternalProfile(ctx context.Context, actor User, email, na
 	if !utf8.ValidString(email) || len(email) > 320 || strings.IndexFunc(email, unicode.IsControl) >= 0 {
 		email = ""
 	}
-	return s.repository.SyncExternalProfile(ctx, IdentityLink{Issuer: actor.Issuer, Subject: actor.Subject, Username: actor.Name}, email, name)
+	return s.repository.SyncExternalProfile(ctx, IdentityLink{
+		Issuer:   actor.Issuer,
+		Subject:  actor.Subject,
+		Username: actor.Name,
+	}, email, name)
 }
