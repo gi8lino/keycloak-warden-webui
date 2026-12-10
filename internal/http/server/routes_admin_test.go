@@ -3,11 +3,71 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestAdminRoutesRequireAuthentication(t *testing.T) {
+	t.Parallel()
+
+	app, _, api := testHandlers(t, "/ui")
+	const id = "018f1234-5678-7000-8000-000000000001"
+
+	// Exercise every protected method, including writes with a valid origin.
+	for _, route := range []string{
+		"GET /admin/users",
+		"POST /admin/users",
+		"POST /preferences/profile",
+		"POST /preferences/theme",
+		"GET /preferences",
+		"GET /account/password",
+		"POST /account/password",
+		"POST /logout",
+		"GET /",
+		"GET /ban-history",
+		"GET /deliveries",
+		"GET /bans/" + id,
+		"GET /bans/" + id + "/timeline",
+		"POST /bans",
+		"POST /bans/" + id + "/release",
+		"POST /bans/" + id + "/retry",
+		"GET /incidents",
+		"GET /observations",
+		"GET /notifications",
+		"GET /notifications/" + id + "/attempts",
+		"POST /notifications/" + id + "/retry",
+		"GET /maintenance",
+		"POST /maintenance/prune",
+	} {
+		t.Run(route, func(t *testing.T) {
+			method, path, _ := strings.Cut(route, " ")
+
+			request := authenticatedRequest(method, "/ui"+path, "")
+			request.Header.Set("Origin", "http://127.0.0.1:8082")
+			request.RemoteAddr = "198.51.100.2:23232"
+			response := httptest.NewRecorder()
+			app.ServeHTTP(response, request)
+
+			require.Equal(t, http.StatusSeeOther, response.Code)
+			assert.Equal(t, "/ui/login", response.Header().Get("Location"))
+
+			request = authenticatedRequest(method, "/ui"+path, "")
+			request.Header.Set("Origin", "http://127.0.0.1:8082")
+			request.Header.Set("X-Forwarded-Groups", "unprivileged")
+			response = httptest.NewRecorder()
+			app.ServeHTTP(response, request)
+
+			assert.Equal(t, http.StatusForbidden, response.Code)
+		})
+	}
+
+	assert.Zero(t, api.banCalls.Load())
+	assert.Zero(t, api.maintenanceCalls.Load())
+	assert.Nil(t, api.notificationID.Load())
+}
 
 func TestIncidentAndNotificationRoutes(t *testing.T) {
 	t.Parallel()

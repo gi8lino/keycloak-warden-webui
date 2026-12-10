@@ -4,48 +4,63 @@ import (
 	"net/http"
 
 	"github.com/gi8lino/warden-webui/internal/http/endpoint"
-	"github.com/gi8lino/warden-webui/internal/http/middleware"
 )
 
 // registerAdminRoutes protects every Warden administration page and form.
 func registerAdminRoutes(mux *http.ServeMux, config Config) {
-	protected := middleware.Authenticate(config.Identity, config.Logger, config.Pages.Problem)
+	access := newBrowserAccess(config)
 
-	mux.Handle("GET /admin/users", protected(endpoint.Users(config.Identity, config.Pages)))
-	mux.Handle("POST /admin/users", protected(endpoint.UpdateUser(config.Identity, config.Pages)))
+	registerAccountRoutes(mux, config, access)
+	registerBanRoutes(mux, config, access)
+	registerIncidentRoutes(mux, config, access)
+	registerNotificationRoutes(mux, config, access)
+	registerMaintenanceRoutes(mux, config, access)
+}
 
-	mux.Handle("POST /preferences/profile", protected(endpoint.SaveProfile(config.Identity, config.Pages)))
-	mux.Handle("POST /preferences/theme", protected(http.HandlerFunc(config.Pages.SaveTheme)))
-	mux.Handle("GET /preferences", protected(endpoint.Preferences(config.Pages)))
+// registerAccountRoutes registers administrator management and account preferences.
+func registerAccountRoutes(mux *http.ServeMux, config Config, access browserAccess) {
+	mux.Handle("GET /admin/users", access.authenticated(endpoint.Users(config.Identity, config.Pages)))
+	mux.Handle("POST /admin/users", access.authenticated(endpoint.UpdateUser(config.Identity, config.Pages)))
 
-	mux.Handle("GET /account/password", protected(endpoint.PasswordPage(config.Identity, config.Pages)))
-	mux.Handle("POST /account/password", protected(endpoint.ChangePassword(config.Identity, config.Pages)))
-	mux.Handle("POST /logout", protected(endpoint.Logout(config.Identity, config.Pages)))
+	mux.Handle("POST /preferences/profile", access.authenticated(endpoint.SaveProfile(config.Identity, config.Pages)))
+	mux.Handle("POST /preferences/theme", access.authenticated(http.HandlerFunc(config.Pages.SaveTheme)))
+	mux.Handle("GET /preferences", access.authenticated(endpoint.Preferences(config.Pages)))
 
-	// Only fresh installations need a dashboard setup gate. Initialized
-	// installations use the protected route without an extra state check.
-	dashboard := protected(endpoint.Dashboard(config.Warden, config.Pages))
+	mux.Handle("GET /account/password", access.authenticated(endpoint.PasswordPage(config.Identity, config.Pages)))
+	mux.Handle("POST /account/password", access.authenticated(endpoint.ChangePassword(config.Identity, config.Pages)))
+	mux.Handle("POST /logout", access.authenticated(endpoint.Logout(config.Identity, config.Pages)))
+}
 
-	if config.Identity.SetupRequired() {
-		dashboard = middleware.RedirectToSetup(config.Identity)(dashboard)
-	}
+// registerBanRoutes registers ban administration and enforcement delivery routes.
+func registerBanRoutes(mux *http.ServeMux, config Config, access browserAccess) {
+	mux.Handle("GET /{$}", access.dashboard(endpoint.Dashboard(config.Warden, config.Pages)))
+	mux.Handle("GET /ban-history", access.authenticated(endpoint.BanHistory(config.Warden, config.Pages)))
+	mux.Handle("GET /deliveries", access.authenticated(endpoint.Deliveries(config.Warden, config.Pages)))
 
-	mux.Handle("GET /{$}", dashboard)
+	mux.Handle("GET /bans/{id}", access.authenticated(endpoint.BanDetails(config.Warden, config.Pages)))
+	mux.Handle("GET /bans/{id}/timeline", access.authenticated(endpoint.DecisionTimeline(config.Warden, config.Pages)))
+	mux.Handle("POST /bans", access.authenticated(endpoint.CreateBan(config.Warden, config.Pages)))
+	mux.Handle("POST /bans/{id}/release", access.authenticated(endpoint.ReleaseBan(config.Warden, config.Pages)))
+	mux.Handle("POST /bans/{id}/retry", access.authenticated(endpoint.RetryDelivery(config.Warden, config.Pages)))
+}
 
-	mux.Handle("GET /ban-history", protected(endpoint.BanHistory(config.Warden, config.Pages)))
-	mux.Handle("GET /deliveries", protected(endpoint.Deliveries(config.Warden, config.Pages)))
-	mux.Handle("GET /incidents", protected(endpoint.Incidents(config.Warden, config.Pages)))
-	// Preserve bookmarks from the observations page.
-	mux.Handle("GET /observations", protected(endpoint.Incidents(config.Warden, config.Pages)))
-	mux.Handle("GET /notifications", protected(endpoint.Notifications(config.Warden, config.Pages)))
-	mux.Handle("GET /notifications/{id}/attempts", protected(endpoint.NotificationAttempts(config.Warden, config.Pages)))
-	mux.Handle("POST /notifications/{id}/retry", protected(endpoint.RetryNotification(config.Warden, config.Pages)))
-	mux.Handle("GET /bans/{id}/timeline", protected(endpoint.DecisionTimeline(config.Warden, config.Pages)))
-	mux.Handle("POST /bans/{id}/retry", protected(endpoint.RetryDelivery(config.Warden, config.Pages)))
-	mux.Handle("GET /bans/{id}", protected(endpoint.BanDetails(config.Warden, config.Pages)))
-	mux.Handle("POST /bans", protected(endpoint.CreateBan(config.Warden, config.Pages)))
-	mux.Handle("POST /bans/{id}/release", protected(endpoint.ReleaseBan(config.Warden, config.Pages)))
+// registerIncidentRoutes registers incident pages and preserves legacy observation bookmarks.
+func registerIncidentRoutes(mux *http.ServeMux, config Config, access browserAccess) {
+	incidents := access.authenticated(endpoint.Incidents(config.Warden, config.Pages))
 
-	mux.Handle("GET /maintenance", protected(endpoint.Maintenance(config.Warden, config.Pages)))
-	mux.Handle("POST /maintenance/{operation}", protected(endpoint.RunMaintenance(config.Warden, config.Pages)))
+	mux.Handle("GET /incidents", incidents)
+	mux.Handle("GET /observations", incidents)
+}
+
+// registerNotificationRoutes registers notification history and retry routes.
+func registerNotificationRoutes(mux *http.ServeMux, config Config, access browserAccess) {
+	mux.Handle("GET /notifications", access.authenticated(endpoint.Notifications(config.Warden, config.Pages)))
+	mux.Handle("GET /notifications/{id}/attempts", access.authenticated(endpoint.NotificationAttempts(config.Warden, config.Pages)))
+	mux.Handle("POST /notifications/{id}/retry", access.authenticated(endpoint.RetryNotification(config.Warden, config.Pages)))
+}
+
+// registerMaintenanceRoutes registers maintenance status and operations.
+func registerMaintenanceRoutes(mux *http.ServeMux, config Config, access browserAccess) {
+	mux.Handle("GET /maintenance", access.authenticated(endpoint.Maintenance(config.Warden, config.Pages)))
+	mux.Handle("POST /maintenance/{operation}", access.authenticated(endpoint.RunMaintenance(config.Warden, config.Pages)))
 }
