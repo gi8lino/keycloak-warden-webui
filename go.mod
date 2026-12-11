@@ -6,7 +6,7 @@ require (
 	github.com/containeroo/appkit v0.14.0
 	github.com/containeroo/httpkit v0.3.0
 	github.com/containeroo/themekit v0.2.0
-	github.com/containeroo/tinyflags v0.15.0
+	github.com/containeroo/tinyflags v0.16.0
 	github.com/gi8lino/keycloak-warden v0.70.1
 	github.com/gofrs/flock v0.13.2
 	github.com/stretchr/testify v1.12.1
