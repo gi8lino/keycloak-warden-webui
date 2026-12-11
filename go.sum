@@ -14,6 +14,8 @@ github.com/gi8lino/keycloak-warden v0.68.1 h1:Yk6tGlEi55Eheaby4JsG4X2rvhkoiS23jt
 github.com/gi8lino/keycloak-warden v0.68.1/go.mod h1:i/7EyLoZwEokO2cLdWFCpf0neQzIvGr3qAt71n85WDY=
 github.com/gi8lino/keycloak-warden v0.69.1 h1:WuZ/oDY0OTOiWmvzhbDAm+SwQpPMiIazqgTpVFTWO7Y=
 github.com/gi8lino/keycloak-warden v0.69.1/go.mod h1:kkSoEYyTwmqs6bd5CZDwdh0DtuxEzFpgXuxnW8jg2UI=
+github.com/gi8lino/keycloak-warden v0.70.1 h1:HvZErgnMouGxDZBMNUmcUgL8Xb3mE7tdZAucrz90CXo=
+github.com/gi8lino/keycloak-warden v0.70.1/go.mod h1:787i1GGrMNBd5/ePZcj/ZITxgLhIVQl9hD9ip0Y2bSw=
 github.com/go-jose/go-jose/v4 v4.1.8 h1:k38WifTutpGuqt6Imq9xW1OgCvnWFri0Nz7FnfiACM8=
 github.com/go-jose/go-jose/v4 v4.1.8/go.mod h1:x4oUasVrzR7071A4TnHLGSPpNOm2a21K9Kf04k1rs08=
 github.com/gofrs/flock v0.13.2 h1:9o62TArG4T0f8L46kSf8sLtNUGvJEfiCK9md7/ilko0=
