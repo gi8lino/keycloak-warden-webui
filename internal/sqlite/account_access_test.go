@@ -37,6 +37,12 @@ func TestAccountAccessPersistence(t *testing.T) {
 		_, err := store.LookupCredential(ctx, "operator")
 		require.ErrorIs(t, err, accounts.ErrNotFound)
 		require.ErrorIs(t, store.CreateLocalSession(ctx, "new-token", "operator", "operator-hash", expiry), accounts.ErrNotFound)
+		err = store.CreateSession(ctx, "stale-external", accounts.User{
+			Name:    "operator",
+			Issuer:  "issuer",
+			Subject: "subject",
+		}, expiry)
+		require.ErrorIs(t, err, accounts.ErrNotFound)
 		_, err = store.LookupSession(ctx, "founder-token")
 		require.NoError(t, err)
 

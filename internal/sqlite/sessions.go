@@ -29,15 +29,7 @@ WHERE u.username = ? AND u.enabled = 1 AND c.password_hash = ?
 		return err
 	}
 
-	created, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if created == 0 {
-		return accounts.ErrNotFound
-	}
-
-	return nil
+	return requireSessionCreated(result)
 }
 
 // CreateSession stores only Appkit's purpose-separated token hash for an external identity.
@@ -55,11 +47,18 @@ func (s *Store) CreateSession(ctx context.Context, hash string, user accounts.Us
 	}
 	defer tx.Rollback() // nolint:errcheck
 
-	_, err = tx.ExecContext(ctx, `
+	result, err := tx.ExecContext(ctx, `
 INSERT INTO sessions (token_hash, username, is_local, expires_at)
-VALUES (?, ?, ?, ?)
-`, hash, user.Name, false, expires.UnixNano())
+SELECT ?, username, 0, ?
+FROM identity_links
+JOIN local_users USING (username)
+WHERE username = ? AND issuer = ? AND subject = ? AND enabled = 1
+`, hash, expires.UnixNano(), user.Name, user.Issuer, user.Subject)
 	if err != nil {
+		return err
+	}
+
+	if err := requireSessionCreated(result); err != nil {
 		return err
 	}
 
@@ -71,6 +70,19 @@ VALUES (?, ?, ?)
 	}
 
 	return tx.Commit()
+}
+
+// requireSessionCreated reports when the verified identity no longer qualifies for a session.
+func requireSessionCreated(result sql.Result) error {
+	created, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if created == 0 {
+		return accounts.ErrNotFound
+	}
+
+	return nil
 }
 
 // LookupSession resolves an unexpired session; local users must still exist.

@@ -56,6 +56,49 @@ func TestStoredSessions(t *testing.T) {
 		require.ErrorIs(t, err, accounts.ErrNotFound)
 	})
 
+	t.Run("rejects an identity belonging to another enabled account", func(t *testing.T) {
+		t.Parallel()
+
+		store := testStore(t)
+		ctx := t.Context()
+		require.NoError(t, store.CreateInitialAdministrator(ctx, "founder", "hash"))
+		require.NoError(t, store.CreateLocalUser(ctx, "operator", "hash"))
+		linkTestIdentity(t, store, accounts.IdentityLink{
+			Username: "operator",
+			Issuer:   "issuer",
+			Subject:  "subject",
+		})
+
+		err := store.CreateSession(ctx, "mismatched", accounts.User{
+			Name:    "founder",
+			Issuer:  "issuer",
+			Subject: "subject",
+		}, time.Now().Add(time.Hour))
+		require.ErrorIs(t, err, accounts.ErrNotFound)
+	})
+
+	t.Run("rejects a session when the verified mapping is gone", func(t *testing.T) {
+		t.Parallel()
+
+		store := testStore(t)
+		require.NoError(t, store.CreateInitialAdministrator(t.Context(), "admin", "hash"))
+		link := accounts.IdentityLink{
+			Username: "admin",
+			Issuer:   "issuer",
+			Subject:  "sub",
+		}
+		linkTestIdentity(t, store, link)
+		require.NoError(t, store.UnlinkIdentity(t.Context(), link))
+
+		user := accounts.User{
+			Name:    link.Username,
+			Issuer:  link.Issuer,
+			Subject: link.Subject,
+		}
+		err := store.CreateSession(t.Context(), "stale", user, time.Now().Add(time.Hour))
+		require.ErrorIs(t, err, accounts.ErrNotFound)
+	})
+
 	t.Run("password update atomically revokes only local sessions", func(t *testing.T) {
 		t.Parallel()
 
