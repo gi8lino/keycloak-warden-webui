@@ -138,7 +138,7 @@ test("operations pages share the same heading and first card", async ({
     await checkPageStart(
       page,
       lab.url + "/deliveries",
-      "Deliveries",
+      "Enforcement",
       "Destination health",
     ),
   ).toEqual(baseline);

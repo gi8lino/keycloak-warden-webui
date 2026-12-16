@@ -85,7 +85,7 @@
                 focus-visible:outline-2 focus-visible:outline-cyan-400
               "
             >
-              {{template "icon-check"}}Deliveries
+              {{template "icon-shield"}}Enforcement
             </a>
             <a
               href="{{.Prefix}}/incidents"
@@ -113,7 +113,7 @@
                 focus-visible:outline-2 focus-visible:outline-cyan-400
               "
             >
-              {{template "icon-file"}}Notifications
+              {{template "icon-bell"}}Notifications
             </a>
             <a
               href="{{.Prefix}}/maintenance"
@@ -222,7 +222,7 @@
                       hover:bg-zinc-800
                     "
                   >
-                    {{template "icon-check"}}Deliveries
+                    {{template "icon-shield"}}Enforcement
                   </a>
                   <a
                     href="{{.Prefix}}/incidents"
@@ -242,7 +242,7 @@
                       hover:bg-zinc-800
                     "
                   >
-                    {{template "icon-file"}}Notifications
+                    {{template "icon-bell"}}Notifications
                   </a>
                   <a
                     href="{{.Prefix}}/maintenance"
@@ -289,7 +289,7 @@
               {{else if eq .Page "ban-history"}}
                 Review recorded ban, release, and extension events.
               {{else if eq .Page "deliveries"}}
-                Monitor enforcement delivery and failures across decisions.
+                Monitor ban and release delivery to enforcement destinations.
               {{else if eq .Page "incidents"}}
                 Review detection rule threshold hits.
               {{else if eq .Page "notifications"}}

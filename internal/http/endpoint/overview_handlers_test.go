@@ -128,6 +128,7 @@ func TestOverviewBrowserHandlers(t *testing.T) {
 			Status:      model.DeliveryExhausted,
 			Destination: "edge",
 		}, api.delivery)
+		assert.Contains(t, response.Body.String(), "Enforcement</h1>")
 		assert.Contains(t, response.Body.String(), "Destination health is unavailable.")
 		assert.Contains(t, response.Body.String(), "Delivery retry queued.")
 		assert.NotContains(t, response.Body.String(), "private upstream details")

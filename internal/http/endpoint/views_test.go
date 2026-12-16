@@ -35,7 +35,7 @@ func TestPageViewRendering(t *testing.T) {
 	t.Run("deliveries", func(t *testing.T) {
 		t.Parallel()
 
-		assertPageViewRenders(t, "deliveries", deliveriesView{}, "No current delivery entries match these filters.")
+		assertPageViewRenders(t, "deliveries", deliveriesView{}, "No current enforcement delivery entries match these filters.")
 	})
 
 	t.Run("timeline", func(t *testing.T) {

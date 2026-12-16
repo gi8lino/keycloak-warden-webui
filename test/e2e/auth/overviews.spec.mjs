@@ -96,8 +96,13 @@ test("deliveries highlights exhausted release with a safe provider error", async
     ],
   });
   await signIn(lab, page);
-  await page.getByRole("link", { name: "Deliveries" }).first().click();
-  await expect(page.getByRole("heading", { name: "Deliveries" })).toBeVisible();
+  await page
+    .getByRole("link", { name: "Enforcement", exact: true })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Enforcement", exact: true }),
+  ).toBeVisible();
   const health = page.getByRole("region", { name: "Destination health" });
   await expect(
     health.getByRole("row").filter({ hasText: "edge" }),
@@ -112,7 +117,9 @@ test("deliveries highlights exhausted release with a safe provider error", async
   await page.getByText("Last provider error").click();
   await expect(deliveries).toContainText("<script>alert(1)</script>");
   expect(await deliveries.locator("script").count()).toBe(0);
-  const refresh = page.getByRole("link", { name: "Refresh latest deliveries" });
+  const refresh = page.getByRole("link", {
+    name: "Refresh latest enforcement deliveries",
+  });
   await expect(refresh).toHaveAttribute("href", /\/deliveries\?page=1$/);
   await expect(refresh.locator("svg")).toHaveCount(1);
   const inspect = page.getByRole("link", { name: "Inspect decision" });

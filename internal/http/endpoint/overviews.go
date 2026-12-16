@@ -201,7 +201,7 @@ func Deliveries(api API, pages *Pages) http.HandlerFunc {
 
 		pages.render(r, w, http.StatusOK, pageData{
 			Notice: notice,
-			Title:  "Deliveries",
+			Title:  "Enforcement",
 			Page:   "deliveries",
 			User:   currentUser(r).Name,
 			Content: deliveriesView{

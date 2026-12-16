@@ -7,10 +7,10 @@
 >
   <header class="border-b border-zinc-800 p-6 sm:p-8">
     <h2 id="delivery-health-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Destination health</h2>
-    <p class="mt-2 text-sm leading-6 text-zinc-400">Across all current revisions, independent of the filters below. Exhausted releases are listed first.</p>
+    <p class="mt-2 text-sm leading-6 text-zinc-400">Across all current enforcement revisions, independent of the filters below. Exhausted releases are listed first.</p>
   </header>
   {{if .Content.HealthUnavailable}}
-    <p class="px-6 py-4 text-sm text-zinc-400">Destination health is unavailable. Current delivery rows are shown below.</p>
+    <p class="px-6 py-4 text-sm text-zinc-400">Destination health is unavailable. Current enforcement delivery rows are shown below.</p>
   {{else if .Content.DeliveryHealth}}
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
@@ -43,7 +43,7 @@
       </table>
     </div>
   {{else}}
-    <p class="px-6 py-4 text-sm text-zinc-400">No recorded destination deliveries.</p>
+    <p class="px-6 py-4 text-sm text-zinc-400">No recorded enforcement deliveries.</p>
   {{end}}
 </section>
 <section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8">
@@ -57,8 +57,8 @@
     </div>
     <a
       href="{{.Content.Overview.Refresh}}"
-      aria-label="Refresh latest deliveries"
-      title="Refresh latest deliveries"
+      aria-label="Refresh latest enforcement deliveries"
+      title="Refresh latest enforcement deliveries"
       class="
         inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-700
         text-cyan-400 transition-all duration-150
@@ -125,7 +125,7 @@
 
 <section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70">
   <header class="border-b border-zinc-800 px-6 py-5">
-    <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Delivery status</h2>
+    <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Enforcement status</h2>
     <p class="mt-1 text-sm text-zinc-400">
       Pay special attention to exhausted unban deliveries: the external destination may still be
       blocking the address.
@@ -213,12 +213,12 @@
     </div>
   {{else}}
     <p class="px-6 py-4 text-center text-sm text-zinc-400">
-      No current delivery entries match these filters.
+      No current enforcement delivery entries match these filters.
     </p>
   {{end}}
 
   <nav
-    aria-label="Delivery overview pages"
+    aria-label="Enforcement overview pages"
     class="
       flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800 px-6 py-4
       text-sm

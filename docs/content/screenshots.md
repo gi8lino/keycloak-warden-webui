@@ -66,7 +66,7 @@ Investigate detection rule threshold hits.
 
 ## Destination health
 
-Monitor destination health and filter current reconciliation.
+On the Enforcement page, monitor destination health and filter current reconciliation.
 
 **Light**
 
@@ -78,7 +78,7 @@ Monitor destination health and filter current reconciliation.
 
 ## Delivery status
 
-Inspect current delivery progress and exhausted releases.
+Inspect current enforcement delivery progress and exhausted releases in the Enforcement status section.
 
 **Light**
 

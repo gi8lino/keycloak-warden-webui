@@ -76,13 +76,13 @@ test("capture documentation screenshots", async ({ lab, page }, testInfo) => {
         "#delivery-history",
       ],
       ["incidents", "/incidents", "Incidents", "distributed-attack"],
-      ["deliveries", "/deliveries", "Deliveries", "edge"],
+      ["deliveries", "/deliveries", "Enforcement", "edge"],
       [
         "delivery-status",
         "/deliveries",
-        "Deliveries",
+        "Enforcement",
         "exhausted",
-        "section:has(h2:text-is('Delivery status'))",
+        "section:has(h2:text-is('Enforcement status'))",
       ],
       [
         "notifications",

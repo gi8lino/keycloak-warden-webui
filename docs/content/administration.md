@@ -19,10 +19,7 @@ Warden's append-only audit journal, including releases and extensions. Filter by
 address or desired state and page through the results. Each event includes its UTC commit
 time, cause, and the source reasons recorded at that revision.
 
-The separate **Deliveries** navigation entry displays the current revision of every
-decision/destination pair, not just active bans. Filter by delivery status or destination
-to find `retrying` and `exhausted` deliveries, including unban notifications that were not
-accepted. The **Inspect** link opens the existing decision detail and full attempt timeline.
+The separate **Enforcement** navigation entry displays the current revision of every decision/destination pair, not just active bans. Filter by delivery status or destination to find `retrying` and `exhausted` enforcement deliveries, including release requests that were not accepted. The **Inspect decision** link opens the decision details and delivery history. Enforcement deliveries apply or release bans; notifications inform recipients independently.
 
 Both lists are queried through Warden's authenticated API; WebUI does not retain a second
 copy of Warden's audit data. Pagination is bounded and newer revisions can shift the
