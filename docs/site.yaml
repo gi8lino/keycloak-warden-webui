@@ -15,14 +15,17 @@ favicon: assets/favicon.png
 
 nav:
   - Getting Started: getting-started.md
-  - Configuration: configuration.md
-  - Authentication: authentication.md
-  - Deployment: deployment.md
-  - Administration: administration.md
-  - Themes: themes.md
-  - Operations: operations.md
-  - Architecture: architecture.md
-  - Screenshots: screenshots.md
+  - Setup:
+      - Configuration: configuration.md
+      - Authentication: authentication.md
+      - Deployment: deployment.md
+  - Usage:
+      - Administration: administration.md
+      - Themes: themes.md
+      - Screenshots: screenshots.md
+  - Reference:
+      - Operations: operations.md
+      - Architecture: architecture.md
 
 external_links:
   - label: Repository
@@ -30,4 +33,3 @@ external_links:
     icon: github-simple
     description: GitHub
     hover_text: "{{label}} | {{description}}"
-
