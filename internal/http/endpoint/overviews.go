@@ -2,6 +2,7 @@ package endpoint
 
 import (
 	"errors"
+	"maps"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -75,31 +76,29 @@ func overviewLinks(prefix, path string, page, next int, filters url.Values, thro
 		Destination: filters.Get(overviewDestinationParam),
 	}
 
-	link := func(p int, pinned bool) string {
+	link := func(page int, sequence int64) string {
 		query := url.Values{}
-		for key, values := range filters {
-			if key != overviewPageParam && key != overviewThroughParam && key != "notice" {
-				query[key] = values
-			}
-		}
+		maps.Copy(query, filters)
+		query.Del("notice")
+		query.Del(overviewThroughParam)
+		query.Set(overviewPageParam, strconv.Itoa(page))
 
-		query.Set(overviewPageParam, strconv.Itoa(p))
-
-		if pinned && through > 0 && path == "/ban-history" {
-			query.Set(overviewThroughParam, strconv.FormatInt(through, 10))
+		if sequence > 0 && path == "/ban-history" {
+			query.Set(overviewThroughParam, strconv.FormatInt(sequence, 10))
 		}
 
 		return prefix + path + "?" + query.Encode()
 	}
 
-	view.Refresh = link(1, false)
+	// Refresh starts a new snapshot. Page navigation keeps the current one.
+	view.Refresh = link(1, 0)
 
 	if page > 1 {
-		view.Previous = link(page-1, true)
+		view.Previous = link(page-1, through)
 	}
 
 	if next > 0 {
-		view.Next = link(next, true)
+		view.Next = link(next, through)
 	}
 
 	return view
