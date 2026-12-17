@@ -159,7 +159,6 @@ func TestPagesFailUpstreamStatusBounds(t *testing.T) {
 		assert.Equal(t, http.StatusBadGateway, recorder.Code)
 		assert.NotContains(t, recorder.Body.String(), "private details")
 	})
-
 }
 
 func TestBackendErrorPresentation(t *testing.T) {

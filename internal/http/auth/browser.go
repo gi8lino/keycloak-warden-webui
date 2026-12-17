@@ -51,7 +51,8 @@ func New(ctx context.Context, cfg Config, repository Repository) (*Service, erro
 	}
 
 	if service.RegistrationEnabled() && len(service.authorization.groups) == 0 {
-		service.logger.WarnContext(ctx, "automatic administrator registration enabled without group restrictions",
+		service.logger.WarnContext(
+			ctx, "automatic administrator registration enabled without group restrictions",
 			"event", "unrestricted_external_registration",
 		)
 	}

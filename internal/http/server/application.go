@@ -24,7 +24,8 @@ func newApplication(config Config) http.Handler {
 		middlewares = append(middlewares, httpkitmiddleware.AccessLogWithErrorReference(config.Logger))
 	}
 
-	middlewares = append(middlewares,
+	middlewares = append(
+		middlewares,
 		middleware.RecoverPanics(config.Logger),
 		middleware.RejectCrossSiteWrites(config.PublicURL),
 	)

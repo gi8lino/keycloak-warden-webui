@@ -39,7 +39,6 @@ func Maintenance(api API, pages *Pages) http.HandlerFunc {
 // workerStatus retrieves the worker snapshot and handles unavailable endpoints.
 func workerStatus(ctx context.Context, api API, logger *slog.Logger) (*model.Workers, string) {
 	status, err := api.WorkerStatus(ctx)
-
 	if err != nil {
 		logger.Warn("worker status unavailable", "event", "worker_status_unavailable", "error", err)
 		return nil, "Worker status is temporarily unavailable."

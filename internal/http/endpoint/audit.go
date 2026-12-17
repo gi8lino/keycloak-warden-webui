@@ -31,7 +31,8 @@ func (p *Pages) auditAction(r *http.Request, operation administrativeAction, run
 		"operation", operation,
 	).With(attributes...)
 
-	logger.Info("administrative action requested",
+	logger.Info(
+		"administrative action requested",
 		"event", "admin_action_requested",
 	)
 
@@ -40,7 +41,8 @@ func (p *Pages) auditAction(r *http.Request, operation administrativeAction, run
 
 	if err != nil {
 		// Failure describes the API request; a timeout cannot prove the action was rolled back.
-		logger.Warn("administrative action request failed",
+		logger.Warn(
+			"administrative action request failed",
 			"event", "admin_action_failed",
 			"outcome", "failed",
 			"duration_ms", elapsed,
@@ -48,7 +50,8 @@ func (p *Pages) auditAction(r *http.Request, operation administrativeAction, run
 		return err
 	}
 
-	logger.Info("administrative action completed",
+	logger.Info(
+		"administrative action completed",
 		"event", "admin_action_completed",
 		"outcome", "completed",
 		"duration_ms", elapsed,

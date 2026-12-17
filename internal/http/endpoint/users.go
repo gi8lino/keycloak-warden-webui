@@ -83,7 +83,6 @@ func UpdateUser(identity *auth.Service, pages *Pages) http.HandlerFunc {
 		default:
 			pages.failure(r, w, err, "Unable to update user.")
 		}
-
 	}
 }
 

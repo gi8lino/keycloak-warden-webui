@@ -73,7 +73,6 @@ func TestPageViewRendering(t *testing.T) {
 
 		assertPageViewRenders(t, "users", usersView{}, "No administrator accounts.")
 	})
-
 }
 
 // assertPageViewRenders verifies that each typed payload satisfies its HTML template contract.

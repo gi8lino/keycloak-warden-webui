@@ -32,7 +32,8 @@ func (s *Service) resolveExternal(ctx context.Context, identity appkitauth.Exter
 			Username:    identity.Username,
 			Email:       identity.Email,
 			DisplayName: identity.DisplayName,
-		})
+		},
+	)
 }
 
 // lookupAdministrator resolves a verified subject without adopting accounts by name.
@@ -41,7 +42,8 @@ func (s *Service) lookupAdministrator(ctx context.Context, id provisioning.Ident
 		Issuer: id.Issuer, Subject: id.Subject, Username: id.Username,
 	}, registration)
 	if errors.Is(err, accounts.ErrNotFound) {
-		s.logger.DebugContext(ctx, "external authorization rejected",
+		s.logger.DebugContext(
+			ctx, "external authorization rejected",
 			"event", "external_authorization_rejected",
 			"reason", "no_enabled_account_mapping",
 		)

@@ -36,7 +36,8 @@ func (s *Service) authenticateProxy(r *http.Request) (User, error) {
 		return user, err
 	}
 
-	s.logger.DebugContext(r.Context(), "trusted proxy authentication rejected",
+	s.logger.DebugContext(
+		r.Context(), "trusted proxy authentication rejected",
 		"event", "proxy_authentication_rejected",
 		"reason", reason,
 		"subject_headers", s.proxy.SubjectHeaders,

@@ -2,7 +2,6 @@ package endpoint
 
 import (
 	"context"
-	"github.com/gi8lino/keycloak-warden/pkg/client"
 	"io"
 	"log/slog"
 	"net/http"
@@ -10,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gi8lino/keycloak-warden/pkg/client"
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/stretchr/testify/assert"

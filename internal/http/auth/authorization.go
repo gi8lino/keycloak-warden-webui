@@ -56,7 +56,8 @@ func (s *Service) authorizeExternal(ctx context.Context, identity appkitauth.Ext
 			reason = "missing_groups"
 		}
 
-		s.logger.DebugContext(ctx, "external authorization rejected",
+		s.logger.DebugContext(
+			ctx, "external authorization rejected",
 			"event", "external_authorization_rejected",
 			"reason", reason,
 			"required_groups", s.authorization.groups,

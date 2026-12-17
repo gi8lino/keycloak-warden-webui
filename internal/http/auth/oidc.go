@@ -57,7 +57,8 @@ func (s *Service) BeginOIDC(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 
-		s.logger.ErrorContext(r.Context(), "OIDC login unavailable",
+		s.logger.ErrorContext(
+			r.Context(), "OIDC login unavailable",
 			"event", "oidc_authentication_failed",
 			"reason", "provider_discovery_failed",
 		)
@@ -66,7 +67,8 @@ func (s *Service) BeginOIDC(w http.ResponseWriter, r *http.Request) error {
 
 	err = flow.Begin(w, r, s.routePrefix+"/")
 	if err != nil {
-		s.logger.ErrorContext(r.Context(), "OIDC login unavailable",
+		s.logger.ErrorContext(
+			r.Context(), "OIDC login unavailable",
 			"event", "oidc_authentication_failed",
 			"reason", "authorization_start_failed",
 		)
@@ -84,7 +86,8 @@ func (s *Service) CompleteOIDC(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 
-		s.logger.ErrorContext(r.Context(), "OIDC login unavailable",
+		s.logger.ErrorContext(
+			r.Context(), "OIDC login unavailable",
 			"event", "oidc_authentication_failed",
 			"reason", "provider_discovery_failed",
 		)
@@ -95,14 +98,16 @@ func (s *Service) CompleteOIDC(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		// Provider errors can include token endpoint response bodies; log only the stage.
 		if errors.Is(err, appkitauth.ErrInvalidCredentials) {
-			s.logger.DebugContext(r.Context(), "OIDC callback rejected",
+			s.logger.DebugContext(
+				r.Context(), "OIDC callback rejected",
 				"event", "oidc_authentication_failed",
 				"reason", "callback_verification_failed",
 			)
 			return err
 		}
 
-		s.logger.ErrorContext(r.Context(), "OIDC callback failed",
+		s.logger.ErrorContext(
+			r.Context(), "OIDC callback failed",
 			"event", "oidc_authentication_failed",
 			"reason", "callback_verification_failed",
 		)
@@ -113,7 +118,8 @@ func (s *Service) CompleteOIDC(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		// The public callback owns operational errors; shared authorization logs denials only.
 		if !errors.Is(err, appkitauth.ErrForbidden) {
-			s.logger.ErrorContext(r.Context(), "external account resolution failed",
+			s.logger.ErrorContext(
+				r.Context(), "external account resolution failed",
 				"event", "external_authorization_failed",
 				"reason", "account_resolution_failed",
 			)
@@ -124,7 +130,8 @@ func (s *Service) CompleteOIDC(w http.ResponseWriter, r *http.Request) error {
 
 	token, err := s.sessions.Start(r.Context(), user)
 	if err != nil {
-		s.logger.ErrorContext(r.Context(), "OIDC session creation failed",
+		s.logger.ErrorContext(
+			r.Context(), "OIDC session creation failed",
 			"event", "oidc_authentication_failed",
 			"reason", "session_creation_failed",
 		)

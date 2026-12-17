@@ -39,12 +39,14 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 	if err != nil {
 		switch {
 		case errors.Is(err, appkitauth.ErrForbidden):
-			s.logger.DebugContext(r.Context(), "initial setup rejected",
+			s.logger.DebugContext(
+				r.Context(), "initial setup rejected",
 				"event", "initial_setup_rejected",
 				"reason", "invalid_setup_authorization",
 			)
 		case errors.Is(err, accounts.ErrInvalidLocalInput):
-			s.logger.DebugContext(r.Context(), "initial setup rejected",
+			s.logger.DebugContext(
+				r.Context(), "initial setup rejected",
 				"event", "initial_setup_rejected",
 				"reason", "invalid_local_input",
 			)
@@ -57,7 +59,8 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 	// subsequent session creation fails.
 	s.setupRequired.Store(false)
 
-	s.logger.InfoContext(r.Context(), "initial administrator created",
+	s.logger.InfoContext(
+		r.Context(), "initial administrator created",
 		"event", "initial_setup_completed",
 	)
 
@@ -79,7 +82,8 @@ func (s *Service) SetupLocal(w http.ResponseWriter, r *http.Request, token, user
 // SignInLocal verifies persisted bcrypt credentials and issues a browser session.
 func (s *Service) SignInLocal(w http.ResponseWriter, r *http.Request, username, password string) error {
 	if !s.LocalLoginEnabled() {
-		s.logger.DebugContext(r.Context(), "local sign-in rejected",
+		s.logger.DebugContext(
+			r.Context(), "local sign-in rejected",
 			"event", "local_authentication_rejected",
 			"reason", "local_login_disabled",
 		)
@@ -89,7 +93,8 @@ func (s *Service) SignInLocal(w http.ResponseWriter, r *http.Request, username, 
 	sessionToken, err := s.authenticateLocal(r.Context(), username, password)
 	if err != nil {
 		if errors.Is(err, appkitauth.ErrInvalidCredentials) || errors.Is(err, appkitauth.ErrForbidden) {
-			s.logger.DebugContext(r.Context(), "local sign-in rejected",
+			s.logger.DebugContext(
+				r.Context(), "local sign-in rejected",
 				"event", "local_authentication_rejected",
 				"reason", "credentials_rejected",
 			)

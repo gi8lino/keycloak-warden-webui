@@ -3,10 +3,11 @@ package app
 import (
 	"bytes"
 	"context"
+	"testing"
+
 	"github.com/gi8lino/warden-webui/web"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func TestRunHelp(t *testing.T) {
