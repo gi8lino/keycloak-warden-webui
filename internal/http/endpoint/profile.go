@@ -15,6 +15,7 @@ func SaveProfile(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid profile form.")
 			return
 		}
+
 		if !r.PostForm.Has("displayName") {
 			pages.Problem(r, w, http.StatusBadRequest, "Display name field is required.")
 			return
@@ -24,10 +25,12 @@ func SaveProfile(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			pages.Problem(r, w, http.StatusBadRequest, "Display name must contain at most 100 characters and no control characters.")
 			return
 		}
+
 		if err != nil {
 			pages.failure(r, w, err, "Unable to update the display name.")
 			return
 		}
+
 		pages.redirect(w, r, "/preferences")
 	}
 }

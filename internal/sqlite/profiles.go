@@ -28,6 +28,7 @@ func (s *Store) SyncExternalProfile(ctx context.Context, link accounts.IdentityL
 	if err != nil {
 		return err
 	}
+
 	defer tx.Rollback() // nolint:errcheck
 
 	var profile accounts.Profile
@@ -39,9 +40,11 @@ WHERE u.username = ? AND u.enabled AND i.issuer = ? AND i.subject = ?
 	if errors.Is(err, sql.ErrNoRows) {
 		return accounts.ErrNotFound
 	}
+
 	if err != nil {
 		return err
 	}
+
 	if profileUnchanged(profile, email, name) {
 		return nil
 	}
@@ -71,6 +74,7 @@ UPDATE local_users SET display_name_override = ? WHERE username = ? AND enabled
 	if err != nil {
 		return err
 	}
+
 	count, err := result.RowsAffected()
 	if err == nil && count == 0 {
 		return accounts.ErrNotFound

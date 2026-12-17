@@ -82,12 +82,14 @@ func RetryNotification(api API, pages *Pages) http.HandlerFunc {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid notification ID.")
 			return
 		}
+
 		if err := parseForm(w, r); err != nil {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid retry form.")
 			return
 		}
 
 		request := model.NotificationRetryRequest{Actor: currentUser(r).Name}
+
 		err := pages.auditAction(r, actionNotificationRetry, func() error {
 			return api.RetryNotification(r.Context(), id, request)
 		}, "notification_id", id)

@@ -43,9 +43,11 @@ func (s *Service) ChangeLocalPassword(ctx context.Context, user User, oldPasswor
 	if errors.Is(err, ErrNotFound) {
 		return appkitauth.ErrInvalidCredentials
 	}
+
 	if err != nil {
 		return err
 	}
+
 	if err := local.VerifyPassword(hash, oldPassword); err != nil {
 		return appkitauth.ErrInvalidCredentials
 	}

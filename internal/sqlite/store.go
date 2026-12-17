@@ -84,9 +84,11 @@ func ensureDatabaseFile(path string) error {
 	if errors.Is(err, os.ErrExist) {
 		return nil
 	}
+
 	if err != nil {
 		return fmt.Errorf("create database file: %w", err)
 	}
+
 	if err := file.Close(); err != nil {
 		return fmt.Errorf("close database file: %w", err)
 	}
@@ -98,10 +100,12 @@ func ensureDatabaseFile(path string) error {
 func lockDatabase(canonical string) (*flock.Flock, error) {
 	// Locking the SQLite file itself can interfere with SQLite's native locks.
 	lock := flock.New(canonical+".lock", flock.SetPermissions(0o600))
+
 	acquired, err := lock.TryLock()
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("lock database %q: %w", canonical, err), lock.Close())
 	}
+
 	if !acquired {
 		return nil, errors.Join(fmt.Errorf("another instance owns database %q", canonical), lock.Close())
 	}
@@ -115,6 +119,7 @@ func validateDatabaseFile(path string) error {
 	if err != nil {
 		return fmt.Errorf("stat database file: %w", err)
 	}
+
 	if !info.Mode().IsRegular() {
 		return fmt.Errorf("database %q must be a regular file", path)
 	}
@@ -147,6 +152,7 @@ func openDatabase(ctx context.Context, path string) (*sql.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("connect database: %w", err)
 	}
+
 	db.SetMaxOpenConns(1)
 
 	// WAL persists in the database and allows readers alongside a writer.

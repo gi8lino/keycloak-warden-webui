@@ -110,9 +110,11 @@ func (s *Service) authenticateLocal(ctx context.Context, username, password stri
 	if errors.Is(err, accounts.ErrNotFound) {
 		return "", appkitauth.ErrInvalidCredentials
 	}
+
 	if err != nil {
 		return "", err
 	}
+
 	if err := local.VerifyPassword(hash, password); err != nil {
 		return "", appkitauth.ErrInvalidCredentials
 	}

@@ -45,6 +45,7 @@ func (s sessionStore) Lookup(ctx context.Context, hash string) (User, error) {
 	if errors.Is(err, accounts.ErrNotFound) {
 		return User{}, session.ErrNotFound
 	}
+
 	if err != nil {
 		return User{}, err
 	}

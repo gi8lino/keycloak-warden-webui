@@ -19,11 +19,13 @@ ORDER BY username
 	if err != nil {
 		return nil, err
 	}
+
 	defer rows.Close() // nolint:errcheck
 
 	var users []accounts.LocalUser
 	for rows.Next() {
 		var u accounts.LocalUser
+
 		if err := rows.Scan(&u.Username, &u.Profile.Email, &u.Profile.DisplayName, &u.Profile.DisplayNameOverride, &u.Enabled, &u.Founder, &u.HasLocalCredentials, &u.HasExternalIdentity); err != nil {
 			return nil, err
 		}
@@ -40,6 +42,7 @@ func (s *Store) CreateLocalUser(ctx context.Context, name, hash string) error {
 	if err != nil {
 		return err
 	}
+
 	defer tx.Rollback() // nolint:errcheck
 
 	result, err := tx.ExecContext(ctx, `
@@ -60,6 +63,7 @@ ON CONFLICT (username) DO NOTHING
 	if err != nil {
 		return err
 	}
+
 	if count == 0 {
 		return accounts.ErrUsernameTaken
 	}
@@ -79,6 +83,7 @@ func (s *Store) SetLocalAccess(ctx context.Context, actor, name string, enabled 
 	if err != nil {
 		return err
 	}
+
 	defer tx.Rollback() // nolint:errcheck
 
 	result, err := tx.ExecContext(ctx, `
@@ -96,6 +101,7 @@ WHERE username = ?
 	if err != nil {
 		return err
 	}
+
 	if count == 0 {
 		return accounts.ErrNotFound
 	}

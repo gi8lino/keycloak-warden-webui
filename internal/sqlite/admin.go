@@ -29,6 +29,7 @@ func (s *Store) CreateInitialAdministrator(ctx context.Context, username, passwo
 	if err != nil {
 		return err
 	}
+
 	defer tx.Rollback() // nolint:errcheck
 
 	result, err := tx.ExecContext(ctx, `
@@ -44,6 +45,7 @@ ON CONFLICT (id) DO NOTHING
 	if err != nil {
 		return fmt.Errorf("check setup result: %w", err)
 	}
+
 	if created == 0 {
 		return accounts.ErrSetupComplete
 	}
@@ -80,6 +82,7 @@ func (s *Store) ChangePassword(ctx context.Context, username, previousHash, pass
 	if err != nil {
 		return fmt.Errorf("begin password update: %w", err)
 	}
+
 	defer tx.Rollback() // nolint:errcheck
 
 	result, err := tx.ExecContext(ctx, `
@@ -97,6 +100,7 @@ WHERE username = ?
 	if err != nil {
 		return err
 	}
+
 	if updated == 0 {
 		return accounts.ErrNotFound
 	}

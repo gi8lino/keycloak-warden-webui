@@ -78,10 +78,12 @@ func (s *Service) ResolveExternal(ctx context.Context, link IdentityLink, regist
 	if !ValidUsername(link.Username) {
 		link.Username = fallback
 	}
+
 	name, err := s.repository.ResolveExternalAccount(ctx, link, fallback, registration)
 	if err != nil {
 		return User{}, err
 	}
+
 	return User{
 		Name:    name,
 		Issuer:  link.Issuer,

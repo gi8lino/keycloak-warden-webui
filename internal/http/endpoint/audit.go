@@ -37,6 +37,7 @@ func (p *Pages) auditAction(r *http.Request, operation administrativeAction, run
 
 	err := run()
 	elapsed := float64(time.Since(started)) / float64(time.Millisecond)
+
 	if err != nil {
 		// Failure describes the API request; a timeout cannot prove the action was rolled back.
 		logger.Warn("administrative action request failed",

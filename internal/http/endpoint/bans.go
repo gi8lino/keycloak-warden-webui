@@ -35,6 +35,7 @@ func Dashboard(api API, pages *Pages) http.HandlerFunc {
 			pages.fail(r, w, user, err)
 			return
 		}
+
 		notices := map[string]string{
 			"ban-created": "Manual ban recorded.",
 			"released":    "Ban sources released.",
@@ -75,6 +76,7 @@ func BanDetails(api API, pages *Pages) http.HandlerFunc {
 		}
 
 		user := currentUser(r)
+
 		latest, err := api.Get(r.Context(), id)
 		if err != nil {
 			pages.fail(r, w, user, err)
@@ -161,6 +163,7 @@ func CreateBan(api API, pages *Pages) http.HandlerFunc {
 			pages.Problem(r, w, http.StatusBadRequest, "Select at least one enforcement destination.")
 			return
 		}
+
 		err = pages.auditAction(r, actionBan, func() error {
 			_, err := api.Ban(r.Context(), client.ManualBanRequest{
 				ManualRouting: routing,
@@ -192,12 +195,14 @@ func ReleaseBan(api API, pages *Pages) http.HandlerFunc {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid release form.")
 			return
 		}
+
 		scope := r.PostForm.Get("scope")
 		routing := formRouting(r, true)
 		if !validReleaseSelection(scope, routing.Destinations) {
 			pages.Problem(r, w, http.StatusBadRequest, "Select a release scope and at least one destination for a scoped release.")
 			return
 		}
+
 		err := pages.auditAction(r, actionUnban, func() error {
 			_, err := api.Unban(r.Context(), id, routing)
 			return err
@@ -226,6 +231,7 @@ func parseActiveBanQuery(raw string) (url.Values, string, error) {
 
 	// A supplied cursor must be a nonempty, canonical IP address.
 	after := entries[0]
+
 	canonical, err := normalizeIPFilter(after)
 	if err != nil || canonical == "" || canonical != after {
 		return nil, "", errors.New("invalid active-ban cursor")

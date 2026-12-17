@@ -37,6 +37,7 @@ func (s *Store) CreateSession(ctx context.Context, hash string, user accounts.Us
 	if user.Local {
 		return accounts.ErrNotFound
 	}
+
 	if err := s.pruneExpiredSessions(ctx); err != nil {
 		return err
 	}
@@ -45,6 +46,7 @@ func (s *Store) CreateSession(ctx context.Context, hash string, user accounts.Us
 	if err != nil {
 		return err
 	}
+
 	defer tx.Rollback() // nolint:errcheck
 
 	result, err := tx.ExecContext(ctx, `
@@ -78,6 +80,7 @@ func requireSessionCreated(result sql.Result) error {
 	if err != nil {
 		return err
 	}
+
 	if created == 0 {
 		return accounts.ErrNotFound
 	}
@@ -113,6 +116,7 @@ WHERE s.token_hash = ?
 	if errors.Is(err, sql.ErrNoRows) {
 		return accounts.User{}, accounts.ErrNotFound
 	}
+
 	if err != nil {
 		return accounts.User{}, fmt.Errorf("lookup session: %w", err)
 	}

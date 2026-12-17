@@ -37,6 +37,7 @@ func (p *Pages) SaveTheme(w http.ResponseWriter, r *http.Request) {
 		p.Problem(r, w, http.StatusBadRequest, "Unknown theme.")
 		return
 	}
+
 	if err := p.store.SaveTheme(r.Context(), currentUser(r).Name, theme.Title); err != nil {
 		p.failure(r, w, err, "Unable to save theme.")
 		return

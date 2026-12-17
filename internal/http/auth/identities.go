@@ -48,6 +48,7 @@ func (s *Service) lookupAdministrator(ctx context.Context, id provisioning.Ident
 
 		return User{}, appkitauth.ErrForbidden
 	}
+
 	if err != nil {
 		return User{}, err
 	}

@@ -69,6 +69,7 @@ func LoginLocal(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			NotFound(pages)(w, r)
 			return
 		}
+
 		if err := parseForm(w, r); err != nil {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid login form.")
 			return
@@ -115,6 +116,7 @@ func Logout(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			pages.Problem(r, w, http.StatusBadRequest, "Sign out through your identity provider.")
 			return
 		}
+
 		if err := identity.Logout(w, r); err != nil {
 			pages.Problem(r, w, http.StatusBadRequest, "Sign out through your identity provider.")
 			return

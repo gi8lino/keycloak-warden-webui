@@ -54,6 +54,7 @@ func Run(ctx context.Context, args []string, assets fs.FS, version string, stdou
 		)
 		return err
 	}
+
 	defer infrastructure.Close() // nolint:errcheck
 
 	application, err := bootstrap.NewApplication(ctx, flags, infrastructure, logger)

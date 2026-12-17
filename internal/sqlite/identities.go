@@ -14,6 +14,7 @@ func (s *Store) UnlinkIdentity(ctx context.Context, link accounts.IdentityLink) 
 	if err != nil {
 		return err
 	}
+
 	defer tx.Rollback() // nolint:errcheck
 
 	// Delete only sessions bound to this exact mapping before its cascade removes their links.
@@ -39,6 +40,7 @@ WHERE issuer = ?
 	if err != nil {
 		return err
 	}
+
 	if n == 0 {
 		return accounts.ErrNotFound
 	}
@@ -82,11 +84,13 @@ ORDER BY username, subject
 	if err != nil {
 		return nil, err
 	}
+
 	defer rows.Close() // nolint:errcheck
 
 	var links []accounts.IdentityLink
 	for rows.Next() {
 		var link accounts.IdentityLink
+
 		if err := rows.Scan(&link.Username, &link.Issuer, &link.Subject); err != nil {
 			return nil, err
 		}
@@ -108,11 +112,13 @@ ORDER BY subject
 	if err != nil {
 		return nil, err
 	}
+
 	defer rows.Close() // nolint:errcheck
 
 	var subjects []string
 	for rows.Next() {
 		var subject string
+
 		if err := rows.Scan(&subject); err != nil {
 			return nil, err
 		}
@@ -168,6 +174,7 @@ func (s *Store) ResolveExternalAccount(
 	if err != nil {
 		return "", err
 	}
+
 	defer tx.Rollback() // nolint:errcheck
 
 	name, found, err := resolveLinkedAccount(ctx, tx, link)
@@ -179,6 +186,7 @@ func (s *Store) ResolveExternalAccount(
 	if err != nil {
 		return "", err
 	}
+
 	if err := tx.Commit(); err != nil {
 		return "", err
 	}
@@ -199,6 +207,7 @@ func provisionExternalAccount(ctx context.Context, tx *sql.Tx, link accounts.Ide
 	}
 
 	link.Username = fallback
+
 	if err := insertExternalAccount(ctx, tx, link); err != nil {
 		return "", err
 	}
@@ -212,15 +221,18 @@ func (s *Store) ApproveExternalAccount(ctx context.Context, link accounts.Identi
 	if err != nil {
 		return err
 	}
+
 	defer tx.Rollback() // nolint:errcheck
 
 	var pending bool
+
 	if err := tx.QueryRowContext(ctx, `
 SELECT EXISTS (SELECT 1 FROM pending_identities WHERE issuer = ? AND subject = ?)
    AND EXISTS (SELECT 1 FROM local_users WHERE id = 1)
 `, link.Issuer, link.Subject).Scan(&pending); err != nil {
 		return err
 	}
+
 	if !pending {
 		return accounts.ErrNotFound
 	}
@@ -241,10 +253,12 @@ ON CONFLICT (username) DO NOTHING
 	if err != nil {
 		return err
 	}
+
 	count, err := result.RowsAffected()
 	if err != nil {
 		return err
 	}
+
 	if count == 0 {
 		return accounts.ErrUsernameTaken
 	}
@@ -284,6 +298,7 @@ func registerOrQueueIdentity(ctx context.Context, tx *sql.Tx, link accounts.Iden
 	if err != nil {
 		return "", err
 	}
+
 	if registration && eligible {
 		name, err := provisionExternalAccount(ctx, tx, link, fallback)
 		if err == nil {
@@ -297,12 +312,14 @@ func registerOrQueueIdentity(ctx context.Context, tx *sql.Tx, link accounts.Iden
 	if err := queuePendingIdentity(ctx, tx, link); err != nil {
 		return "", err
 	}
+
 	return "", nil
 }
 
 // registrationEligible checks initialization and identity revocation in the current transaction.
 func registrationEligible(ctx context.Context, tx *sql.Tx, link accounts.IdentityLink) (bool, error) {
 	var eligible bool
+
 	if err := tx.QueryRowContext(ctx, `
 SELECT EXISTS (SELECT 1 FROM local_users WHERE id = 1)
    AND NOT EXISTS (SELECT 1 FROM revoked_identities WHERE issuer = ? AND subject = ?)
@@ -323,5 +340,6 @@ ON CONFLICT DO NOTHING
 `, link.Issuer, link.Subject); err != nil {
 		return err
 	}
+
 	return nil
 }

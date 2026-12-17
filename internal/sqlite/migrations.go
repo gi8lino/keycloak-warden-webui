@@ -109,6 +109,7 @@ func parseMigration(files fs.FS, name string) (migration, error) {
 	if err != nil {
 		return migration{}, fmt.Errorf("migration %q: %w", name, err)
 	}
+
 	if item.replacesThrough != item.version-1 {
 		return migration{}, fmt.Errorf("migration %q: baseline must replace through version %d", name, item.version-1)
 	}
@@ -122,6 +123,7 @@ func applyMigrations(ctx context.Context, db *sql.DB, files fs.FS, planned []mig
 	if err != nil {
 		return err
 	}
+
 	defer func() { _ = tx.Rollback() }()
 
 	if _, err := tx.ExecContext(ctx, `
@@ -134,15 +136,18 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 	}
 
 	var databaseVersion int64
+
 	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM schema_migrations").Scan(&databaseVersion); err != nil {
 		return err
 	}
+
 	if supportedVersion := planned[len(planned)-1].version; databaseVersion > int64(supportedVersion) {
 		return fmt.Errorf("database schema version %d is newer than supported version %d", databaseVersion, supportedVersion)
 	}
 
 	for _, item := range planned {
 		var applied bool
+
 		if err := tx.QueryRowContext(
 			ctx,
 			`
@@ -156,9 +161,11 @@ SELECT EXISTS (
 		).Scan(&applied); err != nil {
 			return err
 		}
+
 		if applied {
 			continue
 		}
+
 		if err := applyMigration(ctx, tx, files, item, databaseVersion); err != nil {
 			return err
 		}
@@ -180,6 +187,7 @@ func applyMigration(ctx context.Context, tx *sql.Tx, files fs.FS, item migration
 		if err != nil {
 			return err
 		}
+
 		if _, err := tx.ExecContext(ctx, string(body)); err != nil {
 			return fmt.Errorf("migration %q: %w", item.name, err)
 		}
