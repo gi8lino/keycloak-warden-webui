@@ -157,9 +157,12 @@ func TestResolveExternalAccount(t *testing.T) {
 			Username: "alice",
 		}
 		start := make(chan struct{})
+		// result captures one concurrent account lookup.
 		type result struct {
+			// name identifies the account selected for the external identity.
 			name string
-			err  error
+			// err reports any failure resolving the identity.
+			err error
 		}
 		results := make(chan result, 2)
 		for range 2 {

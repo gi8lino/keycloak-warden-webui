@@ -206,6 +206,7 @@ func TestSignInLocalDiagnostics(t *testing.T) {
 
 // rotatingSessionRepository rotates the credential at the session issuance boundary.
 type rotatingSessionRepository struct {
+	// Repository handles all operations except the simulated session race.
 	Repository
 	// replacement is the bcrypt hash of the new credential.
 	replacement string
