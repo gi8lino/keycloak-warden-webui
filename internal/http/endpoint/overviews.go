@@ -104,6 +104,20 @@ func overviewLinks(prefix, path string, page, next int, filters url.Values, thro
 	return view
 }
 
+// parseHistorySequence treats an omitted sequence as a request for a fresh snapshot.
+func parseHistorySequence(value string) (int64, error) {
+	if value == "" {
+		return 0, nil
+	}
+
+	sequence, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || sequence < 1 {
+		return 0, errors.New("invalid history sequence")
+	}
+
+	return sequence, nil
+}
+
 // BanHistory shows immutable ban/release revision events, including released decisions.
 func BanHistory(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -125,13 +139,10 @@ func BanHistory(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		through := int64(0)
-		if value := values.Get(overviewThroughParam); value != "" {
-			through, err = strconv.ParseInt(value, 10, 64)
-			if err != nil || through < 1 {
-				pages.Problem(r, w, http.StatusBadRequest, "Invalid history sequence.")
-				return
-			}
+		through, err := parseHistorySequence(values.Get(overviewThroughParam))
+		if err != nil {
+			pages.Problem(r, w, http.StatusBadRequest, "Invalid history sequence.")
+			return
 		}
 
 		list, err := api.ListDecisionHistory(r.Context(), client.RevisionFilter{
