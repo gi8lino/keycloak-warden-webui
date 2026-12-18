@@ -85,6 +85,12 @@ func TestParseDeliveryFilter(t *testing.T) {
 		_, _, err := parseDeliveryFilter("status=superseded")
 		require.ErrorContains(t, err, "Invalid delivery status")
 	})
+
+	t.Run("rejects control characters inside a name", func(t *testing.T) {
+		t.Parallel()
+		_, _, err := parseDeliveryFilter("destination=a%09b")
+		require.ErrorContains(t, err, "Invalid destination")
+	})
 }
 
 func TestNormalizeIPFilter(t *testing.T) {

@@ -220,7 +220,7 @@ func parseDeliveryFilter(raw string) (client.DeliveryFilter, url.Values, error) 
 	}
 
 	destination := strings.TrimSpace(values.Get(overviewDestinationParam))
-	if len(destination) > 128 || strings.ContainsAny(destination, "\x00\r\n\t") {
+	if destination != "" && !validDestination(destination) {
 		return client.DeliveryFilter{}, nil, errors.New("Invalid destination filter.")
 	}
 
