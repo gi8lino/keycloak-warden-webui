@@ -145,6 +145,10 @@ func BanHistory(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
+		if values.Has(overviewIPParam) {
+			values.Set(overviewIPParam, ip)
+		}
+
 		list, err := api.ListDecisionHistory(r.Context(), client.RevisionFilter{
 			Page:            page,
 			IP:              ip,
