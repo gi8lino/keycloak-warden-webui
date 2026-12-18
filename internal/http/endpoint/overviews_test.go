@@ -83,13 +83,13 @@ func TestParseDeliveryFilter(t *testing.T) {
 	t.Run("rejects historical status", func(t *testing.T) {
 		t.Parallel()
 		_, _, err := parseDeliveryFilter("status=superseded")
-		require.ErrorContains(t, err, "Invalid delivery status")
+		require.ErrorContains(t, err, "invalid delivery status")
 	})
 
 	t.Run("rejects control characters inside a name", func(t *testing.T) {
 		t.Parallel()
 		_, _, err := parseDeliveryFilter("destination=a%09b")
-		require.ErrorContains(t, err, "Invalid destination")
+		require.ErrorContains(t, err, "invalid destination")
 	})
 
 	t.Run("uses the same destination for requests and links", func(t *testing.T) {
