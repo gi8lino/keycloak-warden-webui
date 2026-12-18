@@ -6,8 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
 
 func TestParseOverviewQuery(t *testing.T) {
@@ -79,18 +77,13 @@ func TestOverviewLinks(t *testing.T) {
 	})
 }
 
-func TestDeliveriesRejectsSuperseded(t *testing.T) {
+func TestParseDeliveryFilter(t *testing.T) {
 	t.Parallel()
 
-	t.Run("does not accept a historical state on the current overview", func(t *testing.T) {
+	t.Run("rejects historical status", func(t *testing.T) {
 		t.Parallel()
-
-		values, _, err := parseOverviewQuery("status=superseded", overviewStatusParam, overviewDestinationParam)
-		require.NoError(t, err)
-
-		status := model.DeliveryStatus(values.Get(overviewStatusParam))
-
-		assert.False(t, status.Current())
+		_, _, err := parseDeliveryFilter("status=superseded")
+		require.ErrorContains(t, err, "Invalid delivery status")
 	})
 }
 

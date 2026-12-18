@@ -175,29 +175,13 @@ func BanHistory(api API, pages *Pages) http.HandlerFunc {
 // Deliveries shows current revision progress across all destinations and decisions.
 func Deliveries(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		values, page, err := parseOverviewQuery(r.URL.RawQuery, overviewStatusParam, overviewDestinationParam, "notice")
+		filter, values, err := parseDeliveryFilter(r.URL.RawQuery)
 		if err != nil {
-			pages.Problem(r, w, http.StatusBadRequest, "Invalid delivery filters.")
+			pages.Problem(r, w, http.StatusBadRequest, err.Error())
 			return
 		}
 
-		destination := strings.TrimSpace(values.Get(overviewDestinationParam))
-		if len(destination) > 128 || strings.ContainsAny(destination, "\x00\r\n\t") {
-			pages.Problem(r, w, http.StatusBadRequest, "Invalid destination filter.")
-			return
-		}
-
-		status := model.DeliveryStatus(values.Get(overviewStatusParam))
-		if status != "" && !status.Current() {
-			pages.Problem(r, w, http.StatusBadRequest, "Invalid delivery status.")
-			return
-		}
-
-		list, err := api.ListDeliveries(r.Context(), client.DeliveryFilter{
-			Page:        page,
-			Status:      status,
-			Destination: destination,
-		})
+		list, err := api.ListDeliveries(r.Context(), filter)
 		if err != nil {
 			pages.fail(r, w, currentUser(r), err)
 			return
@@ -222,10 +206,30 @@ func Deliveries(api API, pages *Pages) http.HandlerFunc {
 				DeliveryHealth:    health,
 				HealthUnavailable: healthErr != nil,
 				DeliveryList:      list,
-				Overview:          overviewLinks(pages.prefix, "/deliveries", page, list.NextPage, values, 0),
+				Overview:          overviewLinks(pages.prefix, "/deliveries", filter.Page, list.NextPage, values, 0),
 			},
 		})
 	}
+}
+
+// parseDeliveryFilter validates the current enforcement overview query.
+func parseDeliveryFilter(raw string) (client.DeliveryFilter, url.Values, error) {
+	values, page, err := parseOverviewQuery(raw, overviewStatusParam, overviewDestinationParam, "notice")
+	if err != nil {
+		return client.DeliveryFilter{}, nil, errors.New("Invalid delivery filters.")
+	}
+
+	destination := strings.TrimSpace(values.Get(overviewDestinationParam))
+	if len(destination) > 128 || strings.ContainsAny(destination, "\x00\r\n\t") {
+		return client.DeliveryFilter{}, nil, errors.New("Invalid destination filter.")
+	}
+
+	status := model.DeliveryStatus(values.Get(overviewStatusParam))
+	if status != "" && !status.Current() {
+		return client.DeliveryFilter{}, nil, errors.New("Invalid delivery status.")
+	}
+
+	return client.DeliveryFilter{Page: page, Status: status, Destination: destination}, values, nil
 }
 
 // normalizeIPFilter accepts an optional unicast address and canonicalizes mapped IPv4.
