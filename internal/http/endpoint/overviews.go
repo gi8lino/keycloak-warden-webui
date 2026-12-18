@@ -212,7 +212,7 @@ func Deliveries(api API, pages *Pages) http.HandlerFunc {
 	}
 }
 
-// parseDeliveryFilter validates the current enforcement overview query.
+// parseDeliveryFilter keeps API filters and navigation links in sync.
 func parseDeliveryFilter(raw string) (client.DeliveryFilter, url.Values, error) {
 	values, page, err := parseOverviewQuery(raw, overviewStatusParam, overviewDestinationParam, "notice")
 	if err != nil {
@@ -227,6 +227,10 @@ func parseDeliveryFilter(raw string) (client.DeliveryFilter, url.Values, error) 
 	status := model.DeliveryStatus(values.Get(overviewStatusParam))
 	if status != "" && !status.Current() {
 		return client.DeliveryFilter{}, nil, errors.New("Invalid delivery status.")
+	}
+
+	if values.Has(overviewDestinationParam) {
+		values.Set(overviewDestinationParam, destination)
 	}
 
 	return client.DeliveryFilter{Page: page, Status: status, Destination: destination}, values, nil

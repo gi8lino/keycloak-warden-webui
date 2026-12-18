@@ -91,6 +91,16 @@ func TestParseDeliveryFilter(t *testing.T) {
 		_, _, err := parseDeliveryFilter("destination=a%09b")
 		require.ErrorContains(t, err, "Invalid destination")
 	})
+
+	t.Run("uses the same destination for requests and links", func(t *testing.T) {
+		t.Parallel()
+		filter, values, err := parseDeliveryFilter("destination=+edge+&page=2")
+		require.NoError(t, err)
+		assert.Equal(t, "edge", filter.Destination)
+		assert.Equal(t, 2, filter.Page)
+		links := overviewLinks("", "/deliveries", filter.Page, 3, values, 0)
+		assert.Equal(t, "/deliveries?destination=edge&page=3", links.Next)
+	})
 }
 
 func TestNormalizeIPFilter(t *testing.T) {
