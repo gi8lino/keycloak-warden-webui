@@ -12,6 +12,8 @@ github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2
 github.com/dustin/go-humanize v1.1.0/go.mod h1:hc1CvRkJMsgxqjmjMQF3QNRAZBwY8AXBAzKYoSX9sFI=
 github.com/gi8lino/keycloak-warden v0.71.0 h1:2+n8dY/f1hgElfD1Ety1AC92XOIvvliaxzG8G08EhvY=
 github.com/gi8lino/keycloak-warden v0.71.0/go.mod h1:M2FKNW7M/1WNd6+rrzSpxR7s8cQ2hT6BnHSLyEKui4c=
+github.com/gi8lino/keycloak-warden v0.72.0 h1:cLTQDfv4RZ7Hg0dq+CO7nLsSQ48q8u8BZCj3kJze2vo=
+github.com/gi8lino/keycloak-warden v0.72.0/go.mod h1:bJltsPOMQl1iCi7lJOxcmczSXlEmMjgZzDImX+nt07I=
 github.com/go-jose/go-jose/v4 v4.1.8 h1:k38WifTutpGuqt6Imq9xW1OgCvnWFri0Nz7FnfiACM8=
 github.com/go-jose/go-jose/v4 v4.1.8/go.mod h1:x4oUasVrzR7071A4TnHLGSPpNOm2a21K9Kf04k1rs08=
 github.com/gofrs/flock v0.13.2 h1:9o62TArG4T0f8L46kSf8sLtNUGvJEfiCK9md7/ilko0=
