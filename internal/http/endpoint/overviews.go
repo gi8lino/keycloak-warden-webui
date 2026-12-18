@@ -216,17 +216,17 @@ func Deliveries(api API, pages *Pages) http.HandlerFunc {
 func parseDeliveryFilter(raw string) (client.DeliveryFilter, url.Values, error) {
 	values, page, err := parseOverviewQuery(raw, overviewStatusParam, overviewDestinationParam, "notice")
 	if err != nil {
-		return client.DeliveryFilter{}, nil, errors.New("Invalid delivery filters.")
+		return client.DeliveryFilter{}, nil, errors.New("invalid delivery filters")
 	}
 
 	destination := strings.TrimSpace(values.Get(overviewDestinationParam))
 	if destination != "" && !validDestination(destination) {
-		return client.DeliveryFilter{}, nil, errors.New("Invalid destination filter.")
+		return client.DeliveryFilter{}, nil, errors.New("invalid destination filter")
 	}
 
 	status := model.DeliveryStatus(values.Get(overviewStatusParam))
 	if status != "" && !status.Current() {
-		return client.DeliveryFilter{}, nil, errors.New("Invalid delivery status.")
+		return client.DeliveryFilter{}, nil, errors.New("invalid delivery status")
 	}
 
 	if values.Has(overviewDestinationParam) {
