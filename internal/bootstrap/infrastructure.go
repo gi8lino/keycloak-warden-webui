@@ -35,7 +35,7 @@ func NewInfrastructure(ctx context.Context, cfg cli.Flags) (*Infrastructure, err
 		options = append(options, client.WithAllowInsecureHTTP())
 	}
 
-	warden, err := client.New(cfg.WardenURL, cfg.WardenToken, options...)
+	warden, err := client.New(cfg.WardenURL, cfg.WardenToken.Reveal(), options...)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("configure Warden API client: %w", err), store.Close())
 	}

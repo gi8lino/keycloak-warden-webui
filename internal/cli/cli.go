@@ -34,7 +34,7 @@ type Flags struct {
 	// WardenURL is the private administrative API base URL.
 	WardenURL string
 	// WardenToken is the server-only Warden administrator bearer token.
-	WardenToken string
+	WardenToken tinyflags.Secret
 	// AllowInsecureWardenHTTP permits non-loopback HTTP for trusted upstream connections.
 	AllowInsecureWardenHTTP bool
 	// WardenRequestTimeout bounds ordinary administrative HTTP requests.
@@ -48,7 +48,7 @@ type Flags struct {
 	// ThemeDirectory overlays embedded palettes with deployment-specific YAML files.
 	ThemeDirectory string
 	// SetupToken authorizes creation of the initial local administrator.
-	SetupToken string
+	SetupToken tinyflags.Secret
 	// AdminGroups restricts external administrator access to any matching group; empty disables the group gate.
 	AdminGroups []string
 	// Overrides describes values explicitly supplied by flags or environment variables.
@@ -144,9 +144,8 @@ func registerWardenFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 		Section(sectionWarden).
 		NotBlank()
 
-	tf.StringVar(&cfg.WardenToken, "warden-admin-token", "", "Bearer token matching Warden's admin token (generate on Warden with openssl rand -hex 32)").
-		Section(sectionWarden).
-		OverriddenValueMaskFn(tinyflags.MaskFirstLastLimit(5))
+	tf.SecretVar(&cfg.WardenToken, "warden-admin-token", tinyflags.Secret{}, "Bearer token matching Warden's admin token (generate on Warden with openssl rand -hex 32)").
+		Section(sectionWarden)
 
 	tf.BoolVar(&cfg.AllowInsecureWardenHTTP, "allow-insecure-warden-http", false,
 		"Allow unencrypted HTTP to a non-loopback Warden URL (admin token is sent in cleartext)").
@@ -175,7 +174,6 @@ func registerLocalFlags(tf *tinyflags.FlagSet, cfg *Flags) {
 		Section(appkitconfig.SectionDatabase).
 		NotBlank()
 
-	tf.StringVar(&cfg.SetupToken, "setup-token", "", "One-time setup token (at least 32 bytes until initial setup is complete; generate with openssl rand -hex 32)").
-		Section(sectionSetup).
-		OverriddenValueMaskFn(tinyflags.MaskFirstLastLimit(5))
+	tf.SecretVar(&cfg.SetupToken, "setup-token", tinyflags.Secret{}, "One-time setup token (at least 32 bytes until initial setup is complete; generate with openssl rand -hex 32)").
+		Section(sectionSetup)
 }

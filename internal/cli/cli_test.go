@@ -253,7 +253,13 @@ func TestParseEnvironment(t *testing.T) {
 
 	cfg, err := Parse(nil, "dev")
 	require.NoError(t, err)
-	assert.Equal(t, "env-secret", cfg.WardenToken)
+	assert.Equal(t, "env-secret", cfg.WardenToken.Reveal())
+	assert.Equal(t, "abcdefghijklmnopqrstuvwxyz012345", cfg.SetupToken.Reveal())
+
+	overrides := cfg.Overrides.Values()
+	assert.Equal(t, "[REDACTED]", overrides["warden-admin-token"])
+	assert.Equal(t, "[REDACTED]", overrides["setup-token"])
+
 	assert.Equal(t, appkitauth.ModeProxy, cfg.Authentication.Mode)
 	assert.True(t, cfg.Authentication.AllowUserRegistration)
 	assert.Equal(t, []string{"warden-admins", "platform-admins"}, cfg.AdminGroups)

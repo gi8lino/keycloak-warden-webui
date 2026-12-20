@@ -51,7 +51,7 @@ func authenticationConfig(cfg cli.Flags) (auth.Config, error) {
 		LocalLogin:            cfg.Authentication.LocalLogin,
 		AllowUserRegistration: cfg.Authentication.AllowUserRegistration,
 		AdminGroups:           slices.Clone(cfg.AdminGroups),
-		SetupToken:            cfg.SetupToken,
+		SetupToken:            cfg.SetupToken.Reveal(),
 		OIDC:                  cfg.OIDC,
 	}
 	if settings.Mode != appkitauth.ModeProxy {
