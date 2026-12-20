@@ -71,7 +71,6 @@ WEBUI_MANAGEMENT_ASSIGNED_PORT ?= $(call dev-port,management)
 LISTEN_ADDRESS ?= 127.0.0.1:$(WEBUI_ASSIGNED_PORT)
 MANAGEMENT_LISTEN_ADDRESS ?= 127.0.0.1:$(WEBUI_MANAGEMENT_ASSIGNED_PORT)
 PUBLIC_URL ?= http://127.0.0.1:$(WEBUI_ASSIGNED_PORT)
-DATABASE ?= warden-webui.db
 RUN_ARGS ?=
 
 .PHONY: modernize
@@ -143,6 +142,7 @@ build: ## Build the Warden Web UI binary.
 	CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o "$(BINARY)" "$(COMMAND)"
 
 .PHONY: serve
+serve: DATABASE ?= warden-webui.db
 serve: ports ## Run Warden Web UI with assigned ports.
 	go run "$(COMMAND)" \
 		--listen-address="$(LISTEN_ADDRESS)" \
@@ -152,8 +152,13 @@ serve: ports ## Run Warden Web UI with assigned ports.
 		$(RUN_ARGS)
 
 .PHONY: run
-run: ## Run Warden Web UI locally.
-	$(MAKE) serve RUN_ARGS="$(RUN_ARGS)"
+# Local demo credentials only. Keep the application listener on loopback.
+run: export DATABASE ?= warden-webui.dev.db
+run: export WARDEN_WEBUI__WARDEN_URL ?= http://127.0.0.1:57371
+run: export WARDEN_WEBUI__WARDEN_ADMIN_TOKEN ?= development-admin-token
+run: export WARDEN_WEBUI__SETUP_TOKEN ?= development-setup-token-0123456789abcdef
+run: ## Run locally with the development Warden API and setup defaults.
+	@$(MAKE) serve
 
 .PHONY: clean
 clean: ## Remove built binaries and coverage reports.

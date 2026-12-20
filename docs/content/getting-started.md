@@ -59,17 +59,16 @@ Stop this separate OIDC stack with `make e2e-oidc-down` (or reset with `make e2e
 
 ## Run the application directly
 
-Start a compatible Warden instance with its administrator API token configured, then from the Web UI repository:
+Run `make run` to start Web UI with its own `warden-webui.dev.db`. Open the printed URL at `/setup` and use `development-setup-token-0123456789abcdef` to create your first administrator.
+
+The development defaults expect Warden at `http://127.0.0.1:57371`. Start it separately with Warden’s `make run`, or use an installed Warden binary with this repository’s self-contained example in another terminal.
 
 ```sh
-export WARDEN_WEBUI__WARDEN_ADMIN_TOKEN='YOUR_WARDEN_ADMIN_TOKEN'
-export WARDEN_WEBUI__SETUP_TOKEN="$(openssl rand -hex 32)"
-make run
+WARDEN__ADMIN_TOKEN=development-admin-token WARDEN__SNITCH_SECRET=development-snitch-secret \
+  warden serve --config=dev/warden.yaml --listen-address=127.0.0.1:57371 --management-listen-address=127.0.0.1:57372 --database=warden.dev.db
 ```
 
-The setup token must contain at least 32 bytes; the generation command above produces 64 hexadecimal ASCII characters. The Warden admin token must match the existing upstream token exactly. See [Credential lengths and generation](configuration.md#credential-lengths-and-generation) for all credential requirements.
-
-`make run` prints the assigned local URL; open its `/setup` path for first-time initialization. By default, Web UI connects to Warden at `http://127.0.0.1:8080`; set `WARDEN_WEBUI__WARDEN_URL` if necessary. Use a Warden release compatible with the Go client dependency in `go.mod`.
+Keep these public demo credentials on loopback. Override `WARDEN_WEBUI__WARDEN_URL`, `WARDEN_WEBUI__WARDEN_ADMIN_TOKEN`, `WARDEN_WEBUI__SETUP_TOKEN` or `DATABASE` as needed. The setup token must contain at least 32 bytes.
 
 Read [Configuration](configuration.md) and [Authentication](authentication.md) before deploying outside a development environment.
 
