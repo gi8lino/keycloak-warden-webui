@@ -6,6 +6,7 @@ import (
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/containeroo/appkit/auth/proxy"
 	appkitconfig "github.com/containeroo/appkit/config"
+	"github.com/containeroo/tinyflags"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -20,7 +21,7 @@ func TestAuthenticationConfig(t *testing.T) {
 
 		cfg, err := authenticationConfig(cli.Flags{
 			Authentication: appkitconfig.Authentication{Mode: appkitauth.ModeLocal},
-			SetupToken:     "bootstrap",
+			SetupToken:     tinyflags.NewSecret("bootstrap"),
 		})
 		require.NoError(t, err)
 		assert.Equal(t, appkitauth.ModeLocal, cfg.Mode)
