@@ -22,7 +22,18 @@
         {{len .Content.Bans}} on this page
       </span>
       <a
-        href="{{.Content.Cursor.Refresh}}" class="font-medium text-cyan-400 underline">Refresh</a>
+        href="{{.Content.Cursor.Refresh}}"
+        aria-label="Refresh latest active bans"
+        title="Refresh latest active bans"
+        class="
+          inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-700
+          text-cyan-400 transition-all duration-150
+          hover:bg-zinc-800 hover:text-zinc-100
+          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400
+        "
+      >
+        {{template "icon-refresh"}}
+      </a>
       <a
         href="{{.Prefix}}/incidents"
         class="

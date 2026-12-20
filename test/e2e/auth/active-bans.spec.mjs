@@ -24,6 +24,6 @@ test("active bans load bounded pages and refresh the live list", async ({ lab, p
   await page.getByRole("link", { name: "Next page", exact: true }).click();
   await expect(page.locator("tbody tr")).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Next page", exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Refresh", exact: true }).click();
+  await page.getByRole("link", { name: "Refresh latest active bans" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(10);
 });
