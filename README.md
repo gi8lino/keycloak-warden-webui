@@ -4,11 +4,9 @@
   <img src="web/static/assets/warden-webui.svg" alt="Warden Web UI" width="200" />
 </p>
 
-**A lightweight administration interface for [Keycloak Warden](https://github.com/gi8lino/keycloak-warden).**
+Use [Keycloak Warden](https://github.com/gi8lino/keycloak-warden)’s Web UI to create or release IP bans, investigate incidents, check deliveries and run database maintenance.
 
-Warden Web UI provides an authenticated browser interface for managing IP bans, investigating security incidents, monitoring deliveries, and performing database maintenance through Warden's administrative API.
-
-It maintains its own SQLite database for administrators, sessions, and preferences without accessing Warden's database or exposing administrative API credentials to browsers.
+The Web UI calls Warden’s administrative API from the server, so the API token stays out of the browser. It stores accounts, sessions and preferences in a separate SQLite database.
 
 ## Screenshots
 

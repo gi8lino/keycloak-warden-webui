@@ -69,7 +69,9 @@ The former `--setup-subject` (`WARDEN_WEBUI__SETUP_SUBJECT`) option has been rem
 
 When running OIDC or proxy mode, `WARDEN_WEBUI__LOCAL_LOGIN=true` enables an explicit password-based recovery route at `/auth/local`. Recovery is off by default. Secure this route behind appropriate network and ingress policy; it is not a substitute for securing the external provider.
 
-An externally authenticated subject that passes the configured group policy but has no approved mapping is recorded as **pending** and denied access when automatic registration is disabled or the identity was previously unlinked. An administrator can review verified pending identities in **User administration**, create a passwordless account or link an existing enabled account, and have the user sign in again. Removing an identity mapping or disabling an account revokes that identity's access.
+If a user passes the group check but has no approved account mapping, the Web UI denies access and marks the identity **pending** when automatic registration is off or the identity was previously unlinked.
+
+In **User administration**, review the pending identity and either create a passwordless account or link an existing enabled account. Ask the user to sign in again. To revoke access, remove the mapping or disable the account.
 
 Read [Configuration](configuration.md) for public URL, route prefix, and session storage settings.
 
