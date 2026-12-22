@@ -11,6 +11,15 @@ import (
 )
 
 const (
+	// defaultApplicationPort serves the browser interface.
+	defaultApplicationPort = 8082
+	// defaultManagementPort serves probes and metrics.
+	defaultManagementPort = 8083
+	// defaultSessionLifetime limits browser sessions.
+	defaultSessionLifetime = 12 * time.Hour
+)
+
+const (
 	// sectionWarden groups upstream Warden API connection settings.
 	sectionWarden = "Warden API"
 	// sectionSetup groups first-administrator bootstrap settings.
@@ -76,11 +85,11 @@ func Parse(args []string, version string) (flags Flags, err error) {
 	finalizeServer := appkitconfig.RegisterServer(tf, &flags.Server, appkitconfig.ServerOptions{
 		ListenAddress: &net.TCPAddr{
 			IP:   localhost,
-			Port: 8082,
+			Port: defaultApplicationPort,
 		},
 		ManagementListenAddress: &net.TCPAddr{
 			IP:   localhost,
-			Port: 8083,
+			Port: defaultManagementPort,
 		},
 		PublicURL: "http://127.0.0.1:8082",
 	})
@@ -116,7 +125,7 @@ func Parse(args []string, version string) (flags Flags, err error) {
 func RegisterAuthentication(tf *tinyflags.FlagSet, cfg *Flags) func() {
 	finalizeAuthentication := appkitconfig.RegisterAuthentication(tf, &cfg.Authentication, appkitconfig.AuthenticationOptions{
 		RegisterSessionLifetime: true,
-		DefaultSessionLifetime:  12 * time.Hour,
+		DefaultSessionLifetime:  defaultSessionLifetime,
 	})
 
 	appkitconfig.RegisterProxy(tf, &cfg.Proxy)

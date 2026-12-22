@@ -11,6 +11,9 @@ import (
 	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
+// minSetupTokenBytes applies until the first administrator exists.
+const minSetupTokenBytes = 32
+
 // New configures Appkit adapters around the application's durable credential and session store.
 func New(ctx context.Context, cfg Config, repository Repository) (*Service, error) {
 	if repository == nil {
@@ -106,7 +109,7 @@ func (s *Service) initializeSetup(ctx context.Context, setupToken string) error 
 
 	s.setupRequired.Store(required)
 
-	if required && len(setupToken) < 32 {
+	if required && len(setupToken) < minSetupTokenBytes {
 		return errors.New("setup-token must be at least 32 bytes until the initial administrator is created")
 	}
 

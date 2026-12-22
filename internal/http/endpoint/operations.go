@@ -10,6 +10,9 @@ import (
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
 
+// maxDestinationBytes matches the Warden destination filter limit.
+const maxDestinationBytes = 128
+
 // RetryDelivery validates a browser form and sends the verified account identity to Warden.
 func RetryDelivery(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +78,7 @@ func parseRetryRequest(r *http.Request) (model.RetryRequest, error) {
 // validDestination reports whether a delivery destination is valid.
 func validDestination(destination string) bool {
 	return destination != "" &&
-		len(destination) <= 128 &&
+		len(destination) <= maxDestinationBytes &&
 		strings.TrimSpace(destination) == destination &&
 		!strings.ContainsAny(destination, "\x00\r\n\t")
 }

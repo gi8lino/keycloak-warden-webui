@@ -13,6 +13,15 @@ import (
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
 
+const (
+	// maxIPBytes bounds the submitted IP address.
+	maxIPBytes = 64
+	// maxDurationBytes bounds the duration expression.
+	maxDurationBytes = 32
+	// maxReasonBytes bounds the audit reason.
+	maxReasonBytes = 512
+)
+
 // Dashboard displays the currently effective bans and operator actions.
 func Dashboard(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -242,9 +251,9 @@ func parseActiveBanQuery(raw string) (url.Values, string, error) {
 
 // validBanFields requires bounded, nonempty values before parsing or contacting Warden.
 func validBanFields(ip, duration, reason string) bool {
-	return ip != "" && len(ip) <= 64 && // Require an IP address; allow sufficient space for IPv4 and IPv6 representations.
-		duration != "" && len(duration) <= 32 && // Require a duration and limit excessively long duration expressions.
-		reason != "" && len(reason) <= 512 // Require an audit reason and limit its storage and display size.
+	return ip != "" && len(ip) <= maxIPBytes &&
+		duration != "" && len(duration) <= maxDurationBytes &&
+		reason != "" && len(reason) <= maxReasonBytes
 }
 
 // destinationChoice holds a safe display name and selection state.

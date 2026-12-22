@@ -9,6 +9,9 @@ import (
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
 
+// maxRuleNameBytes matches the Warden rule name limit.
+const maxRuleNameBytes = 64
+
 // Incidents displays recorded threshold hits independently of ban decisions.
 func Incidents(api API, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -51,7 +54,7 @@ func Incidents(api API, pages *Pages) http.HandlerFunc {
 
 // validIncidentRuleFilter accepts an optional bounded rule name without whitespace or controls.
 func validIncidentRuleFilter(rule string) bool {
-	if len(rule) > 64 {
+	if len(rule) > maxRuleNameBytes {
 		return false
 	}
 

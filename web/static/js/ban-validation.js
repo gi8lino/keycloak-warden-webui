@@ -1,12 +1,30 @@
 // Validate manual bans before submission; the backend remains authoritative.
 (() => {
+  const multicastStart = 224;
+  const multicastEnd = 239;
+  const maxOctet = 0xff;
+  const nsPerSecond = 1_000_000_000n;
+  const units = {
+    ns: 1n,
+    us: 1000n,
+    µs: 1000n,
+    μs: 1000n,
+    ms: 1000000n,
+    s: nsPerSecond,
+    m: 60n * nsPerSecond,
+    h: 3600n * nsPerSecond,
+  };
+  const minDuration = units.s;
+  const maxDuration = 30n * 24n * units.h;
+
   const ip = document.getElementById("ban-ip");
   const duration = document.getElementById("ban-duration");
   if (!ip || !duration) return;
 
   // Reject the unspecified address and multicast range, matching Warden's unicast policy.
   const unicastIPv4 = (parts) =>
-    parts.some((part) => part !== 0) && !(parts[0] >= 224 && parts[0] <= 239);
+    parts.some((part) => part !== 0) &&
+    !(parts[0] >= multicastStart && parts[0] <= multicastEnd);
 
   // Expand browser-normalized IPv6 and apply the same policy to mapped IPv4.
   const unicastIPv6 = (host) => {
@@ -18,15 +36,15 @@
       ...Array(8 - left.length - right.length).fill("0"),
       ...right,
     ].map((word) => parseInt(word, 16));
-    if (words.slice(0, 5).every((word) => word === 0) && words[5] === 65535) {
+    if (words.slice(0, 5).every((word) => word === 0) && words[5] === 0xffff) {
       return unicastIPv4([
         words[6] >> 8,
-        words[6] & 255,
+        words[6] & maxOctet,
         words[7] >> 8,
-        words[7] & 255,
+        words[7] & maxOctet,
       ]);
     }
-    return words.some((word) => word !== 0) && words[0] >> 8 !== 255;
+    return words.some((word) => word !== 0) && words[0] >> 8 !== 0xff;
   };
 
   // Accept strict IPv4 or bracket-free IPv6 addresses, without ports, CIDRs, or zones.
@@ -37,7 +55,7 @@
         parts.length === 4 &&
         unicastIPv4(parts.map(Number)) &&
         parts.every(
-          (part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255,
+          (part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= maxOctet,
         )
       );
     }
@@ -49,19 +67,9 @@
     }
   };
 
-  // Match positive Go durations, including compound units, fractions, and int64 bounds.
+  // Sum fractional and compound Go durations in nanoseconds to avoid rounding.
   const validDuration = (value) => {
     if (value.startsWith("+")) value = value.slice(1);
-    const units = {
-      ns: 1n,
-      us: 1000n,
-      µs: 1000n,
-      μs: 1000n,
-      ms: 1000000n,
-      s: 1000000000n,
-      m: 60000000000n,
-      h: 3600000000000n,
-    };
     const token = /(\d+(?:\.\d*)?|\.\d+)(ns|us|µs|μs|ms|s|m|h)/gy;
     let offset = 0;
     let total = 0n;
@@ -72,10 +80,10 @@
       const [whole, fraction = ""] = match[1].split(".");
       const scale = 10n ** BigInt(fraction.length);
       total += (BigInt((whole || "0") + fraction) * units[match[2]]) / scale;
-      if (total > 9223372036854775807n) return false;
+      if (total > maxDuration) return false;
       offset = token.lastIndex;
     }
-    return total >= 1000000000n && total <= 2592000000000000n;
+    return total >= minDuration;
   };
 
   // Bind native constraint validation to accessible messages and visual feedback.

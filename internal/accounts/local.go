@@ -109,9 +109,9 @@ func validLocalCredentials(name, password string) bool {
 
 // ValidUsername bounds an account name and excludes control characters.
 func ValidUsername(name string) bool {
-	return strings.TrimSpace(name) != "" && // Ensure the name isn't empty or only whitespace.
-		len(name) <= maxUsernameLength && // Enforce the maximum allowed byte length.
-		!strings.ContainsAny(name, "\x00\r\n\t") // Reject null bytes, newlines, and tabs.
+	return strings.TrimSpace(name) != "" &&
+		len(name) <= maxUsernameLength &&
+		!strings.ContainsAny(name, "\x00\r\n\t")
 }
 
 // ValidateCredentials applies the local administrator credential limits.

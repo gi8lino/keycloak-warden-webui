@@ -7,6 +7,9 @@ import (
 	"unicode/utf8"
 )
 
+// maxEmailBytes limits the stored email address.
+const maxEmailBytes = 320
+
 // MaxDisplayNameLength bounds display names in Unicode code points.
 const MaxDisplayNameLength = 100
 
@@ -58,7 +61,7 @@ func (s *Service) SyncExternalProfile(ctx context.Context, actor User, email, na
 	if !ValidDisplayName(name) {
 		name = ""
 	}
-	if !utf8.ValidString(email) || len(email) > 320 || strings.IndexFunc(email, unicode.IsControl) >= 0 {
+	if !utf8.ValidString(email) || len(email) > maxEmailBytes || strings.IndexFunc(email, unicode.IsControl) >= 0 {
 		email = ""
 	}
 	return s.repository.SyncExternalProfile(ctx, IdentityLink{
