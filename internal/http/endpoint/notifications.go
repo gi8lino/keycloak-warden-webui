@@ -17,7 +17,7 @@ func Notifications(api notificationReader, pages *Pages) http.HandlerFunc {
 
 		result, err := api.ListNotifications(r.Context(), before)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 
@@ -56,7 +56,7 @@ func NotificationAttempts(api notificationReader, pages *Pages) http.HandlerFunc
 
 		result, err := api.NotificationAttempts(r.Context(), id, before)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 
@@ -94,7 +94,7 @@ func RetryNotification(api notificationWriter, pages *Pages) http.HandlerFunc {
 			return api.RetryNotification(r.Context(), id, request)
 		}, "notification_id", id)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 

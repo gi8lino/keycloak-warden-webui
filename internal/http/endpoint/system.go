@@ -28,7 +28,7 @@ func systemPage(api systemReader, pages *Pages, page string) http.HandlerFunc {
 
 		status, err := api.SystemStatus(r.Context())
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 
@@ -53,7 +53,7 @@ func DeliveryOverview(api systemReader, pages *Pages) http.HandlerFunc {
 
 		status, err := api.SystemStatus(r.Context())
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 		view := deliveryOverview(status, values, pages.prefix)

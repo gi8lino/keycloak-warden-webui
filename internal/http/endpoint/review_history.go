@@ -17,6 +17,7 @@ type reviewDay struct {
 
 // reviewEntry combines adjacent, equivalent events at different destinations.
 type reviewEntry struct {
+	// ActivityEvent supplies the first event shown in this entry.
 	model.ActivityEvent
 	// Category selects the corresponding history filter.
 	Category string
@@ -46,7 +47,12 @@ func reviewCategory(kind model.TimelineKind) string {
 
 // matches compares the displayed second and all event details except destination.
 func (e reviewEntry) matches(event model.ActivityEvent) bool {
-	if event.Destination == "" || len(e.Names) == 0 || slices.Contains(e.Names, event.Destination) || e.Retry || event.Action == "failed" {
+	// Failed attempts keep their own row and retry control.
+	if e.Retry || event.Action == "failed" {
+		return false
+	}
+
+	if event.Destination == "" || len(e.Names) == 0 || slices.Contains(e.Names, event.Destination) {
 		return false
 	}
 	previous := e.ActivityEvent
@@ -70,14 +76,8 @@ func equalDeadline(a, b *time.Time) bool {
 // reviewHistory groups one server page without combining unrelated records.
 func reviewHistory(review model.Review) []reviewDay {
 	var days []reviewDay
-	exhausted := make(map[string]int64)
-	if review.Ban != nil {
-		for _, delivery := range review.Ban.CurrentDeliveries {
-			if delivery.Status == model.DeliveryExhausted {
-				exhausted[delivery.Destination] = delivery.Revision
-			}
-		}
-	}
+	exhausted := exhaustedRevisions(review.Ban)
+
 	for _, event := range review.Timeline.Items {
 		event.At = event.At.UTC()
 		date := event.At.Format("2 Jan 2006")
@@ -85,20 +85,38 @@ func reviewHistory(review model.Review) []reviewDay {
 			days = append(days, reviewDay{Date: date})
 		}
 		day := &days[len(days)-1]
+		// Consume retry eligibility before grouping so a merged attempt still counts.
+		retry := false
+		if event.Kind == model.TimelineAttempt && event.Revision > 0 && exhausted[event.Destination] == event.Revision {
+			retry = event.Action == "failed"
+			delete(exhausted, event.Destination)
+		}
+
 		if n := len(day.Entries); n > 0 && day.Entries[n-1].matches(event) {
 			last := &day.Entries[n-1]
 			last.Names = append(last.Names, event.Destination)
 			continue
 		}
-		entry := reviewEntry{ActivityEvent: event, Category: reviewCategory(event.Kind)}
+		entry := reviewEntry{ActivityEvent: event, Category: reviewCategory(event.Kind), Retry: retry}
 		if event.Destination != "" {
 			entry.Names = []string{event.Destination}
-		}
-		if event.Kind == model.TimelineAttempt && event.Revision > 0 && exhausted[event.Destination] == event.Revision {
-			entry.Retry = event.Action == "failed"
-			delete(exhausted, event.Destination)
 		}
 		day.Entries = append(day.Entries, entry)
 	}
 	return days
+}
+
+// exhaustedRevisions indexes the current delivery revisions eligible for retry.
+func exhaustedRevisions(ban *model.BanDetails) map[string]int64 {
+	if ban == nil {
+		return nil
+	}
+
+	exhausted := make(map[string]int64)
+	for _, delivery := range ban.CurrentDeliveries {
+		if delivery.Status == model.DeliveryExhausted {
+			exhausted[delivery.Destination] = delivery.Revision
+		}
+	}
+	return exhausted
 }

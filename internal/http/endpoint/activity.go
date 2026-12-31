@@ -38,7 +38,7 @@ func readActivity(r *http.Request, api activityReader, prefix string, ban *model
 
 	nav := overviewLinks(prefix, path, page, result.NextPage, filters, 0)
 	if id != "" {
-		for _, link := range []*string{&nav.First, &nav.Previous, &nav.Next, &nav.Refresh} {
+		for _, link := range []*string{&nav.First, &nav.Previous, &nav.Next} {
 			if *link != "" {
 				*link += "#activity"
 			}
@@ -62,7 +62,7 @@ func Activity(api activityReader, pages *Pages) http.HandlerFunc {
 
 		view, err := readActivity(r, api, pages.prefix, nil, page)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 

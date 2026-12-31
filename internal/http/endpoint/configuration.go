@@ -34,7 +34,7 @@ func Configuration(api configurationReader, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		view, err := readConfiguration(r.Context(), api)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 

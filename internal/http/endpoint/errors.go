@@ -7,7 +7,6 @@ import (
 	"net/http"
 
 	"github.com/gi8lino/keycloak-warden/pkg/client"
-	"github.com/gi8lino/warden-webui/internal/http/auth"
 )
 
 // Problem renders a server-controlled error message with the normal application shell.
@@ -21,13 +20,13 @@ func (p *Pages) Problem(r *http.Request, w http.ResponseWriter, status int, mess
 }
 
 // fail logs backend diagnostics and shows actionable messages without disclosing response bodies.
-func (p *Pages) fail(r *http.Request, w http.ResponseWriter, user auth.User, err error) {
+func (p *Pages) fail(r *http.Request, w http.ResponseWriter, err error) {
 	p.logger.Error("Warden API request failed", "event", "warden_api_failed", "error", err)
 	status := upstreamErrorStatus(err)
 	p.render(r, w, status, pageData{
 		Title: "Request failed",
 		Page:  "error",
-		User:  user.Name,
+		User:  currentUser(r).Name,
 		Error: upstreamErrorMessage(r, status),
 	})
 }

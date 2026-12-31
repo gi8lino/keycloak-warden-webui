@@ -18,7 +18,7 @@ func InspectBan(api banInspector, pages *Pages) http.HandlerFunc {
 
 		latest, err := api.GetBan(r.Context(), id)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 
@@ -28,13 +28,13 @@ func InspectBan(api banInspector, pages *Pages) http.HandlerFunc {
 
 		history, err := api.GetPageThroughRevision(r.Context(), id, page, through)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 
 		catalog, err := api.Destinations(r.Context())
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 
@@ -80,24 +80,28 @@ func (v *banDetailView) describeAttempts() {
 	for _, day := range v.Days {
 		for i := range day.Entries {
 			entry := &day.Entries[i]
-			if entry.Kind != model.TimelineAttempt {
-				continue
-			}
-			entries := revisions[entry.Revision]
-			delivery, ok := entries[entry.Destination]
-			if !ok {
-				continue
-			}
-			entry.DeliveryState = delivery.DesiredState
-			entry.ReplacedBy = delivery.SupersededByRevision
-			for _, name := range entry.Names {
-				other, ok := entries[name]
-				if !ok || other.DesiredState != entry.DeliveryState || other.SupersededByRevision != entry.ReplacedBy {
-					entry.DeliveryState = ""
-					entry.ReplacedBy = 0
-					break
-				}
-			}
+			entry.describeAttempt(revisions[entry.Revision])
 		}
 	}
+}
+
+// describeAttempt labels a grouped attempt only when every destination agrees.
+func (e *reviewEntry) describeAttempt(deliveries map[string]model.Delivery) {
+	if e.Kind != model.TimelineAttempt {
+		return
+	}
+
+	first, ok := deliveries[e.Destination]
+	if !ok {
+		return
+	}
+	for _, name := range e.Names {
+		other, ok := deliveries[name]
+		if !ok || other.DesiredState != first.DesiredState || other.SupersededByRevision != first.SupersededByRevision {
+			return
+		}
+	}
+
+	e.DeliveryState = first.DesiredState
+	e.ReplacedBy = first.SupersededByRevision
 }

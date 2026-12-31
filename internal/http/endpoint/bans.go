@@ -76,7 +76,7 @@ func CreateBan(api banWriter, pages *Pages) http.HandlerFunc {
 			return err
 		}, "ip_address", ip)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 
@@ -110,7 +110,7 @@ func ReleaseBan(api banWriter, pages *Pages) http.HandlerFunc {
 			return err
 		}, "decision_id", id)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 

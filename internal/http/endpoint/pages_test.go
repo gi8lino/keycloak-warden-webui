@@ -30,7 +30,7 @@ func TestPagesFail(t *testing.T) {
 		require.NoError(t, err)
 
 		recorder := httptest.NewRecorder()
-		pages.fail(httptest.NewRequest("GET", "/", nil), recorder, auth.User{Name: "operator"}, errors.New("private upstream transport details"))
+		pages.fail(auth.WithUser(httptest.NewRequest("GET", "/", nil), auth.User{Name: "operator"}), recorder, errors.New("private upstream transport details"))
 
 		assert.Equal(t, http.StatusBadGateway, recorder.Code)
 		assert.NotContains(t, recorder.Body.String(), "private upstream transport details")
@@ -44,7 +44,7 @@ func TestPagesFail(t *testing.T) {
 		require.NoError(t, err)
 
 		recorder := httptest.NewRecorder()
-		pages.fail(httptest.NewRequest("GET", "/", nil), recorder, auth.User{Name: "operator"}, &client.Error{
+		pages.fail(auth.WithUser(httptest.NewRequest("GET", "/", nil), auth.User{Name: "operator"}), recorder, &client.Error{
 			Code:    http.StatusNotFound,
 			Message: "private details",
 		})
@@ -94,7 +94,7 @@ func TestPagesFailUpstreamStatusBounds(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		recorder := httptest.NewRecorder()
 
-		pages.fail(request, recorder, auth.User{Name: "operator"}, failure)
+		pages.fail(auth.WithUser(request, auth.User{Name: "operator"}), recorder, failure)
 
 		assert.Equal(t, http.StatusBadGateway, recorder.Code)
 		assert.NotContains(t, recorder.Body.String(), "private details")
@@ -114,7 +114,7 @@ func TestPagesFailUpstreamStatusBounds(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		recorder := httptest.NewRecorder()
 
-		pages.fail(request, recorder, auth.User{Name: "operator"}, failure)
+		pages.fail(auth.WithUser(request, auth.User{Name: "operator"}), recorder, failure)
 
 		assert.Equal(t, http.StatusBadRequest, recorder.Code)
 		assert.NotContains(t, recorder.Body.String(), "private details")
@@ -134,7 +134,7 @@ func TestPagesFailUpstreamStatusBounds(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		recorder := httptest.NewRecorder()
 
-		pages.fail(request, recorder, auth.User{Name: "operator"}, failure)
+		pages.fail(auth.WithUser(request, auth.User{Name: "operator"}), recorder, failure)
 
 		assert.Equal(t, 599, recorder.Code)
 		assert.NotContains(t, recorder.Body.String(), "private details")
@@ -154,7 +154,7 @@ func TestPagesFailUpstreamStatusBounds(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		recorder := httptest.NewRecorder()
 
-		pages.fail(request, recorder, auth.User{Name: "operator"}, failure)
+		pages.fail(auth.WithUser(request, auth.User{Name: "operator"}), recorder, failure)
 
 		assert.Equal(t, http.StatusBadGateway, recorder.Code)
 		assert.NotContains(t, recorder.Body.String(), "private details")
@@ -222,7 +222,7 @@ func assertBackendErrorPage(t *testing.T, failure error, status int, message str
 	require.NoError(t, err)
 
 	response := httptest.NewRecorder()
-	pages.fail(httptest.NewRequest(http.MethodGet, "/ui/", nil), response, auth.User{Name: "operator"}, failure)
+	pages.fail(auth.WithUser(httptest.NewRequest(http.MethodGet, "/ui/", nil), auth.User{Name: "operator"}), response, failure)
 
 	assert.Equal(t, status, response.Code)
 	assert.Contains(t, response.Header().Get("Content-Type"), "text/html")

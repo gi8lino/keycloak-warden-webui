@@ -59,9 +59,9 @@ Screenshot generation is opt-in and independent of the automated test and docume
 | -------------------------- | ----------------------------------------- |
 | WebUI                      | http://127.0.0.1:18092/                   |
 | WebUI management           | http://127.0.0.1:18093/readyz             |
-| Warden                     | http://127.0.0.1:18081/                   |
-| Warden management          | http://127.0.0.1:18082/readyz             |
-| Hookglass                  | http://127.0.0.1:18090/header             |
+| Warden                     | http://127.0.0.1:18281/                   |
+| Warden management          | http://127.0.0.1:18282/readyz             |
+| Hookglass                  | http://127.0.0.1:18290/header             |
 | Keycloak (OIDC stack only) | http://127.0.0.1:18180/realms/warden-test |
 
 The OIDC stack uses ports 18181, 18182, 18190, 18192 and 18193 for the corresponding services. Override `E2E_PROJECT`, `E2E_WARDEN_PORT`, `E2E_WARDEN_MANAGEMENT_PORT`, `E2E_HOOKGLASS_PORT`, `E2E_WEBUI_PORT`, `E2E_WEBUI_MANAGEMENT_PORT` and `E2E_KEYCLOAK_PORT` through Make as needed. `E2E_WARDEN_IMAGE` overrides the matching Warden image; keep it compatible with the Go client in `go.mod`.

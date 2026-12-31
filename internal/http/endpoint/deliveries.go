@@ -23,7 +23,7 @@ func Deliveries(api deliveryReader, pages *Pages) http.HandlerFunc {
 
 		list, err := api.ListDeliveries(r.Context(), filter)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 

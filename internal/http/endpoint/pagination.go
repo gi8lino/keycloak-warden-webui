@@ -51,6 +51,7 @@ func pageLinks(page, next int, link func(int) string) pagination {
 
 // overviewNavigation supplies bounded, prefix-aware pagination and active filters.
 type overviewNavigation struct {
+	// Numbered page links with the current filters.
 	pagination
 	// Refresh reloads the first page using the same filters.
 	Refresh string
@@ -85,7 +86,6 @@ func parseOverviewQuery(raw string, allowed ...string) (url.Values, int, error) 
 // overviewLinks preserves the selected filters across numbered pages.
 func overviewLinks(prefix, path string, page, next int, filters url.Values, through int64) overviewNavigation {
 	view := overviewNavigation{
-
 		IP:          filters.Get(overviewIPParam),
 		State:       filters.Get(overviewStateParam),
 		Status:      filters.Get(overviewStatusParam),

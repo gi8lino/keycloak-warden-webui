@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { sendEvent } from "../../../dev/events.mjs";
 
-const warden = `http://127.0.0.1:${process.env.E2E_WARDEN_PORT || 18081}`;
+const warden = `http://127.0.0.1:${process.env.E2E_WARDEN_PORT || 18281}`;
 const webui = `http://127.0.0.1:${process.env.E2E_WEBUI_PORT || 18092}`;
 const adminToken = "development-admin-token";
 const setupToken = "development-setup-token-0123456789abcdef";

@@ -63,7 +63,7 @@ func BanHistory(api revisionReader, pages *Pages) http.HandlerFunc {
 			ThroughSequence: through,
 		})
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 

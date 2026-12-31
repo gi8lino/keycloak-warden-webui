@@ -25,7 +25,7 @@ func (a *fakeAPI) GetBan(ctx context.Context, id string) (model.BanDetails, erro
 
 // Activity includes a delivery attempt with operator-visible error text.
 func (a *fakeAPI) Activity(_ context.Context, id string, page int) (model.ActivityPage, error) {
-	event := model.ActivityEvent{DecisionID: id, TimelineEvent: model.TimelineEvent{Kind: model.TimelineAttempt, Action: "failed", Detail: "<test-error>"}}
+	event := model.ActivityEvent{DecisionID: id, Kind: model.TimelineAttempt, Action: "failed", Detail: "<test-error>"}
 	return model.ActivityPage{Items: []model.ActivityEvent{event}, Page: page, NextPage: page + 1}, nil
 }
 

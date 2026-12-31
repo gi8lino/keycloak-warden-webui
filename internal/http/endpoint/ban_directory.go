@@ -40,13 +40,13 @@ func BanDirectory(api banDirectory, pages *Pages) http.HandlerFunc {
 
 		result, err := api.ListBans(r.Context(), filter)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 
 		catalog, err := api.Destinations(r.Context())
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 

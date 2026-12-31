@@ -44,7 +44,7 @@ func RunMaintenance(api maintenanceWriter, pages *Pages) http.HandlerFunc {
 
 		err := pages.auditAction(r, action, run)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 

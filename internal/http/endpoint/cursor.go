@@ -11,6 +11,7 @@ import (
 
 // cursorNavigation includes a refresh link even on a single page.
 type cursorNavigation struct {
+	// First, previous and next links for this cursor traversal.
 	pagination
 	// Refresh starts a fresh traversal with the selected filters.
 	Refresh string
@@ -25,9 +26,14 @@ func parseCursorParams(raw, key string, allowed ...string) (url.Values, error) {
 	if err != nil || !values.Has("trail") {
 		return values, err
 	}
-	parts := strings.Split(values.Get("trail"), ",")
-	start, err := strconv.Atoi(parts[0])
-	if err != nil || start < 2 || start > 1<<31-1 || !values.Has(key) || len(parts) > maxBackCursors+1 {
+	// One page number precedes at most maxBackCursors return cursors.
+	parts := strings.SplitN(values.Get("trail"), ",", maxBackCursors+2)
+	if !values.Has(key) || len(parts) > maxBackCursors+1 {
+		return nil, errors.New("invalid cursor trail")
+	}
+
+	start, err := strconv.ParseInt(parts[0], 10, 32)
+	if err != nil || start < 2 {
 		return nil, errors.New("invalid cursor trail")
 	}
 	for _, v := range parts[1:] {
@@ -79,8 +85,8 @@ func cursorLinks(prefix, path, key string, next string, filters url.Values) curs
 
 		return prefix + path
 	}
-	view := cursorNavigation{Refresh: link()}
-	view.Page = 1
+	view := cursorNavigation{Refresh: link(),
+		Page: 1}
 	current := filters.Get(key)
 	if current != "" {
 		view.First = view.Refresh

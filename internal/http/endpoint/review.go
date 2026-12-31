@@ -10,12 +10,15 @@ import (
 
 // reviewReader retrieves the selected record and its timeline together.
 type reviewReader interface {
+	// Destinations loads routing choices for manual ban actions.
 	Destinations(context.Context) (model.DestinationCatalog, error)
+	// Review loads one record and the requested timeline page.
 	Review(context.Context, string, int) (model.Review, error)
 }
 
 // reviewView presents one snapshot with navigation through older events.
 type reviewView struct {
+	// Review carries the selected record and its Warden timeline.
 	model.Review
 	// Targets combines current delivery progress and acknowledgements.
 	Targets []deliveryDestinationView
@@ -43,7 +46,7 @@ func Review(api reviewReader, pages *Pages) http.HandlerFunc {
 
 		result, err := api.Review(r.Context(), id, page)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 
@@ -53,7 +56,7 @@ func Review(api reviewReader, pages *Pages) http.HandlerFunc {
 			view.Targets = currentDeliveryViews(result.Ban.Record)
 			catalog, err := api.Destinations(r.Context())
 			if err != nil {
-				pages.fail(r, w, currentUser(r), err)
+				pages.fail(r, w, err)
 				return
 			}
 			view.configureActions(catalog)

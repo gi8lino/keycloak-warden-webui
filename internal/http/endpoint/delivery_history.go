@@ -21,6 +21,7 @@ const (
 
 // deliveryHistoryView separates current delivery progress from paginated history.
 type deliveryHistoryView struct {
+	// Links between delivery pages within the pinned revision.
 	pagination
 	// Latest refreshes history without retaining an old revision boundary.
 	Latest string
@@ -177,43 +178,26 @@ type deliveryDestinationView struct {
 	Progress deliveryStatusView
 }
 
-// deliveryStatus reports known current progress without guessing from older attempts.
-func deliveryStatus(ack model.Acknowledgement, revision int64, history []model.Delivery) deliveryStatusView {
-	if ack.Revision > 0 && ack.Revision >= revision {
-		return deliveryStatusView{
-			Status: model.DeliveryDelivered,
-			Known:  true,
-		}
-	}
-
-	for _, delivery := range history {
-		if delivery.Destination == ack.Destination && delivery.Revision == revision {
-			return deliveryStatusView{
-				Status: delivery.Status,
-				Known:  delivery.Status.Valid(),
-			}
-		}
-	}
-
-	return deliveryStatusView{}
-}
-
 // currentDeliveryViews merges acknowledgements with the complete current-revision
 // status snapshot, independently of paginated delivery attempts.
 // Older history is never interpreted as evidence of current delivery progress.
 func currentDeliveryViews(record model.Record) []deliveryDestinationView {
 	views := make(map[string]deliveryDestinationView, len(record.Deliveries))
 	for _, ack := range record.Deliveries {
-		views[ack.Destination] = deliveryDestinationView{
+		view := deliveryDestinationView{
 			Destination:          ack.Destination,
 			DesiredRevision:      ack.DesiredRevision,
 			State:                ack.State,
 			ExpiresAt:            ack.ExpiresAt,
 			AcknowledgedRevision: ack.Revision,
 			HasAcknowledgement:   ack.Revision > 0,
-			Progress:             deliveryStatus(ack, ack.DesiredRevision, record.CurrentDeliveries),
 		}
+		if ack.Revision > 0 && ack.Revision >= ack.DesiredRevision {
+			view.Progress = deliveryStatusView{Status: model.DeliveryDelivered, Known: true}
+		}
+		views[ack.Destination] = view
 	}
+
 	for _, entry := range record.CurrentDeliveries {
 		view, exists := views[entry.Destination]
 		if exists && view.DesiredRevision != entry.Revision {

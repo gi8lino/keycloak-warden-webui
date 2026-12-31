@@ -35,7 +35,7 @@ func Incidents(api incidentReader, pages *Pages) http.HandlerFunc {
 
 		result, err := api.ListIncidents(r.Context(), filter)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 

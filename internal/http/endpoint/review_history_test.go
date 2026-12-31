@@ -14,7 +14,7 @@ import (
 func TestReviewHistory(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
-	first := model.ActivityEvent{TimelineEvent: model.TimelineEvent{At: at, Kind: model.TimelineAttempt, Action: "succeeded", Destination: "receiver", Revision: 3, Attempt: 1}}
+	first := model.ActivityEvent{At: at, Kind: model.TimelineAttempt, Action: "succeeded", Destination: "receiver", Revision: 3, Attempt: 1}
 	second := first
 	second.Destination = "secondary"
 	second.At = at.Add(time.Millisecond)
@@ -36,12 +36,35 @@ func TestReviewHistory(t *testing.T) {
 		result := reviewHistory(model.Review{Timeline: model.ActivityPage{Items: []model.ActivityEvent{second, other}}})
 		require.Len(t, result[0].Entries, 2)
 	})
+	t.Run("a grouped attempt supersedes an older failure at the same destination", func(t *testing.T) {
+		t.Parallel()
+
+		failed := second
+		failed.Action = "failed"
+		failed.At = at.Add(-time.Minute)
+		ban := &model.BanDetails{
+			CurrentDeliveries: []model.Delivery{{
+				Destination: second.Destination,
+				Revision:    second.Revision,
+				Status:      model.DeliveryExhausted,
+			}},
+		}
+		days := reviewHistory(model.Review{
+			Ban:      ban,
+			Timeline: model.ActivityPage{Items: []model.ActivityEvent{first, second, failed}},
+		})
+
+		require.Len(t, days, 2)
+		require.Len(t, days[0].Entries[0].Names, 2)
+		assert.False(t, days[1].Entries[0].Retry)
+	})
+
 	t.Run("offers retry only for the latest failure of an exhausted revision", func(t *testing.T) {
 		failed := first
 		failed.Action = "failed"
 		old := failed
 		old.Revision--
-		ban := &model.BanDetails{State: "active", Record: model.Record{CurrentDeliveries: []model.Delivery{{Destination: "receiver", Revision: 3, Status: model.DeliveryExhausted}}}}
+		ban := &model.BanDetails{State: "active", CurrentDeliveries: []model.Delivery{{Destination: "receiver", Revision: 3, Status: model.DeliveryExhausted}}}
 		data := model.Review{Ban: ban, Timeline: model.ActivityPage{Items: []model.ActivityEvent{failed, failed, old}}}
 		days := reviewHistory(data)
 		require.Len(t, days[0].Entries, 3)

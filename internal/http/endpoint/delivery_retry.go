@@ -37,7 +37,7 @@ func RetryDelivery(api deliveryWriter, pages *Pages) http.HandlerFunc {
 			"destination", request.Destination,
 		)
 		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
+			pages.fail(r, w, err)
 			return
 		}
 

@@ -1,4 +1,4 @@
-// Package httpresponse writes shared HTTP response formats used across transport layers.
+// Package response writes Web UI errors and records HTTP request diagnostics.
 package response
 
 import (
@@ -9,28 +9,10 @@ import (
 
 // FieldProblem describes a validation problem for one request field.
 type FieldProblem struct {
-	// Field stores the field value used by field problem.
+	// Field names the request field that failed validation.
 	Field string
-	// Message contains the message associated with field problem.
+	// Message explains why the field was rejected.
 	Message string
-}
-
-// NewFieldProblem creates a validation problem for one request field.
-func NewFieldProblem(field, message string) FieldProblem {
-	return FieldProblem{
-		Field:   field,
-		Message: message,
-	}
-}
-
-// Respond writes a JSON response with the supplied status code.
-func Respond(w http.ResponseWriter, status int, value any) {
-	httpkitresponse.WriteJSON(w, status, value)
-}
-
-// XML writes an indented XML response with an XML declaration.
-func XML(w http.ResponseWriter, status int, value any) error {
-	return httpkitresponse.WriteXML(w, status, value)
 }
 
 // Problem writes a consistent JSON error response with optional field problems.
@@ -40,7 +22,7 @@ func Problem(w http.ResponseWriter, status int, message string, problems ...Fiel
 		fields[problem.Field] = problem.Message
 	}
 
-	Respond(w, status, map[string]any{
+	httpkitresponse.WriteJSON(w, status, map[string]any{
 		"error":    message,
 		"problems": fields,
 	})

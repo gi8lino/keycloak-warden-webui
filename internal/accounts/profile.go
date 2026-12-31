@@ -61,7 +61,7 @@ func (s *Service) SyncExternalProfile(ctx context.Context, actor User, email, na
 	if !ValidDisplayName(name) {
 		name = ""
 	}
-	if !utf8.ValidString(email) || len(email) > maxEmailBytes || strings.IndexFunc(email, unicode.IsControl) >= 0 {
+	if !validProfileEmail(email) {
 		email = ""
 	}
 	return s.repository.SyncExternalProfile(ctx, IdentityLink{
@@ -69,4 +69,9 @@ func (s *Service) SyncExternalProfile(ctx context.Context, actor User, email, na
 		Subject:  actor.Subject,
 		Username: actor.Name,
 	}, email, name)
+}
+
+// validProfileEmail bounds provider metadata before it reaches the account store.
+func validProfileEmail(email string) bool {
+	return len(email) <= maxEmailBytes && utf8.ValidString(email) && strings.IndexFunc(email, unicode.IsControl) == -1
 }

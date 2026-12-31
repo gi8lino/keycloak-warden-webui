@@ -20,7 +20,7 @@ func TestProblem(t *testing.T) {
 		t.Parallel()
 
 		recorder := httptest.NewRecorder()
-		Problem(recorder, http.StatusBadRequest, "Invalid input", NewFieldProblem("username", "Required"), NewFieldProblem("password", "Too short"))
+		Problem(recorder, http.StatusBadRequest, "Invalid input", FieldProblem{Field: "username", Message: "Required"}, FieldProblem{Field: "password", Message: "Too short"})
 
 		assert.Equal(t, http.StatusBadRequest, recorder.Code)
 		assert.Contains(t, recorder.Header().Get("Content-Type"), "application/json")

@@ -395,10 +395,21 @@ func TestDeliveryHistoryWithoutAcknowledgements(t *testing.T) {
 func TestLatestDeliveryStatus(t *testing.T) {
 	t.Parallel()
 
+	progress := func(t *testing.T, ack model.Acknowledgement, revision int64, deliveries []model.Delivery) deliveryStatusView {
+		t.Helper()
+		ack.DesiredRevision = revision
+		views := currentDeliveryViews(model.Record{
+			Deliveries:        []model.Acknowledgement{ack},
+			CurrentDeliveries: deliveries,
+		})
+		require.Len(t, views, 1)
+		return views[0].Progress
+	}
+
 	t.Run("older history cannot describe current status", func(t *testing.T) {
 		t.Parallel()
 
-		status := deliveryStatus(model.Acknowledgement{
+		status := progress(t, model.Acknowledgement{
 			Destination: "a",
 			Revision:    1,
 		}, 2,
@@ -415,7 +426,7 @@ func TestLatestDeliveryStatus(t *testing.T) {
 	t.Run("current acknowledgement confirms delivery", func(t *testing.T) {
 		t.Parallel()
 
-		status := deliveryStatus(model.Acknowledgement{Revision: 2}, 2, nil)
+		status := progress(t, model.Acknowledgement{Revision: 2}, 2, nil)
 
 		assert.True(t, status.Known)
 		assert.Equal(t, model.DeliveryDelivered, status.Status)
@@ -424,7 +435,7 @@ func TestLatestDeliveryStatus(t *testing.T) {
 	t.Run("current history preserves its enum", func(t *testing.T) {
 		t.Parallel()
 
-		status := deliveryStatus(model.Acknowledgement{
+		status := progress(t, model.Acknowledgement{
 			Destination: "a",
 			Revision:    1,
 		}, 2,
@@ -441,7 +452,7 @@ func TestLatestDeliveryStatus(t *testing.T) {
 	t.Run("unknown backend status is not treated as known", func(t *testing.T) {
 		t.Parallel()
 
-		status := deliveryStatus(model.Acknowledgement{Destination: "a"}, 2,
+		status := progress(t, model.Acknowledgement{Destination: "a"}, 2,
 			[]model.Delivery{{
 				Destination: "a",
 				Revision:    2,
@@ -454,7 +465,7 @@ func TestLatestDeliveryStatus(t *testing.T) {
 	t.Run("missing acknowledgement does not imply delivered revision zero", func(t *testing.T) {
 		t.Parallel()
 
-		status := deliveryStatus(model.Acknowledgement{Destination: "a"}, 0, nil)
+		status := progress(t, model.Acknowledgement{Destination: "a"}, 0, nil)
 
 		assert.False(t, status.Known)
 	})

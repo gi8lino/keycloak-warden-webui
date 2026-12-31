@@ -6,6 +6,8 @@ import (
 	"io/fs"
 )
 
+// embedded holds the templates and static files included at build time.
+//
 //go:embed templates/*.html static/css/*.css static/js/*.js static/assets/*
 var embedded embed.FS
 
