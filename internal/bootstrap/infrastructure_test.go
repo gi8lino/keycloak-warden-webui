@@ -9,12 +9,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
+	"github.com/gi8lino/keycloak-warden/pkg/model"
 	"github.com/gi8lino/warden-webui/internal/cli"
 	"github.com/gi8lino/warden-webui/internal/http/server"
 	"github.com/gi8lino/warden-webui/web"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestBootstrapComposesRuntime(t *testing.T) {
@@ -45,7 +45,7 @@ func TestBootstrapComposesRuntime(t *testing.T) {
 	httpConfig, err := NewHTTPConfig(web.Assets, cfg, infrastructure, application, logger, "test")
 	require.NoError(t, err)
 
-	_, err = httpConfig.Warden.ListActivePage(t.Context(), "")
+	_, err = httpConfig.Warden.ListBans(t.Context(), model.BanFilter{})
 	require.NoError(t, err)
 
 	handlers := server.New(httpConfig)
@@ -218,7 +218,7 @@ func TestNewInfrastructureClientLimits(t *testing.T) {
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, infrastructure.Close()) })
 
-		_, err = infrastructure.warden.MaintenanceStatus(t.Context())
+		_, err = infrastructure.warden.PruneObservations(t.Context())
 
 		require.ErrorIs(t, err, context.DeadlineExceeded)
 	})

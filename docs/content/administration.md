@@ -1,51 +1,50 @@
 # Administration
 
-After sign-in, Warden Web UI presents the current state of Warden through its administrative API. It does not edit Warden's rule or destination YAML configuration.
+Manage IP bans and administrator accounts in the Web UI. Review [rules and destinations](operations.md#read-only-configuration) under **Configuration**. To change them, edit Warden’s YAML configuration.
 
-See the [screenshot gallery](screenshots.md) for examples of the administration pages.
+## Bans
 
-## Active bans and history
+**Bans** lists active, expired and released bans alongside recorded events. A recorded event has no retained ban. Search by address, rule, realm, client or user. Source, destination and delivery filters apply to bans. Warden filters before paging.
 
-The **Active bans** dashboard lists ten current decisions per page. Use **Next page** to continue and **Refresh** to return to the beginning. The count describes the displayed page, not the total. This is a live listing: bans added before the current position appear after refreshing. Open a decision to inspect its IP address, state, revision, independent ban sources, and desired state, expiry, revision and acknowledgement status per destination. A pending acknowledgement indicates that Warden has not yet confirmed delivery of the current revision; it is not proof of enforcement by the destination.
+Select the paper plane icon at the end of a ban row to open its current deliveries and revision history. Expand a destination to compare its desired and acknowledged revisions. **History** combines decision changes, enforcement attempts, notifications and incidents. Use **Revisions** to inspect superseded deliveries and individual attempts. The destination selector filters the current page. A dash indicates unavailable data. Recorded events without a retained ban have no delivery shortcut.
 
-The **Delivery history** section groups completed attempts by revision and destination, with the newest attempts first. Expand **Failure details** to inspect a provider error. Pending, retrying, delivered, exhausted, and superseded states are shown alongside acknowledgement and next-retry times when available.
+Select a row to see the rule, Keycloak context, destinations and timeline. Left and right arrows move between records on the current page. Escape closes the review without changing your search or scroll position. Warden groups events by their stored relationship, so a separate observation of the same address stays separate.
 
-Use **Older history** and **Newer history** to browse pages. Navigation retains the starting revision; **Refresh latest** includes newer revisions and returns to the history section. Current acknowledgement summaries remain separate from historical attempts and include destinations with current progress even if none has ever acknowledged a revision; these show a dash for the acknowledged revision. Current delivery status comes from the separate current-deliveries snapshot, not the bounded history page. If current progress is unavailable, the UI shows **not acknowledged** rather than guessing whether it is retrying. Warden may omit older attempts within a group; the UI labels these omissions. Attempt durations are not available from the API.
+**Overview** shows the latest incident, active sources and current delivery state. Select **Release ban** to remove all sources or choose destinations. For an expired or released ban, **Ban again** opens a manual ban form for the same IP. Releasing an address leaves Keycloak accounts unchanged.
+
+**History** lists decisions, source changes, enforcement attempts, notifications and incidents by UTC date. Filters apply to the current page. Expand an event to see the details Warden retained. Select **Retry** to queue an exhausted delivery for its current revision.
 
 ## Global ban history and delivery overview
 
-The **Ban history** navigation entry shows effective decision revisions recorded in
-Warden's append-only audit journal, including releases and extensions. Filter by exact IP
-address or desired state and page through the results. Each event includes its UTC commit
-time, cause, and the source reasons recorded at that revision.
+Open `/ban-history` to see changes such as extensions and releases. Filter by exact IP address or desired state. Each revision shows the UTC commit time, cause and source reasons at the time of the change.
 
-The separate **Enforcement** navigation entry displays the current revision of every decision/destination pair, not just active bans. Filter by delivery status or destination to find `retrying` and `exhausted` enforcement deliveries, including release requests that were not accepted. The **Inspect decision** link opens the decision details and delivery history. Enforcement deliveries apply or release bans; notifications inform recipients independently.
+**Deliveries → Enforcement** shows the current revision for each decision and destination. Choose a status or destination to apply the filter immediately. Select a row to open its delivery history. A warning appears beside releases that exhausted their retries.
 
-Both lists are queried through Warden's authenticated API; WebUI does not retain a second
-copy of Warden's audit data. Pagination is bounded and newer revisions can shift the
-results until the operator refreshes. Warden's retention cleanup can also remove old
-history and fully resolved decisions. A bookmarked decision or timeline may then return
-404; a later ban of the same IP uses a new decision ID.
+**Deliveries → Overview** shows current enforcement revisions and retained notifications. The totals cover all destinations. Expand either queue to see its next deadline and last attempt. Select a nonzero status count to view matching deliveries. Expand **Release failures** to inspect failed releases. Failed release counts open all deliveries for that destination. Exhausted release counts open all exhausted deliveries for that destination.
+
+The Web UI reads both lists directly from Warden. New revisions can move results between pages. After cleanup removes a resolved decision, bookmarked links to it return 404. A later ban on the same IP gets a new decision ID.
 
 ## Incidents and notifications
 
-**Incidents** lists recorded detection rule threshold hits. Filter by rule name or user/admin event kind. Each entry includes the aggregation key, count, threshold and window, event metadata and requested ban expiry if present. Observe-only requests are labelled hypothetical. A decision link appears only when Warden provides a decision reference. Incidents do not imply successful remote enforcement.
+The `/incidents` report shows when a rule reached its threshold. Filter by rule name or event kind (user or admin). Each incident shows the event, grouping key, count, threshold, time window and any requested ban expiry. Observe-only bans appear as hypothetical. If the incident links to a decision, open it to check whether the destination accepted the ban.
 
-**Notifications** lists independent incident, manual-ban, manual-release and ban-expired webhook deliveries, including status, completed attempt count, retry deadline, last error and completion time. Open **View attempts** to inspect completed sends. Occurrence IDs and kinds are shown even if the original incident has expired. Both views use Warden's cursor pagination; **Refresh latest** preserves incident filters and **Older results** loads the next page.
+Open **Deliveries → Notifications** to check webhook deliveries for incidents, manual bans, releases and expirations. **View attempts** shows completed sends. Use the occurrence ID to identify a notification after the incident expires.
 
-Use **Retry notification** for exhausted deliveries. Warden decides eligibility and verifies the destination identity; a queued request is not an acknowledgement. WebUI supplies the authenticated administrator's local account name, not a browser-provided actor. Earlier attempts remain recorded. Configuration and all delivery state belong to Warden, not the WebUI database.
+For an exhausted delivery, select **Retry notification**. Warden checks that the destination still matches and queues another attempt. Check the result in the attempt history.
 
 ## Create and release bans
 
-Create a manual ban by entering an IP address, a positive duration (for example `15m` or `1h`), a nonempty reason, and one or more enforcement destinations. Notification recipients are optional. The defaults and available choices come from Warden’s authenticated destination catalog. Unchecking all notification recipients suppresses notifications for that action. The request is sent to Warden's administrator API; Web UI does not write enforcement records directly.
+On **Bans**, select **Add ban** in the upper right. In the dialog, enter an IP address, duration (such as `15m` or `1h`) and reason. Choose at least one enforcement destination. Clear the notification recipients to skip notifications for this action.
 
-Use **Release ban sources** to release all active sources or only selected enforcement destinations. Unselected destinations retain their sources, expiry, and desired revisions. This can also release a ban that was created automatically. Warden persists the new desired state and handles destination delivery.
+Use **Release ban sources** to release all active sources or only those at selected destinations. This also works for automatic bans. Other destinations keep their existing expiry and sources.
 
 ## User administration
 
-Open **User administration** to review administrator accounts, local credentials, and external identity mappings and enable or disable accounts. Additional password-based administrators can only be created when local sign-in is available. The first (founder) account cannot be disabled; administrators cannot disable their own account through the UI. Each account has administrator-level access rather than a separate per-role permission set.
+All accounts have administrator access. Open **Users** to search by name or username, review linked identities or disable an account. Choose **New user** to create a local administrator. You cannot disable the first administrator or your own account. Creating a password-based account requires local sign-in.
 
-For OIDC or trusted proxy mode, eligible external identities without an approved mapping can appear under **Pending sign-ins**. When automatic registration is disabled, you can approve that verified subject by creating a passwordless account or linking an existing enabled account. When enabled, new eligible subjects are normally provisioned automatically; explicitly unlinked identities still require approval. After approval, ask the user to sign in again. Linked identities are scoped to the active provider; unlinking a subject removes its access and invalidates sessions associated with the mapping.
+For OIDC or trusted proxy sign-in, check **Pending sign-ins** for identities awaiting approval. Approve an identity by creating a passwordless account or linking it to an enabled account. Ask the user to sign in again.
+
+Automatic registration creates accounts for eligible users. An identity you explicitly unlinked still needs approval. Links apply only to the active provider. Unlinking removes access through that identity and invalidates its sessions.
 
 For local accounts, the user menu provides **Preferences** and **Sign out**. Local password changes are offered when local password authentication is available. For recovery scenarios under external authentication, see [Authentication](authentication.md).
 

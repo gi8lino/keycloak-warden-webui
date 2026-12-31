@@ -10,7 +10,7 @@ import (
 // SecurityHeaders prevents embedding, sniffing, and loading unintended third-party resources.
 func SecurityHeaders() httpkitmiddleware.Middleware {
 	return httpkitmiddleware.SecurityHeaders(http.Header{
-		"Content-Security-Policy": {"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"},
+		"Content-Security-Policy": {"default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"},
 		"X-Content-Type-Options":  {"nosniff"},
 		"Referrer-Policy":         {"same-origin"},
 		"X-Frame-Options":         {"DENY"},

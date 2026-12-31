@@ -35,7 +35,7 @@ test("capture documentation screenshots", async ({ lab, page }, testInfo) => {
   await page.getByLabel("Confirm password").fill(localPassword);
   await page.getByRole("button", { name: "Create administrator" }).click();
   await expect(
-    page.getByRole("heading", { name: "Active bans", exact: true }),
+    page.getByRole("heading", { name: "Bans", exact: true }),
   ).toBeVisible();
 
   const files = [];
@@ -60,29 +60,30 @@ test("capture documentation screenshots", async ({ lab, page }, testInfo) => {
     );
 
     const captures = [
-      ["dashboard", "/", "Active bans", "203.0.113.42"],
+      ["dashboard", "/", "Bans", "203.0.113.42"],
+      ["review", "/", "Bans", "203.0.113.42"],
       ["ban-history", "/ban-history", "Ban history", "192.0.2.81"],
       [
         "decision-details",
         `/bans/${decisionID}`,
-        "Decision details",
         "203.0.113.42",
+        "Active sources",
       ],
       [
         "delivery-history",
-        `/bans/${decisionID}`,
-        "Decision details",
+        `/bans/${decisionID}?delivery-page=1#delivery-history`,
+        "203.0.113.42",
         "firewall",
         "#delivery-history",
       ],
       ["incidents", "/incidents", "Incidents", "distributed-attack"],
-      ["deliveries", "/deliveries", "Enforcement", "edge"],
+      ["deliveries", "/deliveries/overview", "Deliveries", "edge"],
       [
         "delivery-status",
         "/deliveries",
         "Enforcement",
         "exhausted",
-        "section:has(h2:text-is('Enforcement status'))",
+        "section:has(table)",
       ],
       [
         "notifications",
@@ -90,18 +91,13 @@ test("capture documentation screenshots", async ({ lab, page }, testInfo) => {
         "Notifications",
         "msteams-operations",
       ],
-      [
-        "maintenance",
-        "/maintenance",
-        "Database maintenance",
-        "Ban expiry and enforcement delivery",
-      ],
+      ["maintenance", "/system", "System", "Background workers"],
       [
         "maintenance-tasks",
-        "/maintenance",
-        "Database maintenance",
+        "/system/maintenance",
+        "System",
         "24h0m0s",
-        "section:has(h2:text-is('Database cleanup'))",
+        "section:has(h2:text-is('Scheduled tasks'))",
       ],
       ["preferences", "/preferences", "Preferences", "Appearance"],
     ];
@@ -112,6 +108,12 @@ test("capture documentation screenshots", async ({ lab, page }, testInfo) => {
         "color-scheme",
         theme.toLowerCase(),
       );
+      if (name === "review") {
+        await page.locator("[data-review-link]").first().click();
+        await expect(page.locator("#review-modal [data-review]")).toContainText(
+          "History",
+        );
+      }
       if (section) {
         await page.locator(section).evaluate((element) => {
           element.scrollIntoView({ block: "start", behavior: "instant" });

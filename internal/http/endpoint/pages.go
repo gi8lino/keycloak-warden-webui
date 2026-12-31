@@ -9,10 +9,10 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	appkitauth "github.com/containeroo/appkit/auth"
-
 	themes "github.com/containeroo/themekit"
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 	"github.com/gi8lino/warden-webui/internal/accounts"
@@ -87,6 +87,7 @@ func NewPages(
 ) (*Pages, error) {
 	templates, err := template.New("base.html").
 		Funcs(template.FuncMap{
+			"join":           strings.Join,
 			"fmtTime":        formatTime,
 			"newestAttempts": newestAttempts,
 		}).ParseFS(assets, "templates/*.html")

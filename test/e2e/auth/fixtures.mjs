@@ -114,11 +114,18 @@ export const test = base.extend({
       let notificationPage;
       let notificationAttempts;
       const historyRequests = [];
+      const managementReads = new Map();
       const warden = await listen((req, res) => {
         if (backendFailure) {
           res
             .writeHead(backendFailure, { "Content-Type": "application/json" })
             .end(JSON.stringify({ error: "secret backend response" }));
+          return;
+        }
+        if (req.method === "GET" && managementReads.has(req.url)) {
+          res
+            .writeHead(200, { "Content-Type": "application/json" })
+            .end(JSON.stringify(managementReads.get(req.url)));
           return;
         }
         if (req.method === "GET" && req.url === "/destinations") {
@@ -129,7 +136,12 @@ export const test = base.extend({
         }
         if (historyPages && req.method === "GET") {
           const requested = new URL(req.url, "http://warden.test");
-          if (requested.pathname === `/bans/${historyPages[0]?.decision.id}`) {
+          if (
+            [
+              `/bans/${historyPages[0]?.decision.id}`,
+              `/bans/${historyPages[0]?.decision.id}/deliveries`,
+            ].includes(requested.pathname)
+          ) {
             historyRequests.push(requested.search);
             const page = Number(
               requested.searchParams.get("history-page") || "1",
@@ -142,16 +154,22 @@ export const test = base.extend({
         }
         if (req.method === "GET") {
           const requested = new URL(req.url, "http://warden.test");
-          if (requested.pathname === "/maintenance" && maintenance) {
+          if (requested.pathname === "/system") {
             res
               .writeHead(200, { "Content-Type": "application/json" })
-              .end(JSON.stringify(maintenance));
+              .end(
+                JSON.stringify({
+                  maintenance,
+                  workers,
+                  destinations: deliveryHealth || [],
+                }),
+              );
             return;
           }
-          if (requested.pathname === "/workers" && workers) {
+          if (requested.pathname.endsWith("/activity")) {
             res
               .writeHead(200, { "Content-Type": "application/json" })
-              .end(JSON.stringify(workers));
+              .end(JSON.stringify({ items: [], page: 1 }));
             return;
           }
           if (requested.pathname === "/incidents") {
@@ -220,6 +238,7 @@ export const test = base.extend({
         setDestinationCatalog: (catalog) => {
           destinationCatalog = catalog;
         },
+        managementReads,
         setIncidentPages: (pages) => {
           incidentPages = pages;
         },
@@ -337,17 +356,16 @@ export const test = base.extend({
   },
 });
 
-// activeBanPage mirrors Warden's bounded live cursor contract for browser tests.
 function activeBanPage(requestURL, records) {
-  const after =
-    new URL(requestURL, "http://fixture").searchParams.get("after-ip") || "";
-  const remaining = records
-    .filter((record) => record.decision.ipAddress > after)
-    .toSorted((a, b) => (a.decision.ipAddress < b.decision.ipAddress ? -1 : 1));
-  const items = remaining.slice(0, 10);
-  return {
-    items,
-    nextAfterIp:
-      remaining.length > 10 ? items.at(-1).decision.ipAddress : undefined,
-  };
+  const page = Number(
+    new URL(requestURL, "http://fixture").searchParams.get("page") || 1,
+  );
+  const end = page * 20;
+  const items = records.slice(end - 20, end).map((record) => ({
+    decision: record.decision,
+    state: "active",
+    reason: record.sources?.[0]?.reason,
+    enforcement: "unknown",
+  }));
+  return { items, page, nextPage: end < records.length ? page + 1 : undefined };
 }

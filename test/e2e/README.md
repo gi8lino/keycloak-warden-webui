@@ -1,13 +1,13 @@
 # Warden WebUI: local end-to-end stack
 
-This development-only environment runs WebUI, the pinned Warden release and Hookglass. The optional OIDC overlay starts Keycloak for real browser sign-in. Warden's own E2E suite tests Keycloak → Snitch; this suite tests WebUI → Warden against the actual API and signed schema-v2 event ingestion without requiring a second repository checkout.
+The stack runs the Web UI, a matching Warden image and Hookglass. Tests submit signed schema-v2 events directly to Warden. The optional OIDC overlay adds Keycloak for browser sign-in. Warden’s own end-to-end suite covers event forwarding from Snitch.
 
 ## Start
 
 From the WebUI repository root:
 
 ```sh
-make e2e-up          # build WebUI and start the published Warden image and Hookglass
+make e2e-up          # build WebUI and start the matching Warden image and Hookglass
 make e2e-logs        # follow service logs
 make e2e-down        # stop services, preserve SQLite volumes
 make e2e-reset       # stop services and delete demo volumes
@@ -64,6 +64,6 @@ Screenshot generation is opt-in and independent of the automated test and docume
 | Hookglass                  | http://127.0.0.1:18090/header             |
 | Keycloak (OIDC stack only) | http://127.0.0.1:18180/realms/warden-test |
 
-The OIDC stack uses ports 18181, 18182, 18190, 18192 and 18193 for the corresponding services. Override `E2E_PROJECT`, `E2E_WARDEN_PORT`, `E2E_WARDEN_MANAGEMENT_PORT`, `E2E_HOOKGLASS_PORT`, `E2E_WEBUI_PORT`, `E2E_WEBUI_MANAGEMENT_PORT` and `E2E_KEYCLOAK_PORT` through Make as needed. `E2E_WARDEN_IMAGE` overrides the published Warden image; keep it compatible with the Go client in `go.mod`.
+The OIDC stack uses ports 18181, 18182, 18190, 18192 and 18193 for the corresponding services. Override `E2E_PROJECT`, `E2E_WARDEN_PORT`, `E2E_WARDEN_MANAGEMENT_PORT`, `E2E_HOOKGLASS_PORT`, `E2E_WEBUI_PORT`, `E2E_WEBUI_MANAGEMENT_PORT` and `E2E_KEYCLOAK_PORT` through Make as needed. `E2E_WARDEN_IMAGE` overrides the matching Warden image; keep it compatible with the Go client in `go.mod`.
 
 WebUI and Hookglass share Warden's network namespace to keep internal HTTP connections on loopback. Stop and restart the entire stack rather than recreating Warden alone. Production Kubernetes manifests remain under `deploy/kubernetes/`.

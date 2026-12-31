@@ -13,7 +13,7 @@ test("backend read and action failures render safe styled pages", async ({
   await page.getByLabel("Confirm password").fill(localPassword);
   await page.getByRole("button", { name: "Create administrator" }).click();
   await expect(
-    page.getByRole("heading", { name: "Active bans", exact: true }),
+    page.getByRole("heading", { name: "Bans", exact: true }),
   ).toBeVisible();
 
   lab.failBackend(503);
@@ -28,6 +28,7 @@ test("backend read and action failures render safe styled pages", async ({
 
   lab.failBackend(undefined);
   await page.getByRole("link", { name: "Back to Warden" }).click();
+  await page.getByRole("link", { name: "Add ban" }).click();
   await page.getByLabel("IP address", { exact: true }).fill("203.0.113.42");
   await page.getByLabel("Reason", { exact: true }).fill("test");
   lab.failBackend(409);
@@ -36,7 +37,7 @@ test("backend read and action failures render safe styled pages", async ({
       response.url() === lab.url + "/bans" &&
       response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Create ban" }).click();
+  await page.getByRole("button", { name: "Add ban" }).click();
   expect((await rejected).status()).toBe(409);
   await expect(page.getByRole("alert")).toContainText("Review the latest data");
   await expect(page.locator("body")).not.toContainText(

@@ -4,7 +4,11 @@
   <img src="web/static/assets/warden-webui.svg" alt="Warden Web UI" width="200" />
 </p>
 
-Use [Keycloak Warden](https://github.com/gi8lino/keycloak-warden)’s Web UI to create or release IP bans, investigate incidents, check deliveries and run database maintenance.
+Use the Web UI to manage IP bans in [Keycloak Warden](https://github.com/gi8lino/keycloak-warden), investigate incidents and retry failed deliveries. You can also check background workers and run database maintenance.
+
+Ban search, unified activity and system status require the Warden management API. See [local development with an unreleased Warden build](docs/content/getting-started.md#testing-an-unreleased-warden-build).
+
+Administrators can sign in with a local account, Keycloak OIDC or a trusted proxy.
 
 The Web UI calls Warden’s administrative API from the server, so the API token stays out of the browser. It stores accounts, sessions and preferences in a separate SQLite database.
 
@@ -13,16 +17,6 @@ The Web UI calls Warden’s administrative API from the server, so the API token
 ![Warden Web UI dashboard](docs/assets/screenshots/light/dashboard.png)
 
 [View all screenshots in Light and Dark themes](https://gi8lino.github.io/keycloak-warden-webui/screenshots/).
-
-## Features
-
-- Manage active bans and inspect decision history.
-- Investigate user and administrative security incidents.
-- Monitor enforcement and notification deliveries.
-- Inspect delivery attempts and retry exhausted deliveries.
-- Monitor background workers and perform database maintenance.
-- Authenticate using local accounts, Keycloak OIDC, or a trusted proxy.
-- Manage administrators and customize the interface with built-in or custom themes.
 
 ## Quick start
 
@@ -38,7 +32,9 @@ Open [http://127.0.0.1:18092/setup](http://127.0.0.1:18092/setup) and create the
 development-setup-token-0123456789abcdef
 ```
 
-For production, generate an independent setup token with `openssl rand -hex 32` (64 hexadecimal ASCII characters; at least 32 bytes required until setup is complete). Reuse Warden’s existing administrator API token exactly. See [Credential lengths and generation](docs/content/configuration.md#credential-lengths-and-generation) for OIDC secrets and other credential requirements. Never reuse demo credentials in production.
+Never reuse demo credentials in production. Generate a setup token with `openssl rand -hex 32`. This produces 64 hexadecimal characters and meets the 32-byte minimum required until setup is complete.
+
+For the administrator API token, use the exact value configured in Warden. See [Credential lengths and generation](docs/content/configuration.md#credential-lengths-and-generation) for OIDC secrets and other credential requirements.
 
 Follow the logs or stop the demo:
 

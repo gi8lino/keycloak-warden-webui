@@ -197,13 +197,13 @@ func TestBackendErrorPresentation(t *testing.T) {
 		}, http.StatusConflict, "Review the latest data")
 	})
 
-	t.Run("validation error gives safe input guidance", func(t *testing.T) {
+	t.Run("unfiltered read suggests checking API versions", func(t *testing.T) {
 		t.Parallel()
 
 		assertBackendErrorPage(t, &client.Error{
 			Code:    http.StatusBadRequest,
 			Message: "secret backend response",
-		}, http.StatusBadRequest, "Check your input")
+		}, http.StatusBadRequest, "compatible API versions")
 	})
 
 	t.Run("connection failure is a bad gateway", func(t *testing.T) {

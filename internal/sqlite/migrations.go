@@ -137,7 +137,10 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 
 	var databaseVersion int64
 
-	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM schema_migrations").Scan(&databaseVersion); err != nil {
+	if err := tx.QueryRowContext(ctx, `
+SELECT COALESCE(MAX(version), 0)
+FROM schema_migrations
+`).Scan(&databaseVersion); err != nil {
 		return err
 	}
 

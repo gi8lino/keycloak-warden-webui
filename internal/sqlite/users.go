@@ -10,8 +10,19 @@ import (
 // LocalUsers lists accounts without exposing credential material.
 func (s *Store) LocalUsers(ctx context.Context) ([]accounts.LocalUser, error) {
 	rows, err := s.db.QueryContext(ctx, `
-SELECT u.username, u.email, u.display_name, u.display_name_override, u.enabled, u.id = 1, c.username IS NOT NULL,
-       EXISTS (SELECT 1 FROM identity_links i WHERE i.username = u.username)
+SELECT
+    u.username,
+    u.email,
+    u.display_name,
+    u.display_name_override,
+    u.enabled,
+    u.id = 1,
+    c.username IS NOT NULL,
+    EXISTS (
+        SELECT 1
+        FROM identity_links i
+        WHERE i.username = u.username
+    )
 FROM local_users u
 LEFT JOIN local_credentials c USING (username)
 ORDER BY username
@@ -69,7 +80,8 @@ ON CONFLICT (username) DO NOTHING
 	}
 
 	if _, err := tx.ExecContext(ctx, `
-INSERT INTO local_credentials (username, password_hash) VALUES (?, ?)
+INSERT INTO local_credentials (username, password_hash)
+VALUES (?, ?)
 `, name, hash); err != nil {
 		return err
 	}
@@ -90,8 +102,8 @@ func (s *Store) SetLocalAccess(ctx context.Context, actor, name string, enabled 
 UPDATE local_users
 SET enabled = ?
 WHERE username = ?
-  AND id <> 1
-  AND username <> ?
+    AND id <> 1
+    AND username <> ?
 `, enabled, name, actor)
 	if err != nil {
 		return err
@@ -123,7 +135,7 @@ func revokeUserSessions(ctx context.Context, tx *sql.Tx, name string) error {
 	_, err := tx.ExecContext(ctx, `
 DELETE FROM sessions
 WHERE is_local = 1
-  AND username = ?
+    AND username = ?
 `, name)
 
 	return err

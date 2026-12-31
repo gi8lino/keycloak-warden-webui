@@ -27,20 +27,22 @@ func TestAdminRoutesRequireAuthentication(t *testing.T) {
 		"POST /account/password",
 		"POST /logout",
 		"GET /",
+		"GET /activity",
+		"GET /system",
+		"GET /system/maintenance",
+		"GET /deliveries/overview",
+		"GET /configuration",
 		"GET /ban-history",
 		"GET /deliveries",
 		"GET /bans/" + id,
-		"GET /bans/" + id + "/timeline",
 		"POST /bans",
 		"POST /bans/" + id + "/release",
 		"POST /bans/" + id + "/retry",
 		"GET /incidents",
-		"GET /observations",
 		"GET /notifications",
 		"GET /notifications/" + id + "/attempts",
 		"POST /notifications/" + id + "/retry",
-		"GET /maintenance",
-		"POST /maintenance/prune",
+		"POST /system/prune",
 	} {
 		t.Run(route, func(t *testing.T) {
 			method, path, _ := strings.Cut(route, " ")
@@ -192,13 +194,13 @@ func TestIncidentAndNotificationRoutes(t *testing.T) {
 		assert.Equal(t, http.StatusSeeOther, response.Code)
 	})
 
-	t.Run("observation bookmark opens incidents", func(t *testing.T) {
+	t.Run("removed aliases return not found", func(t *testing.T) {
 		t.Parallel()
-
 		app, _, _ := testHandlers(t, "")
-		response := httptest.NewRecorder()
-		app.ServeHTTP(response, authenticatedRequest(http.MethodGet, "/observations", ""))
-
-		assert.Equal(t, http.StatusOK, response.Code)
+		for _, path := range []string{"/observations", "/maintenance", "/deliveries/health", "/bans/018f1234-5678-7000-8000-000000000001/timeline"} {
+			response := httptest.NewRecorder()
+			app.ServeHTTP(response, authenticatedRequest(http.MethodGet, path, ""))
+			assert.Equal(t, http.StatusNotFound, response.Code, path)
+		}
 	})
 }

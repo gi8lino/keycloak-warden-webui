@@ -99,19 +99,28 @@ SELECT
     COALESCE(l.issuer, ''),
     COALESCE(l.subject, '')
 FROM sessions s
-JOIN local_users u
-    ON u.username = s.username
+JOIN local_users u ON u.username = s.username
     AND u.enabled = 1
-LEFT JOIN session_links l
-    ON l.token_hash = s.token_hash
-LEFT JOIN identity_links i
-    ON i.issuer = l.issuer
+LEFT JOIN session_links l ON l.token_hash = s.token_hash
+LEFT JOIN identity_links i ON i.issuer = l.issuer
     AND i.subject = l.subject
     AND i.username = s.username
 WHERE s.token_hash = ?
-  AND s.expires_at > ?
-  AND ((s.is_local = 1 AND EXISTS (SELECT 1 FROM local_credentials c WHERE c.username = s.username))
-       OR (s.is_local = 0 AND i.username IS NOT NULL))
+    AND s.expires_at > ?
+    AND (
+        (
+            s.is_local = 1
+            AND EXISTS (
+                SELECT 1
+                FROM local_credentials c
+                WHERE c.username = s.username
+            )
+        )
+        OR (
+            s.is_local = 0
+            AND i.username IS NOT NULL
+        )
+    )
 `, hash, time.Now().UnixNano()).Scan(&user.Name, &local, &user.Issuer, &user.Subject)
 	if errors.Is(err, sql.ErrNoRows) {
 		return accounts.User{}, accounts.ErrNotFound

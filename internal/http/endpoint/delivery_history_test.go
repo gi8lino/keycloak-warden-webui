@@ -2,7 +2,6 @@ package endpoint
 
 import (
 	"context"
-	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -12,12 +11,11 @@ import (
 	"time"
 
 	appkitauth "github.com/containeroo/appkit/auth"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
 	"github.com/gi8lino/keycloak-warden/pkg/client"
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 	"github.com/gi8lino/warden-webui/web"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestHistoryQueries(t *testing.T) {
@@ -26,7 +24,7 @@ func TestHistoryQueries(t *testing.T) {
 	t.Run("default page", func(t *testing.T) {
 		t.Parallel()
 
-		page, revision, err := parseHistoryQuery("")
+		page, revision, _, err := parseHistoryQuery("")
 		require.NoError(t, err)
 		assert.Equal(t, 1, page)
 		assert.Zero(t, revision)
@@ -35,7 +33,7 @@ func TestHistoryQueries(t *testing.T) {
 	t.Run("pinned history page", func(t *testing.T) {
 		t.Parallel()
 
-		page, revision, err := parseHistoryQuery("history-page=2&history-through-revision=9")
+		page, revision, _, err := parseHistoryQuery("delivery-page=2&through=9")
 		require.NoError(t, err)
 		assert.Equal(t, 2, page)
 		assert.EqualValues(t, 9, revision)
@@ -44,7 +42,7 @@ func TestHistoryQueries(t *testing.T) {
 	t.Run("rejects duplicate selectors", func(t *testing.T) {
 		t.Parallel()
 
-		_, _, err := parseHistoryQuery("history-page=1&history-page=2")
+		_, _, _, err := parseHistoryQuery("delivery-page=1&delivery-page=2")
 
 		require.Error(t, err)
 	})
@@ -52,7 +50,7 @@ func TestHistoryQueries(t *testing.T) {
 	t.Run("rejects nonpositive page", func(t *testing.T) {
 		t.Parallel()
 
-		_, _, err := parseHistoryQuery("history-page=0")
+		_, _, _, err := parseHistoryQuery("delivery-page=0")
 
 		require.Error(t, err)
 	})
@@ -60,7 +58,7 @@ func TestHistoryQueries(t *testing.T) {
 	t.Run("rejects invalid revision", func(t *testing.T) {
 		t.Parallel()
 
-		_, _, err := parseHistoryQuery("history-through-revision=-1")
+		_, _, _, err := parseHistoryQuery("through=-1")
 
 		require.Error(t, err)
 	})
@@ -68,7 +66,7 @@ func TestHistoryQueries(t *testing.T) {
 	t.Run("rejects overflowing page", func(t *testing.T) {
 		t.Parallel()
 
-		_, _, err := parseHistoryQuery("history-page=99999999999999999999999999")
+		_, _, _, err := parseHistoryQuery("delivery-page=99999999999999999999999999")
 
 		require.Error(t, err)
 	})
@@ -76,7 +74,7 @@ func TestHistoryQueries(t *testing.T) {
 	t.Run("rejects unknown selectors", func(t *testing.T) {
 		t.Parallel()
 
-		_, _, err := parseHistoryQuery("other=1")
+		_, _, _, err := parseHistoryQuery("other=1")
 
 		require.Error(t, err)
 	})
@@ -88,29 +86,67 @@ func TestHistoryNavigation(t *testing.T) {
 	t.Run("pins both directions to the original revision", func(t *testing.T) {
 		t.Parallel()
 
-		view := historyView("/ui", "018f1234-5678-7000-8000-000000000001", 2, 9, 3, nil, nil)
+		view := historyView("/ui", "018f1234-5678-7000-8000-000000000001", 2, 9, 3, 0, nil, nil)
 
-		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=1&history-through-revision=9#delivery-history", view.Previous)
-		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=3&history-through-revision=9#delivery-history", view.Next)
+		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?delivery-page=1&through=9#delivery-history", view.Previous)
+		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?delivery-page=3&through=9#delivery-history", view.Next)
 	})
 
 	t.Run("refreshes the latest page at the history section", func(t *testing.T) {
 		t.Parallel()
 
-		view := historyView("/ui", "018f1234-5678-7000-8000-000000000001", 2, 9, 0, nil, nil)
+		view := historyView("/ui", "018f1234-5678-7000-8000-000000000001", 2, 9, 0, 0, nil, nil)
 
-		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001#delivery-history", view.Latest)
+		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?delivery-page=1#delivery-history", view.Latest)
 		assert.Empty(t, view.Next)
 	})
 
 	t.Run("later pages still navigate within the pinned revision", func(t *testing.T) {
 		t.Parallel()
 
-		view := historyView("/ui", "018f1234-5678-7000-8000-000000000001", 3, 9, 4, nil, nil)
+		view := historyView("/ui", "018f1234-5678-7000-8000-000000000001", 3, 9, 4, 0, nil, nil)
 
-		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=2&history-through-revision=9#delivery-history", view.Previous)
-		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=4&history-through-revision=9#delivery-history", view.Next)
+		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?delivery-page=2&through=9#delivery-history", view.Previous)
+		assert.Equal(t, "/ui/bans/018f1234-5678-7000-8000-000000000001?delivery-page=4&through=9#delivery-history", view.Next)
 	})
+}
+
+// historyAPI serves different snapshots for current state and historical deliveries.
+type historyAPI struct {
+	// t checks the requested page and revision fence.
+	t *testing.T
+	// current is the decision returned by the first read.
+	current model.Record
+	// history can include a later revision than the current snapshot.
+	history model.Record
+	// page is the expected delivery page.
+	page int
+	// through is the maximum revision visible in history.
+	through int64
+}
+
+// GetBan returns the initial snapshot.
+func (a historyAPI) GetBan(context.Context, string) (model.BanDetails, error) {
+	return model.BanDetails{Record: a.current}, nil
+}
+
+// GetPageThroughRevision verifies that the handler preserves the original revision.
+func (a historyAPI) GetPageThroughRevision(_ context.Context, id string, page int, through int64) (model.Record, error) {
+	a.t.Helper()
+	assert.Equal(a.t, a.current.Decision.ID, id)
+	assert.Equal(a.t, a.page, page)
+	assert.Equal(a.t, a.through, through)
+	return a.history, nil
+}
+
+// Destinations returns an empty routing catalog.
+func (historyAPI) Destinations(context.Context) (model.DestinationCatalog, error) {
+	return model.DestinationCatalog{}, nil
+}
+
+// Activity supplies an empty feed independent of delivery history.
+func (historyAPI) Activity(context.Context, string, int) (model.ActivityPage, error) {
+	return model.ActivityPage{Page: 1}, nil
 }
 
 func TestDeliveryHistoryPage(t *testing.T) {
@@ -137,56 +173,36 @@ func TestDeliveryHistoryPage(t *testing.T) {
 			Status:      model.DeliveryRetrying,
 		}},
 	}
-	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/destinations" {
-			w.Header().Set("Content-Type", "application/json")
-			assert.NoError(t, json.NewEncoder(w).Encode(model.DestinationCatalog{}))
-			return
-		}
-		assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
+	older := record
+	older.HistoryPage = 2
+	older.HistoryNextPage = 3
+	older.DeliveryHistory = []model.Delivery{{
+		Destination: "receiver", Revision: 8,
+		Status: model.DeliveryDelivered, AttemptsTruncated: true,
+		Attempts: []model.DeliveryAttempt{
+			{
+				Number:  1,
+				At:      time.Now(),
+				Outcome: model.AttemptFailed,
+				Error:   "<script>unsafe()</script>",
+			},
+			{
+				Number:  2,
+				At:      time.Now(),
+				Outcome: model.AttemptSucceeded,
+			},
+		},
+	}}
 
-		response := record
-
-		if r.URL.Query().Get("history-page") == "2" {
-			assert.Equal(t, "8", r.URL.Query().Get("history-through-revision"))
-
-			response.HistoryPage = 2
-			response.HistoryNextPage = 3
-			response.DeliveryHistory = []model.Delivery{{
-				Destination: "receiver", Revision: 8,
-				Status: model.DeliveryDelivered, AttemptsTruncated: true,
-				Attempts: []model.DeliveryAttempt{
-					{
-						Number:  1,
-						At:      time.Now(),
-						Outcome: model.AttemptFailed,
-						Error:   "<script>unsafe()</script>",
-					},
-					{
-						Number:  2,
-						At:      time.Now(),
-						Outcome: model.AttemptSucceeded,
-					},
-				},
-			}}
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-
-		assert.NoError(t, json.NewEncoder(w).Encode(response))
-	}))
-	defer backend.Close()
-
-	api, err := client.New(backend.URL, "secret")
-	require.NoError(t, err)
+	api := historyAPI{t: t, current: record, history: older, page: 2, through: 8}
 
 	pages, err := NewPages(web.Assets, "/ui", appkitauth.ModeLocal, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, "", "test")
 	require.NoError(t, err)
 
-	request := httptest.NewRequest(http.MethodGet, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=2&history-through-revision=8", nil)
+	request := httptest.NewRequest(http.MethodGet, "/ui/bans/018f1234-5678-7000-8000-000000000001?delivery-page=2&through=8", nil)
 	request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 	response := httptest.NewRecorder()
-	BanDetails(api, pages)(response, request)
+	InspectBan(api, pages)(response, request)
 
 	require.Equal(t, http.StatusOK, response.Code)
 
@@ -196,12 +212,15 @@ func TestDeliveryHistoryPage(t *testing.T) {
 	assert.Contains(t, body, `aria-label="Decision summary"`)
 	assert.Contains(t, body, `id="current-deliveries"`)
 	assert.Contains(t, body, `data-delivery-destination="receiver"`)
-	assert.Contains(t, body, `aria-label="Delivery history timeline"`)
-	assert.Contains(t, body, `lg:grid-cols-2`)
+	assert.Contains(t, body, `data-kind="revisions"`)
+	assert.Contains(t, body, `data-show-history="receiver"`)
+	assert.Contains(t, body, `aria-label="Filter history by destination"`)
+	assert.NotContains(t, body, `aria-label="Delivery history by revision"`)
+	assert.Contains(t, body, `class="attempt-body"`)
 	assert.Contains(t, body, "Revision 8")
 	assert.Contains(t, body, "Older attempts in this group were omitted")
-	assert.Contains(t, body, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=3&amp;history-through-revision=8#delivery-history")
-	assert.Contains(t, body, "/ui/bans/018f1234-5678-7000-8000-000000000001#delivery-history")
+	assert.Contains(t, body, "/ui/bans/018f1234-5678-7000-8000-000000000001?delivery-page=3&amp;through=8#delivery-history")
+	assert.Contains(t, body, "/ui/bans/018f1234-5678-7000-8000-000000000001?delivery-page=1#delivery-history")
 	assert.Contains(t, body, "&lt;script&gt;unsafe()&lt;/script&gt;")
 	assert.NotContains(t, body, "<script>unsafe()")
 }
@@ -255,37 +274,16 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 			},
 		}
 
-		backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/destinations" {
-				w.Header().Set("Content-Type", "application/json")
-				assert.NoError(t, json.NewEncoder(w).Encode(model.DestinationCatalog{}))
-				return
-			}
-			assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
-
-			w.Header().Set("Content-Type", "application/json")
-
-			if r.URL.Query().Get(historyPageParam) == "2" {
-				assert.Equal(t, "8", r.URL.Query().Get(historyThroughRevisionParam))
-				assert.NoError(t, json.NewEncoder(w).Encode(historical))
-				return
-			}
-
-			assert.NoError(t, json.NewEncoder(w).Encode(latest))
-		}))
-		t.Cleanup(backend.Close)
-
-		api, err := client.New(backend.URL, "secret")
-		require.NoError(t, err)
+		api := historyAPI{t: t, current: latest, history: historical, page: 2, through: 8}
 
 		pages, err := NewPages(web.Assets, "", appkitauth.ModeLocal, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, "", "test")
 		require.NoError(t, err)
 
-		request := httptest.NewRequest(http.MethodGet, "/bans/018f1234-5678-7000-8000-000000000001?history-page=2&history-through-revision=8", nil)
+		request := httptest.NewRequest(http.MethodGet, "/bans/018f1234-5678-7000-8000-000000000001?delivery-page=2&through=8", nil)
 		request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 		response := httptest.NewRecorder()
 
-		BanDetails(api, pages)(response, request)
+		InspectBan(api, pages)(response, request)
 
 		require.Equal(t, http.StatusOK, response.Code)
 
@@ -327,37 +325,16 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 			},
 		}
 
-		backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/destinations" {
-				w.Header().Set("Content-Type", "application/json")
-				assert.NoError(t, json.NewEncoder(w).Encode(model.DestinationCatalog{}))
-				return
-			}
-			assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
-
-			w.Header().Set("Content-Type", "application/json")
-
-			if r.URL.Query().Get(historyPageParam) == "2" {
-				assert.Equal(t, "9", r.URL.Query().Get(historyThroughRevisionParam))
-				assert.NoError(t, json.NewEncoder(w).Encode(advanced))
-				return
-			}
-
-			assert.NoError(t, json.NewEncoder(w).Encode(latest))
-		}))
-		t.Cleanup(backend.Close)
-
-		api, err := client.New(backend.URL, "secret")
-		require.NoError(t, err)
+		api := historyAPI{t: t, current: latest, history: advanced, page: 2, through: 9}
 
 		pages, err := NewPages(web.Assets, "/ui", appkitauth.ModeLocal, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, "", "test")
 		require.NoError(t, err)
 
-		request := httptest.NewRequest(http.MethodGet, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=2", nil)
+		request := httptest.NewRequest(http.MethodGet, "/ui/bans/018f1234-5678-7000-8000-000000000001?delivery-page=2", nil)
 		request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 		response := httptest.NewRecorder()
 
-		BanDetails(api, pages)(response, request)
+		InspectBan(api, pages)(response, request)
 
 		require.Equal(t, http.StatusOK, response.Code)
 
@@ -366,7 +343,7 @@ func TestDeliveryHistorySnapshots(t *testing.T) {
 		assert.Contains(t, body, "203.0.113.9")
 		assert.NotContains(t, body, "203.0.113.10")
 		assert.Contains(t, body, "Revision 8")
-		assert.Contains(t, body, "/ui/bans/018f1234-5678-7000-8000-000000000001?history-page=3&amp;history-through-revision=9#delivery-history")
+		assert.Contains(t, body, "/ui/bans/018f1234-5678-7000-8000-000000000001?delivery-page=3&amp;through=9#delivery-history")
 	})
 }
 
@@ -392,22 +369,7 @@ func TestDeliveryHistoryWithoutAcknowledgements(t *testing.T) {
 		},
 	}
 
-	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/destinations" {
-			w.Header().Set("Content-Type", "application/json")
-			assert.NoError(t, json.NewEncoder(w).Encode(model.DestinationCatalog{}))
-			return
-		}
-		assert.Equal(t, "/bans/018f1234-5678-7000-8000-000000000001", r.URL.Path)
-
-		w.Header().Set("Content-Type", "application/json")
-
-		assert.NoError(t, json.NewEncoder(w).Encode(record))
-	}))
-	t.Cleanup(backend.Close)
-
-	api, err := client.New(backend.URL, "secret")
-	require.NoError(t, err)
+	api := historyAPI{t: t, current: record, history: record, page: 1, through: 3}
 
 	pages, err := NewPages(web.Assets, "", appkitauth.ModeLocal, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, "", "test")
 	require.NoError(t, err)
@@ -416,7 +378,7 @@ func TestDeliveryHistoryWithoutAcknowledgements(t *testing.T) {
 	request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 	response := httptest.NewRecorder()
 
-	BanDetails(api, pages)(response, request)
+	InspectBan(api, pages)(response, request)
 
 	require.Equal(t, http.StatusOK, response.Code)
 
@@ -656,8 +618,8 @@ type missingHistoryAPI struct {
 }
 
 // Get returns current state so history retrieval can be tested independently.
-func (missingHistoryAPI) Get(context.Context, string) (model.Record, error) {
-	return model.Record{}, nil
+func (missingHistoryAPI) GetBan(context.Context, string) (model.BanDetails, error) {
+	return model.BanDetails{}, nil
 }
 
 // GetPageThroughRevision simulates an unavailable history backend.
@@ -674,10 +636,10 @@ func TestHistoryFailure(t *testing.T) {
 	pages, err := NewPages(web.Assets, "", appkitauth.ModeLocal, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, "", "test")
 	require.NoError(t, err)
 
-	request := httptest.NewRequest(http.MethodGet, "/bans/018f1234-5678-7000-8000-000000000001?history-page=2", nil)
+	request := httptest.NewRequest(http.MethodGet, "/bans/018f1234-5678-7000-8000-000000000001?delivery-page=2", nil)
 	request.SetPathValue("id", "018f1234-5678-7000-8000-000000000001")
 	response := httptest.NewRecorder()
-	BanDetails(missingHistoryAPI{}, pages)(response, request)
+	InspectBan(missingHistoryAPI{}, pages)(response, request)
 
 	assert.Equal(t, http.StatusServiceUnavailable, response.Code)
 	assert.Contains(t, response.Body.String(), "currently unavailable")
@@ -720,4 +682,19 @@ func TestCurrentDeliveryViewsIndependentOfHistoryPage(t *testing.T) {
 		assert.Equal(t, model.DeliveryExhausted, views[1].Progress.Status)
 		assert.False(t, views[1].HasAcknowledgement)
 	})
+}
+
+func TestIndependentDecisionPages(t *testing.T) {
+	t.Parallel()
+
+	const id = "018f1234-5678-7000-8000-000000000001"
+	history := historyView("/ui", id, 3, 9, 4, 2, nil, nil)
+	assert.Contains(t, history.Next, "?delivery-page=4&page=2&through=9#delivery-history")
+
+	req := httptest.NewRequest(http.MethodGet, "/ui/bans/"+id+"?delivery-page=3&page=2&through=9", nil)
+	ban := &model.BanDetails{}
+	ban.Decision.ID = id
+	feed, err := readActivity(req, historyAPI{}, "/ui", ban, 2)
+	require.NoError(t, err)
+	assert.Contains(t, feed.Pages.Previous, "?delivery-page=3&page=1&through=9#activity")
 }

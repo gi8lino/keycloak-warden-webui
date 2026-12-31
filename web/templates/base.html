@@ -11,152 +11,54 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{.Prefix}}/static/assets/apple-touch-icon.png">
     <link rel="stylesheet" href="{{.Prefix}}/static/css/style.css">
     <link rel="stylesheet" href="{{.Prefix}}/theme.css?name={{.Theme.Title}}">
+    <link rel="stylesheet" href="{{.Prefix}}/static/css/operations.css">
     <script src="{{.Prefix}}/static/js/ban-validation.js" defer></script>
     <script src="{{.Prefix}}/static/js/ui.js" defer></script>
   </head>
   <body class="h-dvh overflow-hidden bg-zinc-950 font-sans text-zinc-100 antialiased">
-    <div class="h-full md:grid md:grid-cols-[250px_minmax(0,1fr)]">
+    <div class="shell h-full md:grid" data-page="{{.Page}}">
       <aside
         class="
           hidden border-r border-zinc-800 bg-zinc-900/50 md:flex min-h-0 md:flex-col md:px-4
           md:py-8
         "
       >
-        <a
-          href="{{.Prefix}}/"
-          class="
-            mb-10 flex items-center gap-3 rounded-lg px-3
-            text-zinc-100 outline-offset-4 transition-all duration-150
-            hover:text-white
-            focus-visible:outline-2 focus-visible:outline-cyan-400
-          "
-        >
-          <img class="size-10 shrink-0" src="{{.Prefix}}/static/assets/warden-webui.svg" alt="">
-          <span class="min-w-0">
-            <span class="block text-lg font-semibold tracking-tight">Warden</span>
-            <span
-              class="
-                block text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500
-              "
-            >
-              Web UI
-            </span>
-          </span>
-        </a>
-        <nav aria-label="Main navigation" class="grid gap-2">
+        <div class="brand">
+          <a href="{{.Prefix}}/" aria-label="Warden">
+            <img width="32" height="32" src="{{.Prefix}}/static/assets/warden-webui.svg" alt="">
+            <span>Warden</span>
+          </a>
+          <button type="button" id="toggle-sidebar" aria-label="Toggle sidebar" aria-expanded="true" hidden>{{template "icon-chevron"}}</button>
+        </div>
+        {{if .User}}
+          <button id="quick-search" type="button" hidden title="Quick search" aria-haspopup="dialog" aria-label="Quick search">
+            {{template "icon-search"}}<span>Quick search</span><kbd>⌘ K</kbd>
+          </button>
+          <dialog id="page-search" aria-label="Quick search">
+            <div class="search-field">
+              {{template "icon-search"}}
+              <input type="search" aria-label="Find a page" placeholder="Find a page…" autofocus>
+              <button type="button" aria-label="Close search">Esc</button>
+            </div>
+            <nav aria-label="Search results"></nav>
+            <p hidden>No matching pages</p>
+          </dialog>
+        {{end}}
+        <nav aria-label="Main navigation">
           {{if .User}}
-            <a
-              href="{{.Prefix}}/"
-              {{if or (eq .Page "dashboard") (eq .Page "detail") (eq .Page "timeline")}}aria-current="page"{{end}}
-              class="
-                flex items-center gap-3 rounded-lg px-3 py-3
-                text-sm font-medium text-zinc-400
-                outline-offset-2 transition-all duration-150
-                hover:bg-zinc-800 hover:text-zinc-100
-                aria-[current=page]:bg-zinc-800 aria-[current=page]:text-zinc-100
-                focus-visible:outline-2 focus-visible:outline-cyan-400
-              "
-            >
-              {{template "icon-dashboard"}}Active bans
-            </a>
-            <a
-              href="{{.Prefix}}/ban-history"
-              {{if eq .Page "ban-history"}}aria-current="page"{{end}}
-              class="
-                flex items-center gap-3 rounded-lg px-3 py-3
-                text-sm font-medium text-zinc-400
-                outline-offset-2 transition-all duration-150
-                hover:bg-zinc-800 hover:text-zinc-100
-                aria-[current=page]:bg-zinc-800 aria-[current=page]:text-zinc-100
-                focus-visible:outline-2 focus-visible:outline-cyan-400
-              "
-            >
-              {{template "icon-clock"}}Ban history
-            </a>
-            <a
-              href="{{.Prefix}}/deliveries"
-              {{if eq .Page "deliveries"}}aria-current="page"{{end}}
-              class="
-                flex items-center gap-3 rounded-lg px-3 py-3
-                text-sm font-medium text-zinc-400
-                outline-offset-2 transition-all duration-150
-                hover:bg-zinc-800 hover:text-zinc-100
-                aria-[current=page]:bg-zinc-800 aria-[current=page]:text-zinc-100
-                focus-visible:outline-2 focus-visible:outline-cyan-400
-              "
-            >
-              {{template "icon-shield"}}Enforcement
-            </a>
-            <a
-              href="{{.Prefix}}/incidents"
-              {{if eq .Page "incidents"}}aria-current="page"{{end}}
-              class="
-                flex items-center gap-3 rounded-lg px-3 py-3
-                text-sm font-medium text-zinc-400
-                outline-offset-2 transition-all duration-150
-                hover:bg-zinc-800 hover:text-zinc-100
-                aria-[current=page]:bg-zinc-800 aria-[current=page]:text-zinc-100
-                focus-visible:outline-2 focus-visible:outline-cyan-400
-              "
-            >
-              {{template "icon-alert"}}Incidents
-            </a>
-            <a
-              href="{{.Prefix}}/notifications"
-              {{if or (eq .Page "notifications") (eq .Page "notification-attempts")}}aria-current="page"{{end}}
-              class="
-                flex items-center gap-3 rounded-lg px-3 py-3
-                text-sm font-medium text-zinc-400
-                outline-offset-2 transition-all duration-150
-                hover:bg-zinc-800 hover:text-zinc-100
-                aria-[current=page]:bg-zinc-800 aria-[current=page]:text-zinc-100
-                focus-visible:outline-2 focus-visible:outline-cyan-400
-              "
-            >
-              {{template "icon-bell"}}Notifications
-            </a>
-            <a
-              href="{{.Prefix}}/maintenance"
-              {{if eq .Page "maintenance"}}aria-current="page"{{end}}
-              class="
-                flex items-center gap-3 rounded-lg px-3 py-3
-                text-sm font-medium text-zinc-400
-                outline-offset-2 transition-all duration-150
-                hover:bg-zinc-800 hover:text-zinc-100
-                aria-[current=page]:bg-zinc-800 aria-[current=page]:text-zinc-100
-                focus-visible:outline-2 focus-visible:outline-cyan-400
-              "
-            >
-              {{template "icon-database"}}Maintenance
-            </a>
-            {{if .User}}
-              <a
-                href="{{.Prefix}}/admin/users"
-                {{if eq .Page "users"}}aria-current="page"{{end}}
-                class="
-                  flex items-center gap-3 rounded-lg px-3 py-3
-                  text-sm font-medium text-zinc-400
-                  outline-offset-2 transition-all duration-150
-                  hover:bg-zinc-800 hover:text-zinc-100
-                  aria-[current=page]:bg-zinc-800 aria-[current=page]:text-zinc-100
-                  focus-visible:outline-2 focus-visible:outline-cyan-400
-                "
-              >
-                {{template "icon-key"}}User administration
-              </a>
-            {{end}}
+            {{template "main-links" .}}
           {{else}}
             <span class="px-3 text-xs leading-5 text-zinc-500">Sign in to view administrative operations.</span>
           {{end}}
         </nav>
-        <div class="mt-auto space-y-4 border-t border-zinc-800 px-3 pt-6">
+        <div class="sidebar-footer">
           {{if .User}}
             {{template "account-menu" .}}
           {{end}}
         </div>
       </aside>
       <div class="flex h-full min-h-0 min-w-0 flex-col">
-        <header class="shrink-0 border-b border-zinc-800 bg-zinc-900/50 md:hidden">
+        <header class="mobile-header shrink-0 border-b border-zinc-800 bg-zinc-900/50 md:hidden">
           <div
             class="
               mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6
@@ -194,78 +96,7 @@
                     bg-zinc-900 p-2 shadow-xl shadow-black/30
                   "
                 >
-                  <a
-                    href="{{.Prefix}}/"
-                    class="
-                      flex items-center gap-2 rounded-lg px-3 py-3
-                      text-sm text-zinc-200 transition-all duration-150
-                      hover:bg-zinc-800
-                    "
-                  >
-                    {{template "icon-dashboard"}}Active bans
-                  </a>
-                  <a
-                    href="{{.Prefix}}/ban-history"
-                    class="
-                      flex items-center gap-2 rounded-lg px-3 py-3
-                      text-sm text-zinc-200
-                      hover:bg-zinc-800
-                    "
-                  >
-                    {{template "icon-clock"}}Ban history
-                  </a>
-                  <a
-                    href="{{.Prefix}}/deliveries"
-                    class="
-                      flex items-center gap-2 rounded-lg px-3 py-3
-                      text-sm text-zinc-200
-                      hover:bg-zinc-800
-                    "
-                  >
-                    {{template "icon-shield"}}Enforcement
-                  </a>
-                  <a
-                    href="{{.Prefix}}/incidents"
-                    class="
-                      flex items-center gap-2 rounded-lg px-3 py-3
-                      text-sm text-zinc-200 transition-all duration-150
-                      hover:bg-zinc-800
-                    "
-                  >
-                    {{template "icon-alert"}}Incidents
-                  </a>
-                  <a
-                    href="{{.Prefix}}/notifications"
-                    class="
-                      flex items-center gap-2 rounded-lg px-3 py-3
-                      text-sm text-zinc-200 transition-all duration-150
-                      hover:bg-zinc-800
-                    "
-                  >
-                    {{template "icon-bell"}}Notifications
-                  </a>
-                  <a
-                    href="{{.Prefix}}/maintenance"
-                    class="
-                      flex items-center gap-2 rounded-lg px-3 py-3
-                      text-sm text-zinc-200 transition-all duration-150
-                      hover:bg-zinc-800
-                    "
-                  >
-                    {{template "icon-database"}}Maintenance
-                  </a>
-                  {{if .User}}
-                    <a
-                      href="{{.Prefix}}/admin/users"
-                      class="
-                        flex items-center gap-2 rounded-lg px-3 py-3
-                        text-sm text-zinc-200 transition-all duration-150
-                        hover:bg-zinc-800
-                      "
-                    >
-                      {{template "icon-key"}}User administration
-                    </a>
-                  {{end}}
+                  {{template "main-links" .}}
                 </nav>
               </details>
               {{template "account-menu" .}}
@@ -278,46 +109,38 @@
             mx-auto w-full max-w-7xl shrink-0 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8
           "
         >
-          <p class="mb-3 text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">
-            Keycloak Warden / Operations
-          </p>
-          <header class="mb-4">
-            <h1 class="text-3xl font-semibold tracking-tight text-zinc-100 sm:text-4xl">{{.Title}}</h1>
-            <p class="mt-2 text-sm leading-6 text-zinc-400">
-              {{if eq .Page "users"}}
-                Manage administrator accounts and authentication access.
-              {{else if eq .Page "ban-history"}}
-                Review recorded ban, release, and extension events.
-              {{else if eq .Page "deliveries"}}
-                Monitor ban and release delivery to enforcement destinations.
-              {{else if eq .Page "incidents"}}
-                Review detection rule threshold hits.
-              {{else if eq .Page "notifications"}}
-                Inspect occurrence notifications independently of ban enforcement.
-              {{else if eq .Page "notification-attempts"}}
-                Review the recorded attempts to deliver a notification.
-              {{else if eq .Page "detail"}}
-                Inspect the current decision, its sources, and delivery attempts.
-              {{else if eq .Page "timeline"}}
-                Review recorded changes and delivery activity for a decision.
-              {{else if eq .Page "maintenance"}}
-                Monitor background workers and manage database housekeeping.
-              {{else if eq .Page "password"}}
-                Manage your appearance and account preferences.
-              {{else if eq .Page "setup"}}
-                Set up the initial Warden WebUI administrator.
-              {{else if eq .Page "login"}}
-                Authenticate to access Warden's administrative operations.
-              {{else if eq .Page "continue"}}
-                Continue using your configured authentication provider.
-              {{else if eq .Page "not-found"}}
-                The requested page is unavailable.
-              {{else if eq .Page "error"}}
-                Warden could not complete the requested operation.
-              {{else}}
-                Manage security decisions through Warden's authenticated API.
+          {{if eq .Page "detail"}}
+            <a class="back-link" href="{{.Prefix}}/">{{template "icon-arrow-left"}}Bans</a>
+          {{end}}
+          {{if or (eq .Page "login") (eq .Page "setup")}}
+            <div class="auth-brand">
+              <img width="34" height="34" src="{{.Prefix}}/static/assets/warden-webui.svg" alt="">
+              Warden
+            </div>
+          {{end}}
+          <header class="page-title">
+            {{if eq .Page "detail"}}
+              <div class="ban-title"><h1>{{.Content.Ban.Decision.IP}}</h1>
+                <span class="status {{.Content.Ban.State}}">{{.Content.Ban.State}}</span>
+              </div>
+              {{if eq .Content.Ban.Decision.State "banned"}}
+                <a href="#release-ban" class="release-action">{{template "icon-unlock"}}Release ban</a>
+              {{else if .Content.CanBan}}
+                <a href="#ban-again" class="heading-action" aria-haspopup="dialog">Ban again</a>
               {{end}}
-            </p>
+            {{else}}
+              <h1>{{.Title}}</h1>
+              {{if eq .Page "users"}}
+                {{if .Content.LocalLoginEnabled}}
+                  <a href="#add-administrator" class="heading-action" aria-haspopup="dialog">{{template "icon-plus"}} New user</a>
+                {{end}}
+              {{end}}
+              {{if eq .Page "dashboard"}}
+                {{if and .Content.BanTargets (not .Content.ObserveOnly)}}
+                  <a href="#create-ban" class="heading-action" aria-haspopup="dialog">{{template "icon-plus"}} Add ban</a>
+                {{end}}
+              {{end}}
+            {{end}}
           </header>
         </div>
         <main
@@ -346,17 +169,21 @@
               {{if eq .Page "dashboard"}}
                 {{template "dashboard" .}}
               {{end}}
+              {{if eq .Page "review"}}{{template "review" .}}{{end}}
+              {{if eq .Page "activity"}}{{template "activity" .}}
+              {{end}}
               {{if eq .Page "detail"}}
                 {{template "detail" .}}
               {{end}}
               {{if eq .Page "ban-history"}}
                 {{template "ban-history" .}}
               {{end}}
+              {{if or (eq .Page "delivery-overview") (eq .Page "deliveries") (eq .Page "notifications") (eq .Page "notification-attempts")}}
+                {{template "delivery-tabs" .}}
+              {{end}}
+              {{if eq .Page "delivery-overview"}}{{template "delivery-overview" .}}{{end}}
               {{if eq .Page "deliveries"}}
                 {{template "deliveries" .}}
-              {{end}}
-              {{if eq .Page "timeline"}}
-                {{template "timeline" .}}
               {{end}}
               {{if eq .Page "incidents"}}
                 {{template "incidents" .}}
@@ -367,6 +194,11 @@
               {{if eq .Page "notification-attempts"}}
                 {{template "notification-attempts" .}}
               {{end}}
+              {{if eq .Page "configuration"}}{{template "configuration" .}}{{end}}
+              {{if or (eq .Page "system") (eq .Page "maintenance")}}
+                {{template "system-tabs" .}}
+              {{end}}
+              {{if eq .Page "system"}}{{template "system" .}}{{end}}
               {{if eq .Page "maintenance"}}
                 {{template "maintenance" .}}
               {{end}}
@@ -414,12 +246,12 @@
         </main>
         <footer
           class="
-            shrink-0 border-t border-zinc-800 bg-zinc-900/50 px-4 py-3
+            shrink-0 border-t border-zinc-800 px-4 py-3
             text-xs leading-6 text-zinc-500 sm:px-6 lg:px-8
           "
         >
-          <div class="mx-auto flex w-full max-w-7xl items-center justify-between gap-3">
-            <span>Warden Web UI</span>
+          <div class="mx-auto flex w-full max-w-7xl items-center gap-3">
+            <span>Warden</span>
             <span>Version {{.Version}}</span>
           </div>
         </footer>
@@ -427,3 +259,12 @@
     </div>
   </body>
 </html>{{end}}
+
+{{define "main-links"}}
+<a href="{{.Prefix}}/" {{if or (eq .Page "dashboard") (eq .Page "detail") (eq .Page "ban-history") (eq .Page "review")}}aria-current="page"{{end}}>{{template "icon-dashboard"}}Bans</a>
+<a href="{{.Prefix}}/deliveries/overview" {{if or (eq .Page "delivery-overview") (eq .Page "deliveries") (eq .Page "notifications") (eq .Page "notification-attempts")}}aria-current="page"{{end}}>{{template "icon-deliveries"}}Deliveries</a>
+<strong class="admin-heading">Administration</strong>
+<a href="{{.Prefix}}/configuration" {{if eq .Page "configuration"}}aria-current="page"{{end}}>{{template "icon-file"}}Configuration</a>
+<a href="{{.Prefix}}/system" {{if or (eq .Page "maintenance") (eq .Page "system")}}aria-current="page"{{end}}>{{template "icon-database"}}System</a>
+<a href="{{.Prefix}}/admin/users" {{if eq .Page "users"}}aria-current="page"{{end}}>{{template "icon-key"}}Users</a>
+{{end}}

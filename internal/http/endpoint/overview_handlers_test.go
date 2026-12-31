@@ -26,10 +26,10 @@ type overviewHandlerAPI struct {
 	revision client.RevisionFilter
 	// delivery captures the delivery filter.
 	delivery client.DeliveryFilter
-	// id captures the selected timeline identifier.
-	id string
-	// page captures the timeline page.
-	page int
+	// items supplies the current delivery page.
+	items []model.DeliveryOverview
+	// health supplies destination counts for the summary.
+	health []model.DestinationHealth
 	// healthErr simulates unavailable aggregate delivery health.
 	healthErr error
 	// err simulates a failed primary query.
@@ -53,24 +53,12 @@ func (a *overviewHandlerAPI) ListDecisionHistory(_ context.Context, filter clien
 func (a *overviewHandlerAPI) ListDeliveries(_ context.Context, filter client.DeliveryFilter) (model.DeliveryOverviewPage, error) {
 	a.calls++
 	a.delivery = filter
-	return model.DeliveryOverviewPage{Page: filter.Page}, a.err
+	return model.DeliveryOverviewPage{Page: filter.Page, Items: a.items}, a.err
 }
 
 // DeliveryHealth reports the configured optional health-query failure.
 func (a *overviewHandlerAPI) DeliveryHealth(context.Context) ([]model.DestinationHealth, error) {
-	return nil, a.healthErr
-}
-
-// DecisionTimeline records the selected decision and page.
-func (a *overviewHandlerAPI) DecisionTimeline(_ context.Context, id string, page int) (model.TimelinePage, error) {
-	a.calls++
-	a.id, a.page = id, page
-	return model.TimelinePage{
-		DecisionID: id,
-		IP:         "203.0.113.42",
-		Page:       page,
-		NextPage:   3,
-	}, a.err
+	return a.health, a.healthErr
 }
 
 func TestOverviewBrowserHandlers(t *testing.T) {
@@ -114,6 +102,27 @@ func TestOverviewBrowserHandlers(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, response.Code)
 		assert.Zero(t, api.calls)
 	})
+	t.Run("only exhausted releases show the block warning", func(t *testing.T) {
+		t.Parallel()
+		api := &overviewHandlerAPI{items: []model.DeliveryOverview{
+			{DecisionID: "a", IPAddress: "203.0.113.1", Destination: "edge", DesiredState: "unbanned", Status: "exhausted"},
+			{DecisionID: "b", IPAddress: "203.0.113.2", Destination: "edge", DesiredState: "banned", Status: "exhausted"},
+			{DecisionID: "c", IPAddress: "203.0.113.3", Destination: "edge", DesiredState: "unbanned", Status: "delivered"},
+		}}
+		response := httptest.NewRecorder()
+		request := auth.WithUser(httptest.NewRequest(http.MethodGet, "/ui/deliveries", nil), auth.User{Name: "operator"})
+		Deliveries(api, pages)(response, request)
+		require.Equal(t, http.StatusOK, response.Code)
+		body := response.Body.String()
+		assert.Contains(t, body, "edge may still block 203.0.113.1")
+		assert.NotContains(t, body, "may still block 203.0.113.2")
+		assert.NotContains(t, body, "may still block 203.0.113.3")
+		assert.Contains(t, body, "/ui/bans/a#current-deliveries")
+		assert.Contains(t, body, "/ui/bans/b/retry")
+		assert.NotContains(t, body, "/ui/bans/c/retry")
+		assert.NotContains(t, body, "health-table")
+	})
+
 	t.Run("deliveries remain usable when health is unavailable", func(t *testing.T) {
 		t.Parallel()
 		api := &overviewHandlerAPI{healthErr: errors.New("private upstream details")}
@@ -142,22 +151,7 @@ func TestOverviewBrowserHandlers(t *testing.T) {
 		assert.Equal(t, http.StatusBadRequest, response.Code)
 		assert.Zero(t, api.calls)
 	})
-	t.Run("timeline forwards the ID and keeps the selected page", func(t *testing.T) {
-		t.Parallel()
-		const id = "018f1234-5678-7000-8000-000000000001"
-		api := &overviewHandlerAPI{}
-		request := httptest.NewRequest(http.MethodGet, "/ui/bans/"+id+"/timeline?page=2", nil)
-		request.SetPathValue("id", id)
-		request = auth.WithUser(request, auth.User{Name: "operator"})
-		response := httptest.NewRecorder()
-		DecisionTimeline(api, pages)(response, request)
 
-		require.Equal(t, http.StatusOK, response.Code)
-		assert.Equal(t, id, api.id)
-		assert.Equal(t, 2, api.page)
-		assert.Contains(t, response.Body.String(), "/ui/bans/"+id+"/timeline?page=3")
-		assert.Contains(t, response.Body.String(), "No recorded activity on this page.")
-	})
 	t.Run("primary query failure displays a safe error", func(t *testing.T) {
 		t.Parallel()
 		api := &overviewHandlerAPI{err: errors.New("private upstream details")}

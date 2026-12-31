@@ -140,7 +140,7 @@ func TestAuditActionReturnsOriginalError(t *testing.T) {
 
 	var output bytes.Buffer
 	pages := &Pages{logger: slog.New(slog.NewJSONHandler(&output, nil))}
-	request := httptest.NewRequest(http.MethodPost, "/maintenance/optimize", nil)
+	request := httptest.NewRequest(http.MethodPost, "/system/optimize", nil)
 	failure := errors.New("backend unavailable")
 	calls := 0
 

@@ -161,5 +161,10 @@ func TestIncidents(t *testing.T) {
 		assert.Contains(t, body, expected)
 	}
 
+	row, details, found := strings.Cut(body, `<details class="incident-details`)
+	require.True(t, found)
+	assert.Contains(t, row, "192.0.2.1")
+	assert.NotContains(t, row, "5 / 5")
+	assert.Contains(t, details, "5 / 5")
 	assert.NotContains(t, body, "<script>rule</script>")
 }

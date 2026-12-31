@@ -47,15 +47,6 @@ type fakeAPI struct {
 	workersError error
 }
 
-// ListActivePage returns a deterministic active decision.
-func (*fakeAPI) ListActivePage(context.Context, string) (model.ActiveBanPage, error) {
-	return model.ActiveBanPage{Items: []model.Record{{Decision: model.Decision{
-		ID:    "018f1234-5678-7000-8000-000000000001",
-		IP:    "203.0.113.1",
-		State: "banned",
-	}}}}, nil
-}
-
 // ListDecisionHistory supplies the audit view for routing tests.
 func (*fakeAPI) ListDecisionHistory(context.Context, client.RevisionFilter) (model.RevisionPage, error) {
 	return model.RevisionPage{
@@ -75,15 +66,6 @@ func (*fakeAPI) ListDeliveries(context.Context, client.DeliveryFilter) (model.De
 // DeliveryHealth supplies aggregate destination progress.
 func (*fakeAPI) DeliveryHealth(context.Context) ([]model.DestinationHealth, error) {
 	return []model.DestinationHealth{}, nil
-}
-
-// DecisionTimeline supplies recorded activity for route tests.
-func (*fakeAPI) DecisionTimeline(_ context.Context, id string, page int) (model.TimelinePage, error) {
-	return model.TimelinePage{
-		DecisionID: id,
-		IP:         "203.0.113.1",
-		Page:       page,
-	}, nil
 }
 
 // RetryDelivery accepts a retry request in route tests.
@@ -284,6 +266,7 @@ func TestPages(t *testing.T) {
 
 		require.Equal(t, http.StatusOK, recorder.Code)
 		assert.Contains(t, recorder.Body.String(), "203.0.113.1")
+		assert.NotContains(t, recorder.Body.String(), "/preferences/theme")
 		assert.Equal(t, "nosniff", recorder.Header().Get("X-Content-Type-Options"))
 	})
 
@@ -303,14 +286,23 @@ func TestPages(t *testing.T) {
 
 		app, _, _ := testHandlers(t, "")
 		recorder := httptest.NewRecorder()
-		app.ServeHTTP(recorder, authenticatedRequest(http.MethodGet, "/maintenance", ""))
+		app.ServeHTTP(recorder, authenticatedRequest(http.MethodGet, "/system", ""))
 
 		assert.Equal(t, http.StatusOK, recorder.Code)
-		assert.Contains(t, recorder.Body.String(), "Database maintenance")
+		assert.Contains(t, recorder.Body.String(), "Scheduled tasks")
 		assert.Contains(t, recorder.Body.String(), "Background workers")
+		assert.NotContains(t, recorder.Body.String(), "Destination health")
+		assert.NotContains(t, recorder.Body.String(), "Run database cleanup")
+		recorder = httptest.NewRecorder()
+		app.ServeHTTP(recorder, authenticatedRequest(http.MethodGet, "/deliveries/overview", ""))
+		require.Equal(t, http.StatusOK, recorder.Code)
 		assert.Contains(t, recorder.Body.String(), "Pending deliveries")
-		assert.Contains(t, recorder.Body.String(), "Enforcement")
-		assert.Contains(t, recorder.Body.String(), "Occurrence notification delivery")
+		assert.Contains(t, recorder.Body.String(), "Enforcement queue")
+		assert.Contains(t, recorder.Body.String(), "Notification queue")
+		assert.NotContains(t, recorder.Body.String(), "Scheduled tasks")
+		recorder = httptest.NewRecorder()
+		app.ServeHTTP(recorder, authenticatedRequest(http.MethodGet, "/system/maintenance", ""))
+		require.Equal(t, http.StatusOK, recorder.Code)
 		assert.Contains(t, recorder.Body.String(), "Database cleanup")
 		assert.Contains(t, recorder.Body.String(), "Observation retention")
 		assert.Contains(t, recorder.Body.String(), "48h0m0s")
@@ -321,16 +313,14 @@ func TestPages(t *testing.T) {
 		assert.NotContains(t, recorder.Body.String(), "Maintenance never deletes ban decisions")
 	})
 
-	t.Run("maintenance remains usable when worker status fails", func(t *testing.T) {
+	t.Run("missing system endpoint is not silently replaced", func(t *testing.T) {
 		t.Parallel()
 
 		app, _, _ := testHandlersWithAPIError(t, "", &client.Error{Code: http.StatusNotFound})
 		response := httptest.NewRecorder()
-		app.ServeHTTP(response, authenticatedRequest(http.MethodGet, "/maintenance", ""))
+		app.ServeHTTP(response, authenticatedRequest(http.MethodGet, "/system", ""))
 
-		require.Equal(t, http.StatusOK, response.Code)
-		assert.Contains(t, response.Body.String(), "Worker status is temporarily unavailable.")
-		assert.Contains(t, response.Body.String(), "Database cleanup")
+		require.Equal(t, http.StatusNotFound, response.Code)
 	})
 
 	t.Run("static assets", func(t *testing.T) {
@@ -387,7 +377,7 @@ func TestAuthentication(t *testing.T) {
 		t.Parallel()
 
 		app, _, api := testHandlers(t, "")
-		request := authenticatedRequest(http.MethodPost, "/maintenance/prune", "")
+		request := authenticatedRequest(http.MethodPost, "/system/prune", "")
 		request.Header.Set("Origin", "https://attacker.example")
 		recorder := httptest.NewRecorder()
 		app.ServeHTTP(recorder, request)
@@ -401,7 +391,7 @@ func TestAuthentication(t *testing.T) {
 
 		app, _, api := testHandlers(t, "")
 		recorder := httptest.NewRecorder()
-		app.ServeHTTP(recorder, authenticatedRequest(http.MethodPost, "/maintenance/prune", ""))
+		app.ServeHTTP(recorder, authenticatedRequest(http.MethodPost, "/system/prune", ""))
 
 		assert.Equal(t, http.StatusForbidden, recorder.Code)
 		assert.Zero(t, api.maintenanceCalls.Load())
@@ -440,7 +430,7 @@ func TestAuthentication(t *testing.T) {
 		t.Parallel()
 
 		app, _, api := testHandlers(t, "")
-		request := authenticatedRequest(http.MethodPost, "/maintenance/prune", "")
+		request := authenticatedRequest(http.MethodPost, "/system/prune", "")
 		request.Header.Set("Origin", "http://127.0.0.1:8082")
 		recorder := httptest.NewRecorder()
 		app.ServeHTTP(recorder, request)
@@ -453,13 +443,13 @@ func TestAuthentication(t *testing.T) {
 		t.Parallel()
 
 		app, _, api := testHandlers(t, "")
-		request := authenticatedRequest(http.MethodPost, "/maintenance/optimize", "")
+		request := authenticatedRequest(http.MethodPost, "/system/optimize", "")
 		request.Header.Set("Origin", "http://127.0.0.1:8082")
 		recorder := httptest.NewRecorder()
 		app.ServeHTTP(recorder, request)
 
 		assert.Equal(t, http.StatusSeeOther, recorder.Code)
-		assert.Equal(t, "/maintenance?done=optimize", recorder.Header().Get("Location"))
+		assert.Equal(t, "/system/maintenance?done=optimize", recorder.Header().Get("Location"))
 		assert.EqualValues(t, 1, api.maintenanceCalls.Load())
 	})
 
@@ -467,7 +457,7 @@ func TestAuthentication(t *testing.T) {
 		t.Parallel()
 
 		app, _, api := testHandlers(t, "")
-		request := authenticatedRequest(http.MethodPost, "/maintenance/vacuum", "")
+		request := authenticatedRequest(http.MethodPost, "/system/vacuum", "")
 		request.Header.Set("Origin", "http://127.0.0.1:8082")
 		recorder := httptest.NewRecorder()
 		app.ServeHTTP(recorder, request)
@@ -537,14 +527,14 @@ func TestListenerIsolation(t *testing.T) {
 		t.Parallel()
 
 		app, _, api := testHandlers(t, "/ui")
-		request := authenticatedRequest(http.MethodPost, "/ui/maintenance/prune", "")
+		request := authenticatedRequest(http.MethodPost, "/ui/system/prune", "")
 		request.Header.Set("Origin", "http://127.0.0.1:8082")
 
 		recorder := httptest.NewRecorder()
 		app.ServeHTTP(recorder, request)
 
 		assert.Equal(t, http.StatusSeeOther, recorder.Code)
-		assert.Equal(t, "/ui/maintenance?done=prune", recorder.Header().Get("Location"))
+		assert.Equal(t, "/ui/system/maintenance?done=prune", recorder.Header().Get("Location"))
 		assert.EqualValues(t, 1, api.maintenanceCalls.Load())
 	})
 
@@ -593,6 +583,31 @@ func TestThemePreference(t *testing.T) {
 	assert.Contains(t, sheet.Header().Get("Content-Type"), "text/css")
 }
 
+func TestThemeSwitch(t *testing.T) {
+	t.Parallel()
+
+	const id = "018f1234-5678-7000-8000-000000000001"
+	for _, tc := range []struct{ name, form, location string }{
+		{"dashboard", "return-page=dashboard", "/ui/"},
+		{"decision", "return-page=detail&decision=" + id, "/ui/bans/" + id},
+		{"invalid decision", "return-page=detail&decision=other", "/ui/preferences"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			app, _, _ := testHandlers(t, "/ui")
+			request := authenticatedRequest(http.MethodPost, "/ui/preferences/theme", "theme=Dark&"+tc.form)
+			request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			request.Header.Set("Origin", "http://127.0.0.1:8082")
+			response := httptest.NewRecorder()
+			app.ServeHTTP(response, request)
+
+			require.Equal(t, http.StatusSeeOther, response.Code)
+			assert.Equal(t, tc.location, response.Header().Get("Location"))
+		})
+	}
+}
+
 // TestBranding verifies that brand assets are linked and publicly served under the application prefix.
 func TestBranding(t *testing.T) {
 	t.Parallel()
@@ -608,7 +623,7 @@ func TestBranding(t *testing.T) {
 
 		body := response.Body.String()
 
-		assert.Contains(t, body, `<title>Active bans · Warden WebUI</title>`)
+		assert.Contains(t, body, `<title>Bans · Warden WebUI</title>`)
 		assert.Contains(t, body, `href="/ui/static/assets/favicon-16x16.png"`)
 		assert.Contains(t, body, `href="/ui/static/assets/favicon-32x32.png"`)
 		assert.Contains(t, body, `href="/ui/static/assets/warden-webui.svg"`)

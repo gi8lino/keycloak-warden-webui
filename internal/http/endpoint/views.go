@@ -6,28 +6,32 @@ import (
 	"github.com/gi8lino/warden-webui/internal/accounts"
 )
 
-// dashboardView contains active bans, routing choices and cursor navigation.
+// dashboardView contains the filtered directory and manual routing choices.
 type dashboardView struct {
-	// Bans are Warden's current active decisions.
-	Bans []model.Record
+	// Directory contains the current page and filters.
+	Directory directoryView
 	// BanTargets lists selectable enforcement destinations.
 	BanTargets []destinationChoice
 	// NotifyTargets lists selectable notification destinations.
 	NotifyTargets []destinationChoice
 	// ObserveOnly disables new manual bans.
 	ObserveOnly bool
-	// Cursor provides navigation for cursor-paginated listings.
-	Cursor cursorNavigation
 }
 
 // banDetailView contains one decision and its delivery history.
 type banDetailView struct {
-	// Ban is the selected persisted decision.
-	Ban model.Record
+	// activityView presents the same timeline as the review dialog.
+	activityView
+	// FeedUnavailable distinguishes an API failure from an empty history.
+	FeedUnavailable bool
+	// Ban holds the current decision and linked Keycloak context.
+	Ban model.BanDetails
 	// BanTargets lists selectable enforcement destinations.
 	BanTargets []destinationChoice
 	// NotifyTargets lists selectable notification destinations.
 	NotifyTargets []destinationChoice
+	// CanBan enables a new manual ban when enforcement is configured.
+	CanBan bool
 	// History provides navigation and current delivery progress for decision details.
 	History deliveryHistoryView
 }
@@ -44,18 +48,11 @@ type banHistoryView struct {
 type deliveriesView struct {
 	// DeliveryList contains one page of current destination reconciliation states.
 	DeliveryList model.DeliveryOverviewPage
-	// DeliveryHealth aggregates current status across every delivery page.
-	DeliveryHealth []model.DestinationHealth
+
+	// Destinations includes the selected destination even when health is unavailable.
+	Destinations []string
 	// HealthUnavailable indicates the aggregate query failed.
 	HealthUnavailable bool
-	// Overview supplies filtering and pagination for cross-decision pages.
-	Overview overviewNavigation
-}
-
-// timelineView contains the chronological decision audit page.
-type timelineView struct {
-	// Timeline contains the selected chronological audit page.
-	Timeline model.TimelinePage
 	// Overview supplies filtering and pagination for cross-decision pages.
 	Overview overviewNavigation
 }
@@ -88,18 +85,32 @@ type notificationAttemptsView struct {
 	Cursor cursorNavigation
 }
 
-// maintenanceView contains housekeeping and worker status.
-type maintenanceView struct {
-	// Maintenance contains the maintenance scheduler state.
-	Maintenance model.Maintenance
-	// Workers is the optional live status of Warden background workers.
-	Workers *model.Workers
-	// WorkersUnavailable explains why a worker snapshot could not be read.
-	WorkersUnavailable string
+// deliveryOverviewView combines global delivery counts with a page of destinations.
+type deliveryOverviewView struct {
+	// Delivered counts acknowledged current enforcement revisions.
+	Delivered int64
+	// ExhaustedUnbans counts releases requiring operator intervention.
+	ExhaustedUnbans int64
+	// DeliveryHealth reports current destination counts.
+	DeliveryHealth []model.DestinationHealth
+	// Overview navigates health rows.
+	Overview overviewNavigation
+	// Workers contains the current worker snapshot.
+	Workers model.Workers
 }
 
 // usersView contains the administrator directory and identity approval settings.
 type usersView struct {
+	// Search filters administrator names before pagination.
+	Search string
+	// Directory contains all accounts for identity assignment.
+	Directory []accounts.LocalUser
+	// UserPages navigates local administrators.
+	UserPages pagination
+	// LinkPages navigates verified identities.
+	LinkPages pagination
+	// PendingPages navigates sign-in requests.
+	PendingPages pagination
 	// Users lists administrator accounts on the administration page.
 	Users []accounts.LocalUser
 	// Links shows the verified identities assigned to accounts.

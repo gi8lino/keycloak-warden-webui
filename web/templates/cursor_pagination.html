@@ -1,13 +1,10 @@
-{{define "cursor-pagination"}}
-{{if .Next}}
-  <nav
-    aria-label="Pagination"
-    class="
-      flex flex-wrap items-center justify-end gap-3 border-t border-zinc-800 px-6 py-4
-      text-sm
-    "
-  >
-    <a href="{{.Next}}" class="font-medium text-cyan-400 underline">{{if .NextLabel}}{{.NextLabel}}{{else}}Older results{{end}}</a>
+{{define "pagination"}}
+{{if or .Next .First}}
+  <nav aria-label="Pagination" class="pagination">
+    <span aria-current="page">Page {{.Page}}</span>
+    {{if .First}}<a href="{{.First}}" class="icon-action" aria-label="First page">{{template "icon-first-page"}}</a>{{end}}
+    {{if .Previous}}<a href="{{.Previous}}" class="icon-action" aria-label="Previous page">{{template "icon-chevron"}}</a>{{end}}
+    {{if .Next}}<a href="{{.Next}}" class="icon-action next-page" aria-label="Next page">{{template "icon-chevron"}}</a>{{end}}
   </nav>
 {{end}}
 {{end}}

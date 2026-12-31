@@ -1,0 +1,67 @@
+{{define "configuration"}}
+  {{with .Content}}
+    <div class="list-heading">
+      <h2>Detection rules</h2>
+      <span>{{if .ObserveOnly}}Observe only · New bans are disabled{{else}}Enforcement enabled{{end}}</span>
+    </div>
+    {{if .Rules}}
+      <div class="overflow-x-auto">
+        <table class="text-left text-sm">
+          <thead>
+            <tr><th>Rule</th><th>Matches</th><th>Threshold</th><th>Ban</th><th>Notify</th></tr>
+          </thead>
+          <tbody>
+            {{range .Rules}}
+              <tr>
+                <th scope="row">{{.Name}}</th>
+                <td>
+                  {{.Kind}}{{if .SuccessOnly}} · Success only{{end}}
+                  {{if .Events}}<br>{{join .Events ", "}}{{end}}
+                  {{if .Operations}}<br>Operations · {{join .Operations ", "}}{{end}}
+                  {{if .Resources}}<br>Resources · {{join .Resources ", "}}{{end}}
+                </td>
+                <td>
+                  {{.Threshold}}{{if .Distinct}} distinct {{.Distinct}}{{end}} in {{.Window}}
+                  <br>Grouped by {{.GroupBy}}
+                </td>
+                <td>{{if .BanDuration}}{{.BanDuration}}<br>{{join .Destinations ", "}}{{else}}—{{end}}</td>
+                <td>{{if .Notify}}{{join .Notify ", "}}{{else}}—{{end}}</td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <p>No detection rules enabled.</p>
+    {{end}}
+    <section class="page-section">
+      <h2>Enforcement destinations</h2>
+      {{template "configuration-destinations" .Enforcement}}
+    </section>
+    <section class="page-section">
+      <h2>Notification destinations</h2>
+      {{template "configuration-destinations" .Notifications}}
+    </section>
+  {{end}}
+{{end}}
+
+{{define "configuration-destinations"}}
+  {{if .}}
+    <div class="overflow-x-auto">
+      <table class="text-left text-sm">
+        <thead><tr><th>Name</th><th>Provider</th><th>Manual default</th></tr></thead>
+        <tbody>
+          {{range .}}
+            <tr>
+              <th scope="row">{{.Name}}</th>
+              <td>{{.Provider}}</td>
+              <td>{{if .Default}}Yes{{else}}No{{end}}</td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <p>No destinations configured.</p>
+  {{end}}
+{{end}}

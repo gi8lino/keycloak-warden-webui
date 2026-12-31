@@ -7,7 +7,7 @@ import (
 )
 
 // Notifications displays retained occurrence deliveries and their current status.
-func Notifications(api API, pages *Pages) http.HandlerFunc {
+func Notifications(api notificationReader, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		values, before, err := parseIDCursorQuery(r.URL.RawQuery, "notice")
 		if err != nil {
@@ -40,7 +40,7 @@ func Notifications(api API, pages *Pages) http.HandlerFunc {
 }
 
 // NotificationAttempts displays completed sends for a single notification.
-func NotificationAttempts(api API, pages *Pages) http.HandlerFunc {
+func NotificationAttempts(api notificationReader, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if !model.ValidID(id) {
@@ -75,7 +75,7 @@ func NotificationAttempts(api API, pages *Pages) http.HandlerFunc {
 }
 
 // RetryNotification requests a fresh attempt budget using the verified operator identity.
-func RetryNotification(api API, pages *Pages) http.HandlerFunc {
+func RetryNotification(api notificationWriter, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if !model.ValidID(id) {

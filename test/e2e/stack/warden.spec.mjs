@@ -1,40 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { createHmac, randomUUID } from "node:crypto";
+import { sendEvent } from "../../../dev/events.mjs";
 
 const warden = `http://127.0.0.1:${process.env.E2E_WARDEN_PORT || 18081}`;
 const webui = `http://127.0.0.1:${process.env.E2E_WEBUI_PORT || 18092}`;
 const adminToken = "development-admin-token";
-const snitchSecret = "development-snitch-secret";
 const setupToken = "development-setup-token-0123456789abcdef";
 const ip = "203.0.113.42";
-
-// Send the exact schema-v2 body authenticated by Snitch's timestamped HMAC.
-async function sendEvent(kind, payload) {
-  const now = new Date();
-  const timestamp = String(Math.floor(now.getTime() / 1000));
-  const body = JSON.stringify({
-    schemaVersion: 2,
-    id: randomUUID(),
-    source: "keycloak",
-    kind,
-    timestamp: now.toISOString(),
-    [kind]: payload,
-  });
-  const signature = createHmac("sha256", snitchSecret)
-    .update(`${timestamp}.${body}`)
-    .digest("hex");
-  const response = await fetch(`${warden}/events`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Snitch-Timestamp": timestamp,
-      "X-Snitch-Signature": `v1=${signature}`,
-    },
-    body,
-    signal: AbortSignal.timeout(10_000),
-  });
-  expect(response.status, await response.text()).toBe(204);
-}
 
 // Read authoritative Warden state while its asynchronous workers finish delivery.
 async function readAPI(path) {
@@ -53,7 +24,7 @@ test("real Warden incidents, notifications, retry and worker status", async ({
   test.setTimeout(180_000);
 
   // Check the paginated API contract before bootstrapping the browser session.
-  const initial = await readAPI("/bans");
+  const initial = await readAPI("/bans?page=1");
   expect(
     initial,
     "GET /bans must return a page; check E2E_WARDEN_IMAGE against go.mod",
@@ -66,12 +37,8 @@ test("real Warden incidents, notifications, retry and worker status", async ({
   await page.locator("#setup-password").fill("test-local-password");
   await page.getByLabel("Confirm password").fill("test-local-password");
   await page.getByRole("button", { name: "Create administrator" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Current bans", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "No active bans", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bans" })).toBeVisible();
+  await expect(page.getByText("No records match these filters.")).toBeVisible();
 
   const login = {
     type: "LOGIN_ERROR",
@@ -81,9 +48,9 @@ test("real Warden incidents, notifications, retry and worker status", async ({
     ipAddress: ip,
     error: "invalid_user_credentials",
   };
-  await sendEvent("user", login);
-  await sendEvent("user", login);
-  await sendEvent("admin", {
+  await sendEvent(warden, "user", login);
+  await sendEvent(warden, "user", login);
+  await sendEvent(warden, "admin", {
     realmId: "warden-e2e",
     operationType: "CREATE",
     resourceType: "USER",
@@ -113,13 +80,16 @@ test("real Warden incidents, notifications, retry and worker status", async ({
   });
   expect(adminIncident.banUntil).toBeUndefined();
 
-  await page.goto(`${webui}/incidents`);
-  await expect(page.locator("table")).toContainText("LOGIN_ERROR");
-  await expect(page.locator("table")).toContainText("CREATE USER");
-  await page.getByLabel("Event kind").selectOption("admin");
-  await page.getByRole("button", { name: "Apply filters" }).click();
-  await expect(page.locator("table")).toContainText("admin-audit");
-  await expect(page.locator("table")).not.toContainText("brute-force");
+  await page.goto(webui + "/");
+  const review = page.getByRole("dialog", { name: "Record details" });
+  await page.locator("tr").filter({ hasText: "admin-audit" }).click();
+  await expect(review).toContainText("CREATE USER");
+  await expect(review).toContainText("Recorded");
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: ip, exact: true }).click();
+  await expect(review).toContainText("LOGIN_ERROR");
+  await expect(review).toContainText("test-user");
+  await page.keyboard.press("Escape");
 
   await expect
     .poll(
@@ -193,7 +163,15 @@ test("real Warden incidents, notifications, retry and worker status", async ({
   await expect(page.locator("tbody tr")).toHaveCount(2);
   await expect(page.locator("tbody")).toContainText("Failed");
 
-  await page.goto(`${webui}/maintenance`);
+  await page.goto(`${webui}/configuration`);
+  await expect(
+    page.getByRole("row").filter({ hasText: "brute-force" }),
+  ).toContainText("LOGIN_ERROR");
+  await expect(
+    page.getByRole("row").filter({ hasText: "admin-audit" }),
+  ).toContainText("CREATE");
+
+  await page.goto(`${webui}/system`);
   await expect(
     page.getByRole("heading", { name: "Enforcement", exact: true }),
   ).toBeVisible();
@@ -209,17 +187,30 @@ test("real Warden incidents, notifications, retry and worker status", async ({
 
   await page.goto(webui);
   await expect(page.getByRole("table")).toContainText(ip);
-  await expect(page.getByRole("table")).toContainText("banned");
-  await page.goto(`${webui}/bans/${userIncident.decisionId}`);
+  await expect(
+    page.getByRole("columnheader", {
+      name: "Deliveries",
+    }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "View deliveries for " + ip }).click();
+  await expect(page).toHaveURL(webui + "/bans/" + userIncident.decisionId + "#current-deliveries");
+
+  await page.locator(".incident-summary summary").click();
+  await expect(page.locator(".keycloak-context")).toContainText("webui-e2e");
+  await expect(page.locator(".keycloak-context")).toContainText("test-user");
+  const activity = page.locator("#activity");
+  await activity.getByRole("button", { name: "Incidents" }).click();
+  await expect(activity.locator("[data-category=incidents]").first()).toContainText("brute-force");
+  await expect(activity.locator("[data-category=enforcement]:visible")).toHaveCount(0);
+  await activity.getByRole("button", { name: "All", exact: true }).click();
+  await page.getByRole("link", { name: "Release ban" }).click();
   await page.locator('input[name="scope"][value="all"]').check();
   await page.locator('input[name="notify"][value="audit"]').uncheck();
   await page.getByRole("button", { name: "Release ban sources" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Current bans", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "No active bans", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bans" })).toBeVisible();
+  await expect(page.locator("tbody tr").filter({ hasText: ip })).toContainText(
+    /released/i,
+  );
   expect((await readAPI("/bans")).items ?? []).toEqual([]);
   await expect
     .poll(
@@ -238,6 +229,7 @@ test("real Warden incidents, notifications, retry and worker status", async ({
 
   await test.step("manual routing preserves independent destination state and notification selection", async () => {
     const manualIP = "203.0.113.44";
+    await page.getByRole("link", { name: "Add ban" }).click();
     const form = page.locator("#create-ban");
     await form.locator("#ban-ip").fill(manualIP);
     await form.locator("#ban-duration").fill("1h");
@@ -257,14 +249,15 @@ test("real Warden incidents, notifications, retry and worker status", async ({
     await expect(
       form.locator('input[name="notify"][value="rejected"]'),
     ).not.toBeChecked();
-    await form.getByRole("button", { name: "Create ban" }).click();
+    await form.getByRole("button", { name: "Add ban" }).click();
     await expect(page.getByText("Manual ban recorded.")).toBeVisible();
 
     const { items: activeBans } = await readAPI("/bans");
-    const record = activeBans.find(
+    const summary = activeBans.find(
       (item) => item.decision.ipAddress === manualIP,
     );
-    expect(record).toBeDefined();
+    expect(summary).toBeDefined();
+    const record = await readAPI(`/bans/${summary.decision.id}`);
     expect(record.sources.map((source) => source.destination).sort()).toEqual([
       "receiver",
       "secondary",
@@ -288,6 +281,8 @@ test("real Warden incidents, notifications, retry and worker status", async ({
       .toEqual(["audit:delivered"]);
 
     await page.goto(`${webui}/bans/${id}`);
+    await expect(page.locator(".keycloak-context")).toHaveCount(0);
+    await page.getByRole("link", { name: "Release ban" }).click();
     await expect(
       page.locator('input[name="destinations"][value="receiver"]'),
     ).toBeChecked();
@@ -343,6 +338,8 @@ test("real Warden incidents, notifications, retry and worker status", async ({
       .toBe(true);
 
     await page.goto(`${webui}/bans/${id}`);
+    await expect(page.locator(".keycloak-context")).toHaveCount(0);
+    await page.getByRole("link", { name: "Release ban" }).click();
     await expect(
       page.locator('input[name="destinations"][value="receiver"]'),
     ).toHaveCount(0);

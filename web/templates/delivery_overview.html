@@ -1,0 +1,56 @@
+{{define "delivery-tabs"}}
+<nav class="operation-tabs" aria-label="Delivery views">
+  <a href="{{.Prefix}}/deliveries/overview" {{if eq .Page "delivery-overview"}}aria-current="page"{{end}}>Overview</a>
+  <a href="{{.Prefix}}/deliveries" {{if eq .Page "deliveries"}}aria-current="page"{{end}}>Enforcement</a>
+  <a href="{{.Prefix}}/notifications" {{if or (eq .Page "notifications") (eq .Page "notification-attempts")}}aria-current="page"{{end}}>Notifications</a>
+</nav>
+{{end}}
+
+{{define "delivery-overview"}}
+{{with .Content.ExhaustedUnbans}}
+  <div class="release-warning" role="status">
+    <div><strong>{{.}} failed release{{if ne . 1}}s{{end}}</strong><p>Retries exhausted. The affected addresses may still be blocked.</p></div>
+    <a href="{{$.Prefix}}/deliveries?status=exhausted">Review exhausted deliveries ›</a>
+  </div>
+{{end}}
+<div class="delivery-totals">
+  <a href="{{.Prefix}}/deliveries">
+    <span>{{template "icon-deliveries"}} Enforcement {{template "icon-chevron"}}</span>
+    <strong>{{.Content.Delivered}}</strong>
+    <small>Current revisions delivered</small>
+  </a>
+  <a href="{{.Prefix}}/notifications">
+    <span>{{template "icon-bell"}} Notifications {{template "icon-chevron"}}</span>
+    <strong>{{.Content.Workers.Notifications.Delivered}}</strong>
+    <small>Retained notifications delivered</small>
+  </a>
+</div>
+{{template "destination-health" .}}
+<section class="page-section" aria-labelledby="queues-title">
+  <h2 id="queues-title">Queues</h2>
+  <details class="queue-details">
+    <summary>Enforcement queue {{template "queue-summary" .Content.Workers.Enforcement}}</summary>
+    {{template "queue-details" .Content.Workers.Enforcement}}
+    <a href="{{.Prefix}}/deliveries">View enforcement deliveries ›</a>
+  </details>
+  <details class="queue-details">
+    <summary>Notification queue {{template "queue-summary" .Content.Workers.Notifications}}</summary>
+    {{template "queue-details" .Content.Workers.Notifications}}
+    <a href="{{.Prefix}}/notifications">View notifications ›</a>
+  </details>
+</section>
+{{end}}
+
+{{define "queue-summary"}}
+<span>{{if or .PendingDeliveries .RetryingDeliveries .ExhaustedDeliveries}}{{.PendingDeliveries}} pending · {{.RetryingDeliveries}} retrying · {{.ExhaustedDeliveries}} exhausted{{else}}No pending work{{end}}</span>
+{{end}}
+
+{{define "queue-details"}}
+<dl>
+  <div><dt>Pending deliveries</dt><dd>{{.PendingDeliveries}}</dd></div>
+  <div><dt>Retrying</dt><dd>{{.RetryingDeliveries}}</dd></div>
+  <div><dt>Exhausted</dt><dd>{{.ExhaustedDeliveries}}</dd></div>
+  <div><dt>Next deadline</dt><dd>{{fmtTime .NextDeadline}}</dd></div>
+  <div><dt>Last attempt</dt><dd>{{fmtTime .LastAttemptAt}}</dd></div>
+</dl>
+{{end}}

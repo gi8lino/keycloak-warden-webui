@@ -13,9 +13,18 @@ test("manual ban validates addresses and durations before sending", async ({
   await page.getByLabel("Confirm password").fill(localPassword);
   await page.getByRole("button", { name: "Create administrator" }).click();
   await expect(
-    page.getByRole("heading", { name: "Active bans", exact: true }),
+    page.getByRole("heading", { name: "Bans", exact: true }),
   ).toBeVisible();
 
+  const addBan = page.locator("#page-heading").getByRole("link", { name: "Add ban" });
+  const dialog = page.getByRole("dialog", { name: "Add ban" });
+  await expect(page.locator("#create-ban")).toBeHidden();
+  await addBan.click();
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("#ban-ip")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(addBan).toBeFocused();
+  await addBan.click();
   await test.step("enforcement choices use capability rather than provider type", async () => {
     const future = page.locator(
       'input[name="destinations"][value="future-blocker"]',
@@ -49,7 +58,7 @@ test("manual ban validates addresses and durations before sending", async ({
 
   await test.step("invalid IP shows an accessible error and blocks submission", async () => {
     await ip.fill("999.2.3.4");
-    await page.getByRole("button", { name: "Create ban" }).click();
+    await page.getByRole("button", { name: "Add ban" }).click();
     await expect(ip).toHaveAttribute("aria-invalid", "true");
     await expect(page.locator("#ban-ip-error")).toBeVisible();
     await expect(ip).toHaveCSS("border-top-color", "rgb(185, 28, 28)");
@@ -76,7 +85,7 @@ test("manual ban validates addresses and durations before sending", async ({
 
   await test.step("invalid and overflowing durations block submission", async () => {
     await duration.fill("1d");
-    await page.getByRole("button", { name: "Create ban" }).click();
+    await page.getByRole("button", { name: "Add ban" }).click();
     await expect(duration).toHaveAttribute("aria-invalid", "true");
     await expect(page.locator("#ban-duration-error")).toBeVisible();
     await duration.fill("0s");
@@ -148,7 +157,7 @@ test("manual ban validates addresses and durations before sending", async ({
     await duration.fill("1h30m");
     await expect(duration).toHaveAttribute("aria-invalid", "false");
     await expect(page.locator("#ban-duration-error")).toBeHidden();
-    await page.getByRole("button", { name: "Create ban" }).click();
+    await page.getByRole("button", { name: "Add ban" }).click();
     await expect.poll(() => submissions).toBe(1);
   });
 });

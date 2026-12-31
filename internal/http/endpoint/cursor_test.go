@@ -1,6 +1,7 @@
 package endpoint
 
 import (
+	"net/url"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -112,4 +113,23 @@ func TestParseIDCursorQuery(t *testing.T) {
 		_, _, err := parseIDCursorQuery("page=2", "rule")
 		require.Error(t, err)
 	})
+}
+
+func TestCursorPageLinks(t *testing.T) {
+	t.Parallel()
+	second, _, err := parseCursorQuery("before-number=20&status=pending", "before-number", "status")
+	require.NoError(t, err)
+	nav := cursorLinks("/ui", "/attempts", "before-number", "10", second)
+	assert.Equal(t, 2, nav.Page)
+	assert.Equal(t, "/ui/attempts?status=pending", nav.Previous)
+	next, err := url.Parse(nav.Next)
+	require.NoError(t, err)
+	third, before, err := parseCursorQuery(next.RawQuery, "before-number", "status")
+	require.NoError(t, err)
+	assert.EqualValues(t, 10, before)
+	nav = cursorLinks("/ui", "/attempts", "before-number", "", third)
+	assert.Equal(t, 3, nav.Page)
+	assert.Empty(t, nav.Next)
+	assert.Equal(t, "/ui/attempts?before-number=20&status=pending", nav.Previous)
+	assert.Equal(t, "/ui/attempts?status=pending", nav.First)
 }

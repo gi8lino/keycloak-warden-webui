@@ -30,3 +30,7 @@ plugins/.downloaded
 /test/e2e/.env
 /playwright-report/
 /test-results/
+
+# Local workspace for testing unreleased Warden clients.
+/go.work
+/go.work.sum

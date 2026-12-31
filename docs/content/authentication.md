@@ -6,7 +6,7 @@ Warden Web UI does **not** support anonymous administrative access. It uses one 
 
 Local authentication is the default. On first startup, open `/setup` and create the initial administrator using the configured setup token of at least 32 bytes. Local usernames and password hashes, plus hashed browser sessions, are stored in Web UI's private SQLite database. Passwords must be 12–72 bytes. Generate the setup token with `openssl rand -hex 32` (64 hexadecimal ASCII characters); it can be removed after initial setup. See [Credential lengths and generation](configuration.md#credential-lengths-and-generation).
 
-Subsequent sessions use `/login`. Administrators can change their password in the account preferences; changing a password invalidates that account's existing local sessions. Additional local administrators can be created or disabled in **User administration**. The initial administrator cannot be disabled.
+Subsequent sessions use `/login`. Administrators can change their password in the account preferences; changing a password invalidates that account's existing local sessions. Additional local administrators can be created or disabled in **Users**. The initial administrator cannot be disabled.
 
 ## OIDC with Keycloak
 
@@ -71,7 +71,7 @@ When running OIDC or proxy mode, `WARDEN_WEBUI__LOCAL_LOGIN=true` enables an exp
 
 If a user passes the group check but has no approved account mapping, the Web UI denies access and marks the identity **pending** when automatic registration is off or the identity was previously unlinked.
 
-In **User administration**, review the pending identity and either create a passwordless account or link an existing enabled account. Ask the user to sign in again. To revoke access, remove the mapping or disable the account.
+In **Users**, review the pending identity and either create a passwordless account or link an existing enabled account. Ask the user to sign in again. To revoke access, remove the mapping or disable the account.
 
 Read [Configuration](configuration.md) for public URL, route prefix, and session storage settings.
 

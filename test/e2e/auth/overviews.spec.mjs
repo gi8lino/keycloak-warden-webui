@@ -43,7 +43,7 @@ test("ban history shows recorded releases and source snapshots", async ({
     ],
   });
   await signIn(lab, page);
-  await page.getByRole("link", { name: "Ban history" }).first().click();
+  await page.goto(lab.url + "/ban-history");
   await expect(
     page.getByRole("heading", { name: "Ban history" }),
   ).toBeVisible();
@@ -96,17 +96,40 @@ test("deliveries highlights exhausted release with a safe provider error", async
     ],
   });
   await signIn(lab, page);
-  await page
-    .getByRole("link", { name: "Enforcement", exact: true })
-    .first()
-    .click();
+  await page.goto(lab.url + "/deliveries");
   await expect(
     page.getByRole("heading", { name: "Enforcement", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByText("Release retries exhausted.", { exact: false }),
+  ).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Delivery views" })
+    .getByRole("link", { name: "Overview" })
+    .click();
+  await expect(page.getByText("1 failed release", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Review exhausted deliveries" })).toHaveAttribute(
+    "href",
+    "/deliveries?status=exhausted",
+  );
   const health = page.getByRole("region", { name: "Destination health" });
   await expect(
-    health.getByRole("row").filter({ hasText: "edge" }),
+    health.locator(".health-table").first().getByRole("row").filter({ hasText: "edge" }),
   ).toContainText("1");
+  await health.getByRole("link", { name: "edge" }).click();
+  await expect(page).toHaveURL(/deliveries\?destination=edge$/);
+  const destination = page.getByRole("combobox", { name: "Destination" });
+  await expect(destination).toHaveValue("edge");
+  await page.getByLabel("Status", { exact: true }).selectOption("exhausted");
+  await expect(page.getByRole("button", { name: "Apply filters" })).toHaveCount(
+    0,
+  );
+  await expect(page).toHaveURL(/status=exhausted&destination=edge$/);
+  await page.getByRole("button", { name: "Clear destination" }).click();
+  await expect(page).toHaveURL(/deliveries\?status=exhausted$/);
+  await expect(destination).toHaveValue("");
+  await page.getByRole("button", { name: "Clear status" }).click();
+  await expect(page).toHaveURL(/deliveries\??$/);
   const deliveries = page.locator("table").last();
   await expect(deliveries).toContainText("edge");
   await expect(deliveries).toContainText("exhausted");
@@ -122,12 +145,11 @@ test("deliveries highlights exhausted release with a safe provider error", async
   });
   await expect(refresh).toHaveAttribute("href", /\/deliveries\?page=1$/);
   await expect(refresh.locator("svg")).toHaveCount(1);
-  const inspect = page.getByRole("link", { name: "Inspect decision" });
+  const inspect = page.getByRole("link", { name: "203.0.113.43" });
   await expect(inspect).toHaveAttribute(
     "href",
-    /\/bans\/018f1234-5678-7000-8000-000000000101#delivery-history$/,
+    /\/bans\/018f1234-5678-7000-8000-000000000101#current-deliveries$/,
   );
-  await expect(inspect.locator("svg")).toHaveCount(1);
 });
 
 test("incidents show administrative rule hits and hypothetical bans", async ({
@@ -167,10 +189,7 @@ test("incidents show administrative rule hits and hypothetical bans", async ({
     ],
   });
   await signIn(lab, page);
-  await page
-    .getByRole("link", { name: "Incidents", exact: true })
-    .first()
-    .click();
+  await page.goto(lab.url + "/incidents");
   await expect(
     page.getByRole("heading", { name: "Incidents", level: 1 }),
   ).toBeVisible();
@@ -184,9 +203,7 @@ test("incidents show administrative rule hits and hypothetical bans", async ({
     "CREATE REALM_ROLE_MAPPING",
   );
   await expect(page.locator("table")).toContainText("Hypothetical ban");
-  await expect(
-    page.getByRole("link", { name: "Older results" }),
-  ).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Next page" })).toHaveAttribute(
     "href",
     "/incidents?before-id=018f1234-5678-7000-8000-000000000008",
   );
@@ -219,9 +236,10 @@ test("notification deliveries expose failed sends safely", async ({
     ],
   });
   await signIn(lab, page);
+  await page.getByRole("link", { name: "Deliveries", exact: true }).first().click();
   await page
+    .getByRole("navigation", { name: "Delivery views" })
     .getByRole("link", { name: "Notifications", exact: true })
-    .first()
     .click();
   await expect(
     page.getByRole("heading", { name: "Notifications" }),
@@ -254,4 +272,164 @@ test("notification deliveries expose failed sends safely", async ({
     "/notifications/018f1234-5678-7000-8000-000000000007/attempts",
   );
   await expect(page.locator("table")).toContainText("receiver unavailable");
+});
+
+test("ban filters and activity pages retain the selected Keycloak decision", async ({
+  lab,
+  page,
+}) => {
+  const id = "018f1234-5678-7000-8000-000000000101";
+  const decision = {
+    id,
+    ipAddress: "203.0.113.42",
+    state: "banned",
+    revision: 1,
+  };
+  const summary = {
+    decision,
+    state: "active",
+    enforcement: "retrying",
+    incident: {
+      realmId: "hq",
+      rule: "brute-force",
+      eventType: "LOGIN_ERROR",
+      clientId: "portal",
+      userId: "operator-42",
+      count: 5,
+      threshold: 5,
+      window: "1m",
+    },
+  };
+  const first = { items: [summary], page: 1 };
+  lab.managementReads.set("/bans?page=1&state=overview", first);
+  lab.managementReads.set("/bans?page=1&q=portal&state=overview", first);
+  lab.managementReads.set("/bans?page=1&q=portal&state=all", {
+    ...first,
+    nextPage: 2,
+  });
+  lab.managementReads.set("/bans?page=2&q=portal&state=all", {
+    ...first,
+    page: 2,
+  });
+  lab.managementReads.set("/bans/" + id, summary);
+  lab.setHistoryPages([{ decision }]);
+  const event = {
+    kind: "incident",
+    action: "brute-force",
+    decisionId: id,
+    ipAddress: decision.ipAddress,
+    detail: "LOGIN_ERROR · hq",
+  };
+  lab.managementReads.set("/reviews/" + id + "?page=1", {
+    ban: summary,
+    timeline: { items: [event], page: 1, nextPage: 2 },
+  });
+  lab.managementReads.set("/reviews/" + id + "?page=2", {
+    ban: summary,
+    timeline: {
+      items: [
+        { kind: "notification", action: "delivered", destination: "audit" },
+      ],
+      page: 2,
+    },
+  });
+  await signIn(lab, page);
+  await page.locator("#search-ban").fill("portal");
+  await page.locator("#search-ban").press("Enter");
+  await expect(page).toHaveURL(/q=portal$/);
+  await page.locator("#state").selectOption("all");
+  await page.getByRole("link", { name: "Next page" }).click();
+  await expect(page.locator("#search-ban")).toHaveValue("portal");
+  await expect(page.locator("#state")).toHaveValue("all");
+  await expect(
+    page.getByRole("link", { name: "View deliveries for " + decision.ipAddress }),
+  ).toHaveAttribute("href", "/bans/" + id + "#current-deliveries");
+  await page.getByRole("link", { name: decision.ipAddress, exact: true }).click();
+  const review = page.getByRole("dialog", { name: "Record details" });
+  await expect(review).toContainText("operator-42");
+  await expect(review).toContainText("LOGIN_ERROR");
+  await review.getByRole("button", { name: "Release ban" }).click();
+  await expect(review.getByText("Release scope")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await review.getByRole("button", { name: "History" }).click();
+  await review.getByRole("button", { name: "Notifications" }).click();
+  await expect(review.locator("[data-empty]")).toBeVisible();
+  await review.getByRole("button", { name: "Incidents" }).click();
+  await review.locator("summary").click();
+  await expect(review.locator(".review-info")).toContainText("LOGIN_ERROR");
+  await review.getByRole("button", { name: "All", exact: true }).click();
+  await review.getByRole("link", { name: "Next page" }).click();
+  await expect(review.locator("[data-category=notifications]")).toContainText("audit");
+  await page.keyboard.press("Escape");
+  await expect(review).toBeHidden();
+  await expect(page.locator("#search-ban")).toHaveValue("portal");
+  await expect(page).toHaveURL(/page=2/);
+});
+
+test("Configuration shows rule routing and manual defaults without edit controls", async ({
+  lab,
+  page,
+}) => {
+  lab.managementReads.set("/configuration", {
+    rules: [
+      {
+        name: "admin-audit",
+        kind: "admin",
+        operations: ["CREATE", "UPDATE"],
+        resources: ["USER"],
+        successOnly: true,
+        groupBy: "realm",
+        threshold: 1,
+        window: "1m",
+        notify: ["audit"],
+      },
+    ],
+    destinations: {
+      observeOnly: true,
+      items: [
+        { name: "edge", role: "enforcement", provider: "cloudflare" },
+        { name: "audit", role: "notification", provider: "webhook" },
+      ],
+      defaults: { destinations: ["edge"], notify: [] },
+    },
+  });
+
+  await signIn(lab, page);
+  await page
+    .getByRole("link", { name: "Configuration", exact: true })
+    .first()
+    .click();
+
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Observe only");
+  const rule = main.getByRole("row").filter({ hasText: "admin-audit" });
+  await expect(rule).toContainText("CREATE, UPDATE");
+  await expect(rule).toContainText("Success only");
+  await expect(rule).toContainText("audit");
+  await expect(
+    main.getByRole("row").filter({ hasText: "cloudflare" }),
+  ).toContainText("Yes");
+  await expect(
+    main.getByRole("row").filter({ hasText: "webhook" }),
+  ).toContainText("No");
+  await expect(main.locator("table :is(input, select, button)")).toHaveCount(0);
+});
+
+test("maintenance confirmation keeps the selected operation", async ({ lab, page }) => {
+  await signIn(lab, page);
+  await page.goto(lab.url + "/system");
+  await page.getByRole("link", { name: "Manage tasks" }).click();
+  await expect(page).toHaveURL(/system\/maintenance$/);
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Run database cleanup" }).click();
+  await expect(dialog).toContainText("Remove expired observations");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: "Run SQLite optimization" }).click();
+  await expect(dialog).toContainText("Refresh SQLite query statistics");
+  await page.route("**/system/optimize", (route) => route.fulfill({ status: 204 }));
+  const submitted = page.waitForRequest((request) =>
+    request.method() === "POST" && request.url().endsWith("/system/optimize"),
+  );
+  await dialog.getByRole("button", { name: "Run now" }).click();
+  await submitted;
 });

@@ -4,23 +4,51 @@ import (
 	"errors"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
 
-// cursorNavigation contains links to the newest and next older page.
+// cursorNavigation includes a refresh link even on a single page.
 type cursorNavigation struct {
-	// Refresh reloads the newest page with the current filters.
+	pagination
+	// Refresh starts a fresh traversal with the selected filters.
 	Refresh string
-	// NextLabel optionally replaces the chronological navigation label.
-	NextLabel string
-	// Next loads the next page, when available.
-	Next string
+}
+
+// Limit previous cursors in the URL even for long traversals.
+const maxBackCursors = 48
+
+// parseCursorParams validates the bounded return path for forward-only Warden APIs.
+func parseCursorParams(raw, key string, allowed ...string) (url.Values, error) {
+	values, err := parseQueryParams(raw, append([]string{key, "trail"}, allowed...)...)
+	if err != nil || !values.Has("trail") {
+		return values, err
+	}
+	parts := strings.Split(values.Get("trail"), ",")
+	start, err := strconv.Atoi(parts[0])
+	if err != nil || start < 2 || start > 1<<31-1 || !values.Has(key) || len(parts) > maxBackCursors+1 {
+		return nil, errors.New("invalid cursor trail")
+	}
+	for _, v := range parts[1:] {
+		switch key {
+		case "before-id":
+			if !model.ValidID(v) {
+				return nil, errors.New("invalid ID cursor")
+			}
+		case "before-number":
+			n, err := strconv.ParseInt(v, 10, 64)
+			if err != nil || n < 1 {
+				return nil, errors.New("invalid attempt cursor")
+			}
+		}
+	}
+	return values, nil
 }
 
 // parseCursorQuery validates single-valued filters and a positive exclusive cursor.
 func parseCursorQuery(raw, key string, allowed ...string) (values url.Values, before int64, err error) {
-	values, err = parseQueryParams(raw, append([]string{key}, allowed...)...)
+	values, err = parseCursorParams(raw, key, allowed...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -39,7 +67,7 @@ func parseCursorQuery(raw, key string, allowed ...string) (values url.Values, be
 func cursorLinks(prefix, path, key string, next string, filters url.Values) cursorNavigation {
 	values := url.Values{}
 	for name, entries := range filters {
-		if name != key && name != "notice" {
+		if name != key && name != "notice" && name != "trail" {
 			values[name] = entries
 		}
 	}
@@ -52,18 +80,45 @@ func cursorLinks(prefix, path, key string, next string, filters url.Values) curs
 		return prefix + path
 	}
 	view := cursorNavigation{Refresh: link()}
-
+	view.Page = 1
+	current := filters.Get(key)
+	if current != "" {
+		view.First = view.Refresh
+		start := 2
+		var back []string
+		if trail := filters.Get("trail"); trail != "" {
+			parts := strings.Split(trail, ",")
+			start, _ = strconv.Atoi(parts[0])
+			back = parts[1:]
+		}
+		view.Page = start + len(back)
+		if len(back) > 0 {
+			last := len(back) - 1
+			values.Set(key, back[last])
+			if last > 0 || start > 2 {
+				values.Set("trail", strings.Join(append([]string{strconv.Itoa(start)}, back[:last]...), ","))
+			}
+			view.Previous = link()
+		} else if start == 2 {
+			view.Previous = view.First
+		}
+		back = append(back, current)
+		if len(back) > maxBackCursors {
+			back = back[1:]
+			start++
+		}
+		values.Set("trail", strings.Join(append([]string{strconv.Itoa(start)}, back...), ","))
+	}
 	if next != "" {
 		values.Set(key, next)
 		view.Next = link()
 	}
-
 	return view
 }
 
 // parseIDCursorQuery validates the UUIDv7 cursor and single-valued filters.
 func parseIDCursorQuery(raw string, allowed ...string) (url.Values, string, error) {
-	values, err := parseQueryParams(raw, append([]string{"before-id"}, allowed...)...)
+	values, err := parseCursorParams(raw, "before-id", allowed...)
 	if err != nil {
 		return nil, "", err
 	}

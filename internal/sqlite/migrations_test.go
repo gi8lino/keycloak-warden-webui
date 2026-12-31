@@ -70,24 +70,37 @@ func TestMigrate(t *testing.T) {
 
 		var legacy bool
 		require.NoError(t, db.QueryRowContext(t.Context(), `
-SELECT EXISTS (SELECT 1 FROM pragma_table_info('local_users') WHERE name = 'password_hash')
+SELECT
+    EXISTS (
+        SELECT 1
+        FROM pragma_table_info('local_users')
+        WHERE name = 'password_hash'
+    )
 `).Scan(&legacy))
 		if !legacy {
 			t.Skip("legacy credential schema has been consolidated")
 		}
 
 		_, err = db.ExecContext(t.Context(), `
-INSERT INTO local_users (id, username, password_hash) VALUES (1, 'founder', 'old-hash');
-INSERT INTO identity_links (issuer, subject, username) VALUES ('issuer', 'subject', 'founder');
-INSERT INTO user_themes (username, theme) VALUES ('founder', 'Dark');
+INSERT INTO local_users (id, username, password_hash)
+VALUES (1, 'founder', 'old-hash');
+
+INSERT INTO identity_links (issuer, subject, username)
+VALUES ('issuer', 'subject', 'founder');
+
+INSERT INTO user_themes (username, theme)
+VALUES ('founder', 'Dark');
 `)
 		require.NoError(t, err)
 		_, err = db.ExecContext(t.Context(), `
-INSERT INTO sessions (token_hash, username, is_local, expires_at) VALUES ('local-token', 'founder', 1, ?), ('external-token', 'founder', 0, ?)
+INSERT INTO sessions (token_hash, username, is_local, expires_at)
+VALUES ('local-token', 'founder', 1, ?),
+    ('external-token', 'founder', 0, ?)
 `, time.Now().Add(time.Hour).UnixNano(), time.Now().Add(time.Hour).UnixNano())
 		require.NoError(t, err)
 		_, err = db.ExecContext(t.Context(), `
-INSERT INTO session_links (token_hash, issuer, subject) VALUES ('external-token', 'issuer', 'subject')
+INSERT INTO session_links (token_hash, issuer, subject)
+VALUES ('external-token', 'issuer', 'subject')
 `)
 		require.NoError(t, err)
 
@@ -122,7 +135,11 @@ INSERT INTO session_links (token_hash, issuer, subject) VALUES ('external-token'
 		require.Error(t, migrateFrom(t.Context(), db, files))
 
 		var count int
-		require.NoError(t, db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'").Scan(&count))
+		require.NoError(t, db.QueryRowContext(t.Context(), `
+SELECT COUNT(*)
+FROM sqlite_master
+WHERE type = 'table'
+`).Scan(&count))
 		assert.Zero(t, count)
 	})
 
@@ -138,7 +155,11 @@ INSERT INTO session_links (token_hash, issuer, subject) VALUES ('external-token'
 		require.ErrorContains(t, migrateFrom(t.Context(), db, files), "duplicate migration")
 
 		var count int
-		require.NoError(t, db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'").Scan(&count))
+		require.NoError(t, db.QueryRowContext(t.Context(), `
+SELECT COUNT(*)
+FROM sqlite_master
+WHERE type = 'table'
+`).Scan(&count))
 		assert.Zero(t, count)
 	})
 
@@ -358,7 +379,10 @@ func TestEmbeddedBaseline(t *testing.T) {
 
 	// A consolidated schema represents the historical version it replaces.
 	_, err = db.ExecContext(t.Context(), `
-UPDATE schema_migrations SET version = ?, applied_at = 1 WHERE version = ?
+UPDATE schema_migrations
+SET version = ?,
+    applied_at = 1
+WHERE version = ?
 `, baseline.replacesThrough, baseline.version)
 	require.NoError(t, err)
 
@@ -385,7 +409,12 @@ func databaseSchema(t *testing.T, db *sql.DB) map[string]string {
 	t.Helper()
 
 	rows, err := db.QueryContext(t.Context(), `
-SELECT type || ':' || name, sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'
+SELECT
+    type || ':' || name,
+    sql
+FROM sqlite_schema
+WHERE sql IS NOT NULL
+    AND name NOT LIKE 'sqlite_%'
 `)
 	require.NoError(t, err)
 	defer func() { _ = rows.Close() }()

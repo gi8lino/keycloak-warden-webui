@@ -1,80 +1,25 @@
 {{define "detail"}}
-<section aria-label="Decision summary" class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8">
-  <div class="flex flex-wrap items-start justify-between gap-4">
-    <div class="min-w-0">
-      <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">IP address</p>
-      <h2
-        class="
-          mt-2 break-all font-mono text-xl font-semibold text-zinc-100 sm:text-2xl
-        "
-      >
-        {{.Content.Ban.Decision.IP}}
-      </h2>
-      <p class="mt-2 break-all text-xs text-zinc-500">Decision ID: {{.Content.Ban.Decision.ID}}</p>
-    </div>
-    <div class="flex flex-wrap items-center gap-3">
-      {{if eq .Content.Ban.Decision.State "banned"}}
-        <span
-          class="
-            rounded-full border border-red-900/70 bg-red-950/30 px-3 py-1.5
-            text-xs font-medium capitalize text-red-200
-          "
-        >
-          {{.Content.Ban.Decision.State}}
-        </span>
-      {{else}}
-        <span
-          class="
-            rounded-full border border-zinc-700 bg-zinc-800 px-3 py-1.5
-            text-xs font-medium capitalize text-zinc-200
-          "
-        >
-          {{.Content.Ban.Decision.State}}
-        </span>
-      {{end}}
-      <span class="text-sm font-medium tabular-nums text-zinc-400">
-        Revision {{.Content.Ban.Decision.Revision}}
-      </span>
-    </div>
-  </div>
-  <div class="mt-4">
-    <a
-      href="{{.Prefix}}/"
-      class="
-        inline-flex items-center gap-2 rounded-lg px-2 py-2
-        text-sm font-medium text-zinc-400
-        transition-all duration-150
-        hover:text-zinc-100
-        focus-visible:outline-2 focus-visible:outline-cyan-400
-      "
-    >
-      {{template "icon-arrow-left"}}Back to active bans
-    </a>
-  </div>
-  <div
-    class="
-      mt-6 flex flex-wrap items-center justify-between gap-6 border-t border-zinc-800 pt-6
-    "
-  >
-    <dl class="grid flex-1 gap-4 text-sm sm:grid-cols-2">
-      <div>
-        <dt class="text-xs font-medium text-zinc-500">Expires</dt>
-        <dd class="mt-1 text-zinc-200">{{fmtTime .Content.Ban.Decision.ExpiresAt}}</dd>
-      </div>
-      <div>
-        <dt class="text-xs font-medium text-zinc-500">Active sources</dt>
-        <dd class="mt-1 font-medium tabular-nums text-zinc-200">{{len .Content.Ban.Sources}}</dd>
-      </div>
-    </dl>
-    {{if eq .Content.Ban.Decision.State "banned"}}
-      <form method="post" action="{{.Prefix}}/bans/{{.Content.Ban.Decision.ID}}/release" class="grid gap-4">
-        <fieldset class="grid gap-2">
-          <legend class="text-sm font-medium text-zinc-300">Release scope</legend>
-          <label class="flex items-center gap-2 text-sm text-zinc-200"><input type="radio" name="scope" value="all"> All active destinations</label>
-          <label class="flex items-center gap-2 text-sm text-zinc-200"><input type="radio" name="scope" value="selected" checked> Selected destinations only</label>
-          {{range .Content.BanTargets}}<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="destinations" value="{{.Name}}" checked> {{.Name}}</label>{{end}}
-        </fieldset>
-        {{template "notify-choices" .Content.NotifyTargets}}
+<section class="ban-meta" aria-label="Decision summary">
+  {{with .Content.Ban}}
+    {{if not .Decision.ExpiresAt.IsZero}}
+      <span>{{if eq .State "active"}}Expires{{else}}Expiry{{end}} {{fmtTime .Decision.ExpiresAt}}</span>
+    {{end}}
+    <span>Revision {{.Decision.Revision}}</span>
+    <span>{{if .Sources}}{{len .Sources}} active source{{if ne (len .Sources) 1}}s{{end}}{{else}}No active sources{{end}}</span>
+  {{end}}
+</section>
+{{if eq .Content.Ban.Decision.State "banned"}}
+  <section id="release-ban" class="dialog-form">
+    <h2 id="release-title">Release {{.Content.Ban.Decision.IP}}</h2>
+    <form method="post" action="{{.Prefix}}/bans/{{.Content.Ban.Decision.ID}}/release" class="grid gap-4">
+      <fieldset class="grid gap-2">
+        <legend class="text-sm font-medium text-zinc-300">Release scope</legend>
+        <label class="flex items-center gap-2 text-sm text-zinc-200"><input type="radio" name="scope" value="all"> All active destinations</label>
+        <label class="flex items-center gap-2 text-sm text-zinc-200"><input type="radio" name="scope" value="selected" checked> Selected destinations only</label>
+        {{range .Content.BanTargets}}<label class="flex items-center gap-2 text-sm text-zinc-200"><input type="checkbox" name="destinations" value="{{.Name}}" checked> {{.Name}}</label>{{end}}
+      </fieldset>
+      {{template "notify-choices" .Content.NotifyTargets}}
+      <div class="dialog-actions">
         <button
           type="submit"
           class="
@@ -89,173 +34,69 @@
         >
           {{template "icon-unlock"}}Release ban sources
         </button>
-      </form>
-    {{end}}
-  </div>
-</section>
-
-<div class="grid gap-6 lg:grid-cols-2">
-  <section
-    aria-labelledby="sources-heading"
-    class="
-      min-w-0 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70
-    "
-  >
-    <header class="border-b border-zinc-800 px-6 py-5 sm:px-8">
-      <h2 id="sources-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Active sources</h2>
-      <p class="mt-2 text-sm leading-6 text-zinc-400">Independent reasons for the current decision.</p>
-    </header>
-    {{if .Content.Ban.Sources}}
-      <div class="divide-y divide-zinc-800 px-6 sm:px-8">
-        {{range .Content.Ban.Sources}}
-          <article class="py-5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <h3 class="text-sm font-semibold capitalize text-zinc-200">{{.Kind}} · {{.Destination}}</h3>
-              <span class="text-xs text-zinc-400">Expires {{fmtTime .ExpiresAt}}</span>
-            </div>
-            <p class="mt-2 break-words text-sm text-zinc-300">
-              {{if .Reason}}{{.Reason}}{{else}}No reason provided{{end}}
-            </p>
-          </article>
-        {{end}}
       </div>
-    {{else}}
-      <div class="px-6 py-10 sm:px-8">
-        <p class="text-sm font-medium text-zinc-200">No active sources</p>
-        <p class="mt-2 text-sm text-zinc-400">This decision may already have been released.</p>
-        <a
-          href="{{.Prefix}}/"
-          class="
-            mt-5 inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800 px-4
-            py-2.5 text-sm font-medium text-zinc-100
-            transition-all duration-150
-            hover:bg-zinc-700
-          "
-        >
-          {{template "icon-arrow-left"}}View active bans
-        </a>
-      </div>
-    {{end}}
+    </form>
   </section>
-
-  <section
-    id="current-deliveries"
-    aria-labelledby="current-deliveries-heading"
-    class="
-      min-w-0 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70
-    "
-  >
-    <header class="border-b border-zinc-800 px-6 py-5 sm:px-8">
-      <h2 id="current-deliveries-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Current delivery</h2>
-      <p class="mt-2 text-sm leading-6 text-zinc-400">Last known progress; acknowledgement does not prove downstream enforcement.</p>
-    </header>
-    {{if .Content.History.Current}}
-      <div class="divide-y divide-zinc-800 px-6 sm:px-8">
-        {{range .Content.History.Current}}
-          <article data-delivery-destination="{{.Destination}}" class="min-w-0 py-5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <h3 class="min-w-0 break-all text-sm font-semibold text-zinc-200">{{.Destination}}</h3>
-              {{with .Progress}}
-                {{if .Known}}
-                  {{template "delivery-status" .Status}}
-                {{else}}
-                  <span class="text-sm text-zinc-400">Not acknowledged</span>
-                {{end}}
-              {{end}}
-            </div>
-            <dl class="mt-4 grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <dt class="text-xs text-zinc-500">Desired revision · {{.State}}</dt>
-                <dd class="mt-1 font-medium tabular-nums text-zinc-200">{{.DesiredRevision}} {{if eq .State "banned"}}<span class="block text-xs text-zinc-400">Expires {{fmtTime .ExpiresAt}}</span>{{end}}</dd>
-              </div>
-              <div>
-                <dt class="text-xs text-zinc-500">Acknowledged revision</dt>
-                <dd class="mt-1 font-medium tabular-nums text-zinc-200">
-                  {{if .HasAcknowledgement}}{{.AcknowledgedRevision}}{{else}}—{{end}}
-                </dd>
-              </div>
-            </dl>
-            {{if eq .Progress.Status "exhausted"}}
-              <form method="post" action="{{$.Prefix}}/bans/{{$.Content.Ban.Decision.ID}}/retry" class="mt-4">
-                <input type="hidden" name="revision" value="{{.DesiredRevision}}">
-                <input type="hidden" name="destination" value="{{.Destination}}">
-                <button
-                  type="submit"
-                  class="
-                    rounded-lg border border-zinc-700 px-3 py-2
-                    text-sm font-medium text-cyan-400
-                    hover:bg-zinc-800
-                  "
-                >Retry delivery</button>
-              </form>
+{{end}}
+{{if .Content.CanBan}}
+  <section id="ban-again" class="dialog-form">
+    <h2 id="ban-again-title">Ban {{.Content.Ban.Decision.IP}} again</h2>
+    {{template "review-action" .}}
+  </section>
+{{end}}
+<div class="decision-panels space-y-6">
+  {{template "current-deliveries" .}}
+  {{if .Content.Ban.Sources}}
+  <section id="sources" aria-label="Active sources">
+    <h2>Active sources</h2>
+      <div class="overflow-x-auto">
+        <table class="ban-table">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Reason</th>
+              <th>Destination</th>
+              <th>Expires</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Content.Ban.Sources}}
+              <tr>
+                <td class="capitalize">{{.Kind}}</td>
+                <td class="source-reason">{{if .Reason}}{{.Reason}}{{else}}—{{end}}</td>
+                <td>{{.Destination}}</td>
+                <td>{{fmtTime .ExpiresAt}}</td>
+              </tr>
             {{end}}
-          </article>
-        {{end}}
+          </tbody>
+        </table>
       </div>
-    {{else}}
-      <div class="px-6 py-10 sm:px-8">
-        <p class="text-sm font-medium text-zinc-200">No delivery status available</p>
-        <p class="mt-2 text-sm text-zinc-400">Destinations appear after Warden records an attempt or acknowledgement.</p>
-        <a
-          href="{{.Prefix}}/maintenance"
-          class="
-            mt-5 inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800 px-4
-            py-2.5 text-sm font-medium text-zinc-100
-            transition-all duration-150
-            hover:bg-zinc-700
-          "
-        >
-          {{template "icon-database"}}View maintenance
-        </a>
-      </div>
+  </section>
+  {{end}}
+
+  {{with .Content.Ban}}
+    {{with .Incident}}
+      <details class="incident-summary">
+        <summary><strong>Latest linked Keycloak incident</strong><span>{{.Rule}}{{with .RealmID}} · {{.}}{{end}}{{if .Threshold}} · {{.Count}} / {{.Threshold}} in {{.Window}}{{end}}</span>{{template "icon-chevron"}}</summary>
+        <dl class="keycloak-context">
+          <div><dt>Rule</dt><dd><a href="{{$.Prefix}}/incidents?rule={{.Rule | urlquery}}">{{.Rule}}</a></dd></div>
+          <div><dt>Realm</dt><dd>{{or .RealmID "—"}}</dd></div>
+          <div><dt>Client</dt><dd>{{or .ClientID "—"}}</dd></div>
+          <div><dt>User or actor ID</dt><dd>{{or .UserID "—"}}</dd></div>
+          {{if .ActorRealmID}}<div><dt>Actor realm</dt><dd>{{.ActorRealmID}}</dd></div>{{end}}
+          <div><dt>Event</dt><dd>{{if .EventType}}{{.EventType}}{{else}}{{.OperationType}} {{.ResourceType}}{{end}}</dd></div>
+          <div><dt>Rule matches</dt><dd>{{.Count}} / {{.Threshold}} in {{.Window}}</dd></div>
+          <div><dt>Detected</dt><dd>{{fmtTime .At}}</dd></div>
+          {{if .Error}}<div><dt>Event error</dt><dd>{{.Error}}</dd></div>{{end}}
+        </dl>
+      </details>
     {{end}}
+  {{end}}
+  <section id="activity" aria-labelledby="history-title">
+    <h2 id="history-title">History</h2>
+    {{if .Content.FeedUnavailable}}<p role="status">Activity is temporarily unavailable.</p>{{end}}
+    {{template "review-history" .}}
   </section>
 </div>
-
-<section
-  aria-labelledby="source-audit-heading"
-  class="
-    min-w-0 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70
-  "
->
-  <header class="border-b border-zinc-800 px-6 py-5 sm:px-8">
-    <h2 id="source-audit-heading" class="text-lg font-semibold tracking-tight text-zinc-100">Source activity</h2>
-    <p class="mt-2 text-sm leading-6 text-zinc-400">
-      Recent source additions, edits and removals, even when the effective decision revision did not change.
-    </p>
-  </header>
-  {{if .Content.Ban.SourceChanges}}
-    <div class="divide-y divide-zinc-800 px-6 sm:px-8">
-      {{range .Content.Ban.SourceChanges}}
-        <div class="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
-          <div class="min-w-0">
-            <span class="font-semibold capitalize text-zinc-200">{{.Kind}} · {{.Action}} · {{.Destination}}</span>
-            {{if .Reason}}
-              <p class="mt-1 break-words text-zinc-400">{{.Reason}}</p>
-            {{end}}
-            <p class="mt-1 text-xs text-zinc-500">Source expiry: {{fmtTime .ExpiresAt}}</p>
-          </div>
-          <span class="text-xs text-zinc-400">{{fmtTime .ChangedAt}}</span>
-        </div>
-      {{end}}
-    </div>
-  {{else}}
-    <p class="px-6 py-6 text-sm text-zinc-400 sm:px-8">No source changes recorded since the audit migration.</p>
-  {{end}}
-</section>
-
-<section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
-  <h2 class="text-lg font-semibold text-zinc-100">Decision timeline</h2>
-  <p class="mt-2 text-sm text-zinc-400">Source changes, effective decisions, expiries, delivery attempts, and explicit retries in recorded chronological order.</p>
-  <a
-    href="{{.Prefix}}/bans/{{.Content.Ban.Decision.ID}}/timeline"
-    class="
-      mt-4 inline-flex rounded-lg border border-zinc-700 px-4 py-2
-      text-sm font-medium text-cyan-400
-      hover:bg-zinc-800
-    "
-  >View decision timeline</a>
-</section>
-
-{{template "delivery-history" .}}
+<p class="break-all text-xs text-zinc-500">Decision ID: {{.Content.Ban.Decision.ID}}</p>
 {{end}}

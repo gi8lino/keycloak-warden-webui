@@ -205,6 +205,7 @@ func TestSecurityHeaders(t *testing.T) {
 
 		assert.Equal(t, http.StatusNoContent, recorder.Code)
 		assert.Contains(t, policy, "default-src 'none'")
+		assert.Contains(t, policy, "connect-src 'self'")
 		assert.Contains(t, policy, "img-src 'self'")
 		assert.NotContains(t, policy, "img-src *")
 		assert.NotContains(t, policy, "img-src https:")

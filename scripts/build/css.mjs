@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { compile } from "tailwindcss";
 
 const require = createRequire(import.meta.url);
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const templates = resolve(root, "web/templates");
 const theme = await readFile(require.resolve("tailwindcss/theme.css"), "utf8");
 const preflight = await readFile(

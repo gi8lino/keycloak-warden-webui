@@ -1,98 +1,74 @@
 {{define "incidents"}}
-<section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8">
-  <div class="flex flex-wrap items-start justify-between gap-4">
-    <div class="min-w-0">
-      <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Detection incidents</h2>
-      <p class="mt-2 max-w-3xl text-sm leading-6 text-zinc-400">Named rule threshold hits, including recording-only rules and hypothetical bans. Incidents are not proof of successful enforcement.</p>
-    </div>
-    <a
-      href="{{.Content.Cursor.Refresh}}"
-      aria-label="Refresh latest incidents"
-      title="Refresh latest incidents"
-      class="
-        inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-700
-        text-cyan-400 transition-all duration-150
-        hover:bg-zinc-800 hover:text-zinc-100
-        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400
-      "
-    >
-      {{template "icon-refresh"}}
-    </a>
-  </div>
-  <form method="get" action="{{.Prefix}}/incidents" class="mt-6 grid gap-4 sm:grid-cols-2">
-    <label class="grid gap-2 text-sm font-medium text-zinc-300" for="incident-rule">
+<section class="page-section">
+  <h2 class="sr-only">Detection incidents</h2>
+  <form class="filter-bar" method="get" action="{{.Prefix}}/incidents">
+    <label for="incident-rule">
       Rule
       <input
         id="incident-rule"
         name="rule"
         value="{{.Content.IncidentFilter.Rule}}"
         maxlength="64"
-        class="
-          w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3
-          text-sm text-zinc-100
-        "
         placeholder="brute-force"
       >
     </label>
-    <label class="grid gap-2 text-sm font-medium text-zinc-300" for="incident-kind">
+    <label for="incident-kind">
       Event kind
-      <select
-        id="incident-kind"
-        name="kind"
-        class="
-          w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3
-          text-sm text-zinc-100
-        "
-      >
+      <select id="incident-kind" name="kind">
         <option value="">All events</option>
         <option value="user" {{if eq .Content.IncidentFilter.Kind "user"}}selected{{end}}>User</option>
         <option value="admin" {{if eq .Content.IncidentFilter.Kind "admin"}}selected{{end}}>Administrative</option>
       </select>
     </label>
-    <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
-      <button
-        type="submit"
-        class="
-          inline-flex items-center justify-center rounded-lg bg-cyan-500 px-4 py-2.5
-          text-sm font-semibold text-zinc-950
-          transition-all duration-150
-          hover:bg-cyan-400
-          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300
-        "
-      >Apply filters</button>
-      <a
-        href="{{.Prefix}}/incidents"
-        class="
-          inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-4 py-2.5
-          text-sm font-medium text-zinc-300
-          transition-all duration-150
-          hover:bg-zinc-800 hover:text-zinc-100
-          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400
-        "
-      >
-        {{template "icon-filter-x"}}Clear filters
-      </a>
+    <div>
+      <button type="submit" class="icon-action" aria-label="Apply filters">{{template "icon-filter"}}</button>
+      <a href="{{.Prefix}}/incidents" class="icon-action" title="Clear filters" aria-label="Clear filters">{{template "icon-filter-x"}}</a>
     </div>
+    <a
+      href="{{.Content.Cursor.Refresh}}"
+      aria-label="Refresh latest incidents"
+      title="Refresh latest incidents"
+      class="refresh-link"
+    >
+      {{template "icon-refresh"}}
+    </a>
   </form>
 </section>
-<section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70">
+<section class="page-section">
   <div class="overflow-x-auto">
     <table class="w-full text-left text-sm">
-      <thead class="bg-zinc-800/60 text-xs text-zinc-400">
-        <tr><th scope="col" class="px-6 py-4">Incident / time</th><th scope="col" class="px-4 py-4">Rule / event</th><th scope="col" class="px-4 py-4">Aggregation</th><th scope="col" class="px-4 py-4">Ban request</th></tr>
+      <thead>
+        <tr>
+          <th scope="col">Time</th>
+          <th scope="col">Subject</th>
+          <th scope="col">Rule</th>
+          <th scope="col">Event</th>
+          <th scope="col">Ban request</th>
+          <th scope="col" class="text-right">Details</th>
+        </tr>
       </thead>
       <tbody class="divide-y divide-zinc-800">
         {{range .Content.Incidents.Items}}
           <tr>
-            <td class="px-6 py-4 text-zinc-300"><span class="break-all font-mono text-xs">{{.ID}}</span><br>{{fmtTime .At}}</td>
-            <td class="px-4 py-4 text-zinc-300">
-              <p class="font-medium text-zinc-100 break-words">{{.Rule}}</p>
-              <p>{{.EventKind}} · {{if eq .EventKind "admin"}}{{.OperationType}} {{.ResourceType}}{{else}}{{.EventType}}{{end}}</p>
-              <p class="break-words">Realm: {{.RealmID}}</p>
-              <details class="mt-2 text-xs text-zinc-400">
+            <td class="text-zinc-400 tabular-nums">{{fmtTime .At}}</td>
+            <td class="break-words"><strong>{{if .GroupKey}}{{if ne .GroupBy "ip"}}{{.GroupBy}} · {{end}}{{.GroupKey}}{{else if .IP}}{{.IP}}{{else}}—{{end}}</strong></td>
+            <td class="break-words">{{.Rule}}</td>
+            <td class="text-zinc-300">{{if eq .EventKind "admin"}}{{.OperationType}} {{.ResourceType}}{{else}}{{.EventType}}{{end}}</td>
+            <td>
+              {{if .DecisionID}}<a class="text-cyan-400" href="{{$.Prefix}}/bans/{{.DecisionID}}" title="Inspect decision (revision {{.DecisionRevision}})">{{end}}
+              {{if .BanUntil}}{{if .ObserveOnly}}Hypothetical ban{{else}}Requested ban{{end}}{{else}}No ban requested{{end}}
+              {{if .DecisionID}}</a>{{end}}
+            </td>
+            <td class="text-right">
+              <details class="incident-details text-left">
                 <summary class="cursor-pointer text-cyan-400">Event details</summary>
-                <dl class="mt-2 break-words">
-                  <dt>Source / event ID</dt><dd>{{.Source}} / {{.EventID}}</dd>
+                <dl>
+                  <dt>Rule</dt><dd>{{.Rule}}</dd>
+                  <dt>Event</dt><dd>{{.EventKind}} · {{if eq .EventKind "admin"}}{{.OperationType}} {{.ResourceType}}{{else}}{{.EventType}}{{end}}</dd>
+                  {{if .RealmID}}<dt>Realm</dt><dd>{{.RealmID}}</dd>{{end}}
+                  <dt>Incident ID</dt><dd>{{.ID}}</dd>
+                  {{if .Source}}<dt>Source</dt><dd>{{.Source}}</dd>{{end}}
+                  {{if .EventID}}<dt>Event ID</dt><dd>{{.EventID}}</dd>{{end}}
                   <dt>Event time</dt><dd>{{fmtTime .EventAt}}</dd>
                   {{if .ActorRealmID}}<dt>Actor realm</dt><dd>{{.ActorRealmID}}</dd>{{end}}
                   {{if .ClientID}}<dt>Client</dt><dd>{{.ClientID}}</dd>{{end}}
@@ -100,30 +76,30 @@
                   {{if .IP}}<dt>IP address</dt><dd>{{.IP}}</dd>{{end}}
                   {{if .ResourcePath}}<dt>Resource path</dt><dd>{{.ResourcePath}}</dd>{{end}}
                   {{if .Error}}<dt>Event error</dt><dd>{{.Error}}</dd>{{end}}
+                  {{if .GroupKey}}<dt>Grouped by {{.GroupBy}}</dt><dd>{{.GroupKey}}</dd>{{end}}
+                  {{if .IdentityRealm}}<dt>Identity realm</dt><dd>{{.IdentityRealm}}</dd>{{end}}
+                  {{if .Distinct}}<dt>Distinct</dt><dd>{{.Distinct}}</dd>{{end}}
+                  <dt>Threshold</dt><dd>{{.Count}} / {{.Threshold}}{{if .Window}} in {{.Window}}{{end}}</dd>
+                  {{if .BanUntil}}<dt>{{if .ObserveOnly}}Hypothetical ban{{else}}Requested ban{{end}} until</dt><dd>{{fmtTime .BanUntil}}</dd>{{end}}
+                  {{if .EffectiveBanUntil}}<dt>Longest request</dt><dd>{{fmtTime .EffectiveBanUntil}}</dd>{{end}}
+                  {{if .DecisionID}}<dt>Decision</dt><dd><a class="text-cyan-400" href="{{$.Prefix}}/bans/{{.DecisionID}}">Inspect decision (revision {{.DecisionRevision}})</a></dd>{{end}}
                 </dl>
               </details>
             </td>
-            <td class="px-4 py-4 text-zinc-300">
-              <p class="break-words">{{.GroupBy}} = {{.GroupKey}}</p>
-              {{if .IdentityRealm}}<p>Identity realm: {{.IdentityRealm}}</p>{{end}}
-              {{if .Distinct}}<p>Distinct: {{.Distinct}}</p>{{end}}
-              <p class="tabular-nums">{{.Count}} / {{.Threshold}} in {{.Window}}</p>
-            </td>
-            <td class="px-4 py-4 text-zinc-300">
-              {{if .BanUntil}}
-                <p>{{if .ObserveOnly}}Hypothetical ban{{else}}Requested ban{{end}}</p>
-                <p>{{fmtTime .BanUntil}}</p>
-                {{if .EffectiveBanUntil}}<p>Longest request: {{fmtTime .EffectiveBanUntil}}</p>{{end}}
-              {{else}}No ban requested{{end}}
-              {{if .DecisionID}}<a class="block text-cyan-400 underline" href="{{$.Prefix}}/bans/{{.DecisionID}}">Inspect decision (revision {{.DecisionRevision}})</a>{{end}}
-            </td>
           </tr>
         {{else}}
-          <tr><td colspan="4" class="px-6 py-4 text-zinc-400">No incidents recorded on this page.</td></tr>
+          <tr><td colspan="6" class="text-zinc-400">No incidents recorded on this page.</td></tr>
         {{end}}
       </tbody>
     </table>
   </div>
-  {{template "cursor-pagination" .Content.Cursor}}
+  <template id="incident-icon">{{template "icon-eye"}}</template>
+  <dialog id="incident-dialog" aria-labelledby="incident-title">
+    <header>
+      <h2 id="incident-title">Event details</h2>
+      <button type="button" aria-label="Close event details" autofocus>×</button>
+    </header>
+  </dialog>
+  {{template "pagination" .Content.Cursor}}
 </section>
 {{end}}

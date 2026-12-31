@@ -3,6 +3,7 @@ package web
 import (
 	"html/template"
 	"io/fs"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -16,12 +17,13 @@ func TestEmbeddedAssets(t *testing.T) {
 		t.Parallel()
 
 		templates, err := template.New("base.html").Funcs(template.FuncMap{
+			"join":           strings.Join,
 			"fmtTime":        func(any) string { return "" },
 			"newestAttempts": func(v any) any { return v },
 		}).ParseFS(Assets, "templates/*.html")
 		require.NoError(t, err, "parse embedded templates")
 
-		for _, name := range []string{"account-menu", "users", "password", "dashboard", "base.html", "maintenance", "login", "setup", "error", "not-found", "detail", "delivery-history", "delivery-status", "ban-history", "deliveries"} {
+		for _, name := range []string{"account-menu", "users", "password", "dashboard", "base.html", "configuration", "maintenance", "login", "setup", "error", "not-found", "detail", "delivery-history", "delivery-status", "ban-history", "deliveries"} {
 			assert.NotNil(t, templates.Lookup(name))
 		}
 	})

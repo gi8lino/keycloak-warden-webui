@@ -40,6 +40,14 @@ test("local password login, rejection, and logout", async ({ lab, page }) => {
   await lab.start("local");
   await setup(page, lab.url);
   await expectFounder(page, lab.url);
+  const add = page.getByRole("link", { name: "New user" });
+  await expect(add).toBeVisible();
+  await add.click();
+  const dialog = page.getByRole("dialog", { name: "New user" });
+  await expect(dialog.getByLabel("Username")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(add).toBeFocused();
   await page.locator("summary:visible").filter({ hasText: "founder" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.goto(lab.url + "/admin/users");
@@ -104,9 +112,7 @@ test("trusted proxy requires the linked identity and administrator group", async
   await expect(
     identities.getByRole("row", { name: /upstream-user/ }),
   ).toContainText("founder");
-  await expect(
-    page.getByRole("region", { name: "Add local administrator" }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "New user" })).toBeVisible();
   const pendingRow = pending.getByRole("row", { name: /unknown/ });
   await pendingRow
     .getByRole("textbox", { name: "New account for unknown" })
@@ -221,9 +227,7 @@ test("proxy automatic registration and independent recovery login", async ({
   await page.getByLabel("Password").fill(localPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expectFounder(page, lab.url, "Trusted proxy authentication");
-  await expect(
-    page.getByRole("region", { name: "Add local administrator" }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "New user" })).toBeVisible();
   await expect(
     page.getByText("Automatic registration: Enabled", { exact: false }),
   ).toBeVisible();

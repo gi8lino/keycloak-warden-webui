@@ -1,51 +1,8 @@
 package endpoint
 
 import (
-	"context"
-	"log/slog"
 	"net/http"
-
-	"github.com/gi8lino/keycloak-warden/pkg/model"
 )
-
-// Maintenance displays housekeeping controls and the optional worker status.
-func Maintenance(api API, pages *Pages) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		user := currentUser(r)
-
-		status, err := api.MaintenanceStatus(r.Context())
-		if err != nil {
-			pages.fail(r, w, user, err)
-			return
-		}
-
-		workerView, workerMessage := workerStatus(r.Context(), api, pages.logger)
-		notice := maintenanceNotice(r.URL.Query().Get("done"))
-
-		pages.render(r, w, http.StatusOK, pageData{
-			Title:  "Database maintenance",
-			Page:   "maintenance",
-			User:   user.Name,
-			Notice: notice,
-			Content: maintenanceView{
-				Maintenance:        status,
-				Workers:            workerView,
-				WorkersUnavailable: workerMessage,
-			},
-		})
-	}
-}
-
-// workerStatus retrieves the worker snapshot and handles unavailable endpoints.
-func workerStatus(ctx context.Context, api API, logger *slog.Logger) (*model.Workers, string) {
-	status, err := api.WorkerStatus(ctx)
-	if err != nil {
-		logger.Warn("worker status unavailable", "event", "worker_status_unavailable", "error", err)
-		return nil, "Worker status is temporarily unavailable."
-	}
-
-	return &status, ""
-}
 
 // maintenanceNotice returns the success message for a completed maintenance operation.
 func maintenanceNotice(operation string) string {
@@ -60,9 +17,10 @@ func maintenanceNotice(operation string) string {
 }
 
 // RunMaintenance triggers one of Warden's two supported housekeeping operations.
-func RunMaintenance(api API, pages *Pages) http.HandlerFunc {
+func RunMaintenance(api maintenanceWriter, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		operation := r.PathValue("operation")
+
 		var action administrativeAction
 		var run func() error
 
@@ -90,6 +48,6 @@ func RunMaintenance(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		pages.redirect(w, r, "/maintenance?done="+operation)
+		pages.redirect(w, r, "/system/maintenance?done="+operation)
 	}
 }

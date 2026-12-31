@@ -17,24 +17,32 @@ See the [screenshot gallery](screenshots.md) for examples of the worker and main
 
 ## Background workers
 
-The **Database maintenance** page reports three independent Warden workers:
+The **System** page reports three independent Warden workers. Open **Deliveries → Overview** and expand the enforcement or notification queue to inspect counts and timing.
 
 - **Enforcement:** ban expiry, current-revision pending/retrying/exhausted delivery counts, active bans, next deadline and last attempt.
 - **Notifications:** occurrence delivery lifecycle (or not configured), retained delivered/pending/retrying/exhausted counts, next deadline and last attempt.
 - **Maintenance:** process state, schedule and last successful prune/optimize tasks.
 
-This is a read-only snapshot from Warden's authenticated `GET /workers` endpoint. A temporary failure retrieving the worker snapshot does not disable maintenance operations. Counts are not proof of remote firewall enforcement.
+The Web UI reads worker status, destination health and maintenance schedules from `GET /system`. Delivery counts do not confirm that a firewall applied a change.
+
+## Read-only configuration
+
+Open **Administration → Configuration** to check whether Warden enforces bans or only observes events. **Detection rules** shows the enabled rules, including built-in defaults and overrides. Each row lists the matching events, grouping key, threshold, counting window, ban duration and destinations. In observe-only mode, the configured duration describes the ban the rule would request.
+
+The enforcement and notification tables show each provider and which destinations are selected by default for manual actions.
+
+Edit Warden’s YAML file to change the policy. The page omits credentials, webhook URLs and request headers.
 
 ## Database maintenance
 
-The **Database maintenance** page shows Warden's housekeeping status and can trigger two operations through the server-side administrator API:
+Under **System → Maintenance**, check **Retention** for the cleanup interval and retention periods. Expand **Run details** to compare the last attempt and last success. Select the play button beside a task and confirm with **Run now**. Warden runs one task at a time and disables both controls while it runs.
 
-- **Prune (Database cleanup):** remove expired event observations, old incidents, terminal notification deliveries, eligible historical decision and delivery records, obsolete counting cutoffs and fully resolved old decisions according to Warden's retention settings. Active bans, pending notifications and unacknowledged enforcement obligations (including exhausted releases) are protected.
-- **Optimize:** refresh SQLite query-planner statistics and, on databases configured for incremental auto-vacuum, reclaim up to 4096 free pages per optimization and request a passive WAL checkpoint. This is not a full `VACUUM`; readers can delay physical file truncation.
+- **Database cleanup** removes expired observations, old incidents, completed notification history and eligible decision records. Warden keeps active bans, pending notifications and unacknowledged enforcement work, including exhausted releases.
+- **SQLite optimization** refreshes query statistics and requests a passive WAL checkpoint. With incremental auto-vacuum enabled, it reclaims up to 4,096 free pages per run. Open readers can delay file truncation.
 
-The cleanup card displays the effective observation and history retention values reported by Warden, separately from the scheduled interval. A pruned decision is no longer inspectable; a later ban of the same IP receives a new decision ID. Warden reports per-table deletion counts in its structured logs, not in the maintenance status response. These operations require a Warden server with the corresponding retention and compaction support; Web UI does not implement or schedule them itself.
+Check Warden’s logs for deletion counts by table. After cleanup removes a resolved decision, a new ban on that IP gets a new decision ID. Both tasks leave Web UI accounts and sessions untouched.
 
-New Warden databases enable incremental auto-vacuum. Existing Warden databases may require a one-time offline conversion; follow Warden's operations documentation before attempting it. The Web UI maintenance buttons do not modify its separate accounts and sessions database.
+New Warden databases use incremental auto-vacuum. Check Warden’s operations guide before converting an older database offline.
 
 ## Persistent state and backups
 

@@ -12,7 +12,12 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
     state: "unbanned",
   };
   const deliveries = [
-    { destination: "slack", desiredRevision: 3, state: "unbanned", acknowledgedRevision: 2 },
+    {
+      destination: "slack",
+      desiredRevision: 3,
+      state: "unbanned",
+      acknowledgedRevision: 2,
+    },
   ];
   const currentDeliveries = [
     {
@@ -97,86 +102,66 @@ test("decision delivery history shows attempts and navigates pinned pages", asyn
   await page.getByLabel("Confirm password").fill(localPassword);
   await page.getByRole("button", { name: "Create administrator" }).click();
   await expect(
-    page.getByRole("heading", { name: "Active bans", exact: true }),
+    page.getByRole("heading", { name: "Bans", exact: true }),
   ).toBeVisible();
 
   await page.goto(lab.url + "/bans/018f1234-5678-7000-8000-000000000104");
   const history = page.locator("#delivery-history");
+  await expect(page.getByRole("heading", { name: "History", exact: true })).toBeVisible();
+  await expect(history).toBeVisible();
+  await expect(history.getByRole("table")).toHaveCount(0);
+
   const current = page.locator("#current-deliveries");
-  const unacknowledged = current.locator(
-    '[data-delivery-destination="other"]',
-  );
+  const unacknowledged = current.locator('[data-delivery-destination="other"]');
   await expect(
     page.getByRole("region", { name: "Decision summary" }),
-  ).toContainText("Revision 3");
-  await expect(
-    page.getByRole("heading", { name: "Active sources", exact: true }),
-  ).toBeVisible();
-  await expect(
-    current.getByRole("heading", { name: "Current delivery", exact: true }),
-  ).toBeVisible();
-  const sourcesPanel = page.getByRole("region", { name: "Active sources" });
-  const desktopSources = await sourcesPanel.boundingBox();
-  const desktopCurrent = await current.boundingBox();
-  expect(desktopSources).not.toBeNull();
-  expect(desktopCurrent).not.toBeNull();
-  expect(Math.abs(desktopSources.y - desktopCurrent.y)).toBeLessThan(5);
+  ).toContainText(/Revision\s*3/);
+  await expect(page.locator("#sources")).toHaveCount(0);
   await expect(unacknowledged).toContainText("exhausted");
-  await expect(unacknowledged).toContainText("—");
-  await expect(
-    current.locator('[data-delivery-destination="slack"]'),
-  ).toContainText("retrying");
-  const destinationFont = await unacknowledged
-    .locator("h3")
-    .evaluate((node) => getComputedStyle(node).fontFamily);
-  const headingFont = await current
-    .locator("h2")
-    .evaluate((node) => getComputedStyle(node).fontFamily);
-  expect(destinationFont).toBe(headingFont);
-  await expect(
-    history.getByRole("heading", { name: "Delivery history", exact: true }),
-  ).toBeVisible();
-  await expect(
-    history.getByRole("list", { name: "Delivery history timeline" }),
-  ).toBeVisible();
-  await expect(history.getByText("retrying", { exact: true })).toBeVisible();
-  await expect(history.getByText("exhausted", { exact: true })).toBeVisible();
-  await expect(history.locator("details[open]").first()).toContainText(
-    "Attempt 2",
-  );
-  await history.getByText("Failure details", { exact: true }).first().click();
-  await expect(history).toContainText("<script>unsafe()</script>");
-  expect(await history.locator("script").count()).toBe(0);
+  await expect(current.getByRole("button", { name: "Retry release" })).toBeVisible();
+  const slack = current.locator('[data-delivery-destination="slack"]');
+  await expect(slack.locator(".attempt-count")).toHaveText("2");
+  await slack.locator("summary").click();
+  await slack.getByRole("link", { name: "View delivery history" }).click();
+  const filter = page.getByLabel("Filter history by destination");
+  await expect(filter).toHaveValue("slack");
+  await expect(history.getByText("exhausted")).toBeHidden();
+  await expect(history.getByText("retrying")).toBeVisible();
+  await filter.selectOption("");
+  await expect(history.getByText("exhausted")).toBeVisible();
+
+  const attempts = history.locator('[data-history-target="slack"]');
+  await attempts.locator("summary").click();
+  await expect(attempts.getByRole("listitem").first()).toContainText("Attempt 2");
+  await expect(attempts).toContainText("<script>unsafe()</script>");
+  await expect(attempts.locator("script")).toHaveCount(0);
+  await attempts.locator("summary").press("Enter");
+  await expect(attempts.locator(".attempt-body")).toBeHidden();
   await page.screenshot({ path: "build/delivery-history-desktop.png" });
 
-  await history.getByRole("link", { name: "Older history" }).click();
-  await expect(page).toHaveURL(/history-page=2&history-through-revision=3/);
+  await history.getByRole("link", { name: "Next page" }).click();
+  await expect(page).toHaveURL(/delivery-page=2&through=3/);
   await expect(history).toContainText("Revision 2");
   // Historical pagination must not replace the latest current delivery state.
   await expect(unacknowledged).toContainText("exhausted");
   await expect(history).toContainText(
     "Older attempts in this group were omitted",
   );
-  await expect(
-    history.getByRole("link", { name: "Older history" }),
-  ).toHaveCount(0);
+  await expect(history.getByRole("link", { name: "Next page" })).toHaveCount(0);
   expect(lab.historyRequests).toContain(
     "?history-page=2&history-through-revision=3",
   );
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const mobileSources = await sourcesPanel.boundingBox();
-  const mobileCurrent = await current.boundingBox();
-  expect(mobileSources).not.toBeNull();
-  expect(mobileCurrent).not.toBeNull();
-  expect(mobileCurrent.y).toBeGreaterThan(mobileSources.y);
-  await history.getByRole("link", { name: "Newer history" }).click();
+  await expect(history).toBeVisible();
+  await expect(current).toBeVisible();
+  await history.getByRole("link", { name: "Previous page" }).click();
   await expect(history).toContainText("Revision 3");
   await history
     .getByRole("link", { name: "Refresh latest delivery history" })
     .click();
   await expect(page).toHaveURL(
-    /\/bans\/018f1234-5678-7000-8000-000000000104#delivery-history$/,
+    /\/bans\/018f1234-5678-7000-8000-000000000104\?delivery-page=1#delivery-history$/,
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,

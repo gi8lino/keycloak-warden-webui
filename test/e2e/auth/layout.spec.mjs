@@ -64,24 +64,15 @@ test("fixed shell, version footer, and custom 404", async ({ lab, page }) => {
 async function checkPageStart(page, url, title, cardTitle) {
   expect((await page.goto(url)).status()).toBe(200);
   const heading = page.locator("#page-heading h1");
-  const description = page.locator("#page-heading header p");
   const card = page.locator("#page-content > :first-child");
-  const cardHeading = card.locator("h2").first();
   await expect(heading).toHaveText(title);
-  await expect(description).not.toBeEmpty();
-  await expect(card).toHaveJSProperty("tagName", "SECTION");
-  await expect(card).toHaveCSS("border-top-width", "1px");
-  await expect(cardHeading).toHaveText(cardTitle);
+  if (cardTitle) await expect(page.locator("#page-content h2").first()).toHaveText(cardTitle);
+  else await expect(card).toHaveAccessibleName("Bans");
 
   const titleBox = await heading.boundingBox();
-  const descriptionBox = await description.boundingBox();
   const cardBox = await card.boundingBox();
-  const cardHeadingBox = await cardHeading.boundingBox();
   expect(cardBox.x).toBe(titleBox.x);
-  expect(descriptionBox.x).toBe(titleBox.x);
-  expect(cardBox.y - descriptionBox.y - descriptionBox.height).toBe(16);
-  expect(cardHeadingBox.x - cardBox.x).toBe(33);
-  expect(cardHeadingBox.y - cardBox.y).toBe(33);
+  expect(cardBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
   return { titleX: titleBox.x, titleY: titleBox.y, cardY: cardBox.y };
 }
 
@@ -114,18 +105,7 @@ test("operations pages share the same heading and first card", async ({
   await page.getByLabel("Confirm password").fill(localPassword);
   await page.getByRole("button", { name: "Create administrator" }).click();
 
-  const baseline = await checkPageStart(
-    page,
-    lab.url + "/",
-    "Active bans",
-    "Current bans",
-  );
-  await expect(
-    page
-      .locator("#page-content > section")
-      .first()
-      .getByRole("link", { name: "View incidents" }),
-  ).toHaveAttribute("href", "/incidents");
+  const baseline = await checkPageStart(page, lab.url + "/", "Bans", null);
   expect(
     await checkPageStart(
       page,
@@ -139,7 +119,7 @@ test("operations pages share the same heading and first card", async ({
       page,
       lab.url + "/deliveries",
       "Enforcement",
-      "Destination health",
+      "Deliveries",
     ),
   ).toEqual(baseline);
   expect(
@@ -161,8 +141,8 @@ test("operations pages share the same heading and first card", async ({
   expect(
     await checkPageStart(
       page,
-      lab.url + "/maintenance",
-      "Database maintenance",
+      lab.url + "/system",
+      "System",
       "Background workers",
     ),
   ).toEqual(baseline);
@@ -180,7 +160,7 @@ test("operations pages share the same heading and first card", async ({
     await checkPageStart(
       page,
       lab.url + "/admin/users",
-      "User administration",
+      "Users",
       "Administrators",
     ),
   ).toEqual(baseline);

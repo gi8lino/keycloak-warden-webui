@@ -1,21 +1,16 @@
 {{define "notification-attempts"}}
-<section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70">
-  <header class="border-b border-zinc-800 p-6 sm:p-8">
+<section class="page-section">
+  <header class="section-heading">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h2 class="text-lg font-semibold tracking-tight text-zinc-100">Delivery <span class="break-all font-mono text-sm">{{.Content.NotificationID}}</span></h2>
-        <p class="mt-2 text-sm leading-6 text-zinc-400">Recorded sends, including attempts from previous retry cycles. Older migrated deliveries may not have complete attempt history.</p>
+        <p class="mt-2 text-sm leading-6 text-zinc-400">Older deliveries may have incomplete retry history.</p>
       </div>
       <a
         href="{{.Content.Cursor.Refresh}}"
         aria-label="Refresh latest notification attempts"
         title="Refresh latest notification attempts"
-        class="
-          inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-700
-          text-cyan-400 transition-all duration-150
-          hover:bg-zinc-800 hover:text-zinc-100
-          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400
-        "
+        class="refresh-link"
       >
         {{template "icon-refresh"}}
       </a>
@@ -26,16 +21,16 @@
   </header>
   <div class="overflow-x-auto">
     <table class="w-full text-left text-sm">
-      <thead class="bg-zinc-800/60 text-xs text-zinc-400"><tr><th scope="col" class="px-6 py-4">Attempt</th><th scope="col" class="px-4 py-4">Completed</th><th scope="col" class="px-4 py-4">Outcome</th><th scope="col" class="px-4 py-4">Error</th></tr></thead>
+      <thead><tr><th scope="col">Attempt</th><th scope="col">Completed</th><th scope="col">Outcome</th><th scope="col">Error</th></tr></thead>
       <tbody class="divide-y divide-zinc-800">
         {{range .Content.NotificationAttempts.Items}}
-          <tr><td class="px-6 py-4 text-zinc-300">{{.Number}}</td><td class="px-4 py-4 text-zinc-300">{{fmtTime .CompletedAt}}</td><td class="px-4 py-4 text-zinc-300">{{if .Error}}Failed{{else}}Acknowledged{{end}}</td><td class="px-4 py-4 break-words text-zinc-300">{{if .Error}}{{.Error}}{{else}}—{{end}}</td></tr>
+          <tr><td class="text-zinc-300">{{.Number}}</td><td class="text-zinc-300">{{fmtTime .CompletedAt}}</td><td class="text-zinc-300">{{if .Error}}Failed{{else}}Acknowledged{{end}}</td><td class="break-words text-zinc-300">{{if .Error}}{{.Error}}{{else}}—{{end}}</td></tr>
         {{else}}
-          <tr><td colspan="4" class="px-6 py-4 text-zinc-400">No completed sends recorded on this page.</td></tr>
+          <tr><td colspan="4" class="text-zinc-400">No completed sends recorded on this page.</td></tr>
         {{end}}
       </tbody>
     </table>
   </div>
-  {{template "cursor-pagination" .Content.Cursor}}
+  {{template "pagination" .Content.Cursor}}
 </section>
 {{end}}

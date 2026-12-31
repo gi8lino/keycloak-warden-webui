@@ -8,11 +8,17 @@ const next = "2026-11-24T12:00:30Z";
 const expiresAt = "2026-11-24T13:00:00Z";
 const startedAt = "2026-11-24T08:00:00Z";
 const automatic = {
-  kind: "automatic", destination: "edge",
+  kind: "automatic",
+  destination: "edge",
   expiresAt: "2026-11-24T12:12:00Z",
   reason: "brute-force",
 };
-const manual = { kind: "manual", destination: "edge", expiresAt, reason: "Security investigation" };
+const manual = {
+  kind: "manual",
+  destination: "edge",
+  expiresAt,
+  reason: "Security investigation",
+};
 const firewallSource = {
   kind: "manual",
   destination: "firewall",
@@ -53,6 +59,65 @@ export function populate(lab) {
     state: "unbanned",
     expiresAt: "0001-01-01T00:00:00Z",
   };
+  const context = {
+    rule: "brute-force",
+    realmId: "hq",
+    clientId: "portal",
+    userId: "demo-42",
+    eventType: "LOGIN_ERROR",
+    count: 5,
+    threshold: 5,
+    window: "1m",
+    at,
+  };
+  const summary = {
+    decision,
+    state: "active",
+    enforcement: "exhausted",
+    incident: context,
+    reason: manual.reason,
+  };
+  lab.managementReads.set("/bans?page=1&state=overview", {
+    items: [
+      {
+        decision,
+        reason: manual.reason,
+        rule: context.rule,
+        realmId: context.realmId,
+        state: "active",
+        enforcement: "exhausted",
+      },
+      {
+        decision: second,
+        state: "active",
+        enforcement: "delivered",
+        reason: "Repeated login failures",
+      },
+    ],
+    page: 1,
+  });
+
+  const activity = {
+    page: 1,
+    items: [
+      {
+        at: last,
+        kind: "attempt",
+        action: "failed",
+        destination: "firewall",
+        detail: "Service unavailable",
+        revision: 3,
+        attempt: 3,
+      },
+      {
+        at,
+        kind: "incident",
+        action: "brute-force",
+        detail: "LOGIN_ERROR · hq",
+      },
+    ],
+  };
+  lab.managementReads.set("/bans/" + decisionID + "/activity?page=1", activity);
   const delivered = {
     destination: "edge",
     revision: 3,
@@ -82,8 +147,20 @@ export function populate(lab) {
     decision,
     sources: [automatic, manual, firewallSource],
     deliveries: [
-      { destination: "edge", desiredRevision: 3, state: "banned", expiresAt, acknowledgedRevision: 3 },
-      { destination: "firewall", desiredRevision: 2, state: "banned", expiresAt: firewallSource.expiresAt, acknowledgedRevision: 0 },
+      {
+        destination: "edge",
+        desiredRevision: 3,
+        state: "banned",
+        expiresAt,
+        acknowledgedRevision: 3,
+      },
+      {
+        destination: "firewall",
+        desiredRevision: 2,
+        state: "banned",
+        expiresAt: firewallSource.expiresAt,
+        acknowledgedRevision: 0,
+      },
     ],
     currentDeliveries: [delivered, retrying],
     deliveryHistory: [delivered, retrying],
@@ -96,20 +173,49 @@ export function populate(lab) {
       decision: second,
       sources: [manual, { ...firewallSource, expiresAt }],
       deliveries: [
-        { destination: "edge", desiredRevision: 1, state: "banned", expiresAt, acknowledgedRevision: 1 },
-        { destination: "firewall", desiredRevision: 1, state: "banned", expiresAt, acknowledgedRevision: 0 },
+        {
+          destination: "edge",
+          desiredRevision: 1,
+          state: "banned",
+          expiresAt,
+          acknowledgedRevision: 1,
+        },
+        {
+          destination: "firewall",
+          desiredRevision: 1,
+          state: "banned",
+          expiresAt,
+          acknowledgedRevision: 0,
+        },
       ],
     },
   ]);
+  lab.managementReads.set("/bans/" + decisionID, { ...record, ...summary });
+  lab.managementReads.set("/reviews/" + decisionID + "?page=1", {
+    ban: { ...record, ...summary },
+    timeline: activity,
+  });
   lab.setHistoryPages([record]);
 
   lab.setDecisionRevisions({
     page: 1,
     items: [
       revision(released, "release", at, []),
-      revision(decision, "manual", "2026-11-24T11:59:00Z", [automatic, manual, firewallSource]),
-      revision({ ...decision, revision: 2, expiresAt: firewallSource.expiresAt }, "manual", "2026-11-24T11:58:30Z", [automatic, firewallSource]),
-      revision(second, "manual", "2026-11-24T11:58:00Z", [manual, { ...firewallSource, expiresAt }]),
+      revision(decision, "manual", "2026-11-24T11:59:00Z", [
+        automatic,
+        manual,
+        firewallSource,
+      ]),
+      revision(
+        { ...decision, revision: 2, expiresAt: firewallSource.expiresAt },
+        "manual",
+        "2026-11-24T11:58:30Z",
+        [automatic, firewallSource],
+      ),
+      revision(second, "manual", "2026-11-24T11:58:00Z", [
+        manual,
+        { ...firewallSource, expiresAt },
+      ]),
       revision(
         { ...decision, revision: 1, expiresAt: automatic.expiresAt },
         "automatic",
@@ -150,7 +256,13 @@ export function populate(lab) {
       overview(released, "firewall", "delivered", 2, 1),
       overview(decision, "edge", "delivered", 3, 1),
       {
-        ...overview({ ...decision, revision: 2, expiresAt: firewallSource.expiresAt }, "firewall", "retrying", 0, 1),
+        ...overview(
+          { ...decision, revision: 2, expiresAt: firewallSource.expiresAt },
+          "firewall",
+          "retrying",
+          0,
+          1,
+        ),
         nextAttemptAt: next,
         lastError: retrying.attempts[0].error,
       },

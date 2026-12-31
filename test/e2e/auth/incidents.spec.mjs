@@ -50,11 +50,23 @@ test("security incidents use the new API and cursor pagination", async ({
   await page.locator("#setup-password").fill(localPassword);
   await page.getByLabel("Confirm password").fill(localPassword);
   await page.getByRole("button", { name: "Create administrator" }).click();
-  await page.getByRole("link", { name: "View incidents" }).click();
+  await page.goto(lab.url + "/incidents");
   await expect(
     page.getByText("Hypothetical ban", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Older results" }).click();
+  const trigger = page.getByRole("button", { name: "Event details" });
+  await expect(page.locator("tbody")).not.toContainText("Threshold");
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Event details" });
+  await expect(dialog).toContainText("LOGIN_ERROR");
+  await expect(dialog).toContainText("5 / 5");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await page.getByText("brute-force", { exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close event details" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("link", { name: "Next page" }).click();
   await expect(page.getByText("admin-audit")).toBeVisible();
   await expect(
     page.getByText("No ban requested", { exact: true }),
@@ -63,7 +75,7 @@ test("security incidents use the new API and cursor pagination", async ({
     "",
     "?before-id=018f1234-5678-7000-8000-000000000042",
   ]);
-  await page.goto(lab.url + "/observations");
+  await page.goto(lab.url + "/incidents");
   await expect(
     page.getByRole("heading", { name: "Incidents", level: 1 }),
   ).toBeVisible();

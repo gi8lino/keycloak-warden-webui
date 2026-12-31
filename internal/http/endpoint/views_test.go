@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	appkitauth "github.com/containeroo/appkit/auth"
+	"github.com/gi8lino/keycloak-warden/pkg/model"
 	"github.com/gi8lino/warden-webui/web"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,7 +18,7 @@ func TestPageViewRendering(t *testing.T) {
 	t.Run("dashboard", func(t *testing.T) {
 		t.Parallel()
 
-		assertPageViewRenders(t, "dashboard", dashboardView{}, "0 on this page")
+		assertPageViewRenders(t, "dashboard", dashboardView{}, "No records match")
 	})
 
 	t.Run("detail", func(t *testing.T) {
@@ -36,12 +37,6 @@ func TestPageViewRendering(t *testing.T) {
 		t.Parallel()
 
 		assertPageViewRenders(t, "deliveries", deliveriesView{}, "No current enforcement delivery entries match these filters.")
-	})
-
-	t.Run("timeline", func(t *testing.T) {
-		t.Parallel()
-
-		assertPageViewRenders(t, "timeline", timelineView{}, "No recorded activity on this page.")
 	})
 
 	t.Run("incidents", func(t *testing.T) {
@@ -65,7 +60,7 @@ func TestPageViewRendering(t *testing.T) {
 	t.Run("maintenance", func(t *testing.T) {
 		t.Parallel()
 
-		assertPageViewRenders(t, "maintenance", maintenanceView{WorkersUnavailable: "workers unavailable"}, "workers unavailable")
+		assertPageViewRenders(t, "maintenance", model.SystemStatus{}, "Scheduled tasks")
 	})
 
 	t.Run("users", func(t *testing.T) {

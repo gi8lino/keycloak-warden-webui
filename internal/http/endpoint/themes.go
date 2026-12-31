@@ -43,7 +43,16 @@ func (p *Pages) SaveTheme(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p.redirect(w, r, "/preferences")
+	destination := "/preferences"
+	switch r.PostForm.Get("return-page") {
+	case "dashboard":
+		destination = "/"
+	case "detail":
+		if id := r.PostForm.Get("decision"); validID(id) {
+			destination = "/bans/" + id
+		}
+	}
+	p.redirect(w, r, destination)
 }
 
 // ThemeStylesheet serves only validated catalog colors under the existing same-origin style policy.

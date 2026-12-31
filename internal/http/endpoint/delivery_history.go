@@ -14,50 +14,78 @@ import (
 
 const (
 	// historyPageParam names the delivery-history page selector.
-	historyPageParam = "history-page"
+	historyPageParam = "delivery-page"
 	// historyThroughRevisionParam pins history to a stable decision revision.
-	historyThroughRevisionParam = "history-through-revision"
+	historyThroughRevisionParam = "through"
 )
 
 // deliveryHistoryView separates current delivery progress from paginated history.
 type deliveryHistoryView struct {
-	// Page identifies the currently displayed history page.
-	Page int
-	// Previous links to the preceding page within the same revision boundary.
-	Previous string
-	// Next links to the next older page within the same revision boundary.
-	Next string
+	pagination
 	// Latest refreshes history without retaining an old revision boundary.
 	Latest string
+	// Delivered counts confirmed current destinations.
+	Delivered int
 	// Current combines known destinations and their latest delivery progress.
 	Current []deliveryDestinationView
-	// Entries are the selected historical groups, independent of the current decision.
-	Entries []model.Delivery
+	// Rows groups the page's deliveries by revision, newest first.
+	Rows []deliveryRevision
+}
+
+// deliveryRevision keeps each destination's desired state and attempts together.
+type deliveryRevision struct {
+	// Number identifies the revision within this decision.
+	Number int64
+	// Deliveries indexes the destinations affected by this revision.
+	Deliveries map[string]model.Delivery
+}
+
+// deliveryRows groups deliveries in Warden's newest-first revision order.
+func deliveryRows(entries []model.Delivery) []deliveryRevision {
+	var rows []deliveryRevision
+	for _, entry := range entries {
+		if len(rows) == 0 || rows[len(rows)-1].Number != entry.Revision {
+			rows = append(rows, deliveryRevision{
+				Number:     entry.Revision,
+				Deliveries: make(map[string]model.Delivery),
+			})
+		}
+
+		rows[len(rows)-1].Deliveries[entry.Destination] = entry
+	}
+
+	return rows
 }
 
 // parseHistoryQuery validates the supported pagination selectors before contacting Warden.
-func parseHistoryQuery(raw string) (page int, through int64, err error) {
-	values, err := parseQueryParams(raw, historyPageParam, historyThroughRevisionParam)
+func parseHistoryQuery(raw string) (page int, through int64, activity int, err error) {
+	values, err := parseQueryParams(raw, historyPageParam, historyThroughRevisionParam, overviewPageParam)
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
 
 	page = 1
 	if entries, exists := values[historyPageParam]; exists {
 		page, err = strconv.Atoi(entries[0])
 		if err != nil || page < 1 {
-			return 0, 0, errors.New("invalid history page")
+			return 0, 0, 0, errors.New("invalid history page")
 		}
 	}
 
 	if entries, exists := values[historyThroughRevisionParam]; exists {
 		through, err = strconv.ParseInt(entries[0], 10, 64)
 		if err != nil || through < 1 {
-			return 0, 0, errors.New("invalid history revision")
+			return 0, 0, 0, errors.New("invalid history revision")
 		}
 	}
 
-	return page, through, nil
+	if values.Has(overviewPageParam) {
+		activity, err = strconv.Atoi(values.Get(overviewPageParam))
+		if err != nil || activity < 1 {
+			return 0, 0, 0, errors.New("invalid activity page")
+		}
+	}
+	return page, through, activity, nil
 }
 
 // historyView builds prefix-aware links while keeping the traversal's revision boundary stable.
@@ -65,37 +93,55 @@ func historyView(
 	prefix, id string,
 	page int,
 	through int64,
-	next int,
+	next, activity int,
 	current []deliveryDestinationView,
 	entries []model.Delivery,
 ) deliveryHistoryView {
 	path := prefix + "/bans/" + url.PathEscape(id)
+	link := func(n int) string {
+		return historyPageURL(path, n, through, activity) + "#delivery-history"
+	}
+
+	rows := deliveryRows(entries)
+
 	view := deliveryHistoryView{
-		Page:    page,
-		Latest:  path + "#delivery-history",
-		Current: current,
-		Entries: entries,
+		pagination: pageLinks(page, next, link),
+		Latest:     historyPageURL(path, 1, 0, activity) + "#delivery-history",
+		Current:    current,
+		Rows:       rows,
+	}
+	byTarget := make(map[string]*deliveryDestinationView, len(current))
+	for i := range current {
+		target := &current[i]
+		byTarget[target.Destination] = target
+		if target.Progress.Status == model.DeliveryDelivered {
+			view.Delivered++
+		}
 	}
 
-	if page > 1 {
-		view.Previous = historyPageURL(path, page-1, through)
+	for _, entry := range entries {
+		target := byTarget[entry.Destination]
+		if target == nil || target.DesiredRevision != entry.Revision || target.Progress.Status != entry.Status {
+			continue
+		}
+		target.recordAttempts(entry)
 	}
-
-	if next > 0 {
-		view.Next = historyPageURL(path, next, through)
-	}
-
 	return view
 }
 
 // historyPageURL encodes selectors without interpolating unchecked query strings into links.
-func historyPageURL(path string, page int, through int64) string {
-	query := url.Values{historyPageParam: {strconv.Itoa(page)}}
+func historyPageURL(path string, page int, through int64, activity int) string {
+	query := url.Values{}
+	query.Set(historyPageParam, strconv.Itoa(page))
+
+	if activity > 0 {
+		query.Set(overviewPageParam, strconv.Itoa(activity))
+	}
 	if through > 0 {
 		query.Set(historyThroughRevisionParam, strconv.FormatInt(through, 10))
 	}
 
-	return path + "?" + query.Encode() + "#delivery-history"
+	return path + "?" + query.Encode()
 }
 
 // deliveryStatusView keeps typed delivery progress separate from missing history.
@@ -121,6 +167,12 @@ type deliveryDestinationView struct {
 	AcknowledgedRevision int64
 	// HasAcknowledgement distinguishes a missing acknowledgement from revision zero.
 	HasAcknowledgement bool
+	// LastAttempt is the latest known completion for the desired revision.
+	LastAttempt *time.Time
+	// Attempts is absent when the current revision is outside the history page.
+	Attempts *int64
+	// NextAttempt is the scheduled retry time, if any.
+	NextAttempt *time.Time
 	// Progress reports current delivery state only when supported by Warden's data.
 	Progress deliveryStatusView
 }
@@ -170,6 +222,11 @@ func currentDeliveryViews(record model.Record) []deliveryDestinationView {
 		view.Destination = entry.Destination
 		view.DesiredRevision = entry.Revision
 		view.State = entry.DesiredState
+		view.LastAttempt = entry.AcknowledgedAt
+		view.NextAttempt = entry.NextAttemptAt
+		if entry.Attempts != nil {
+			view.recordAttempts(entry)
+		}
 		view.ExpiresAt = entry.ExpiresAt
 		view.Progress = deliveryStatusView{
 			Status: entry.Status,
@@ -197,4 +254,17 @@ func newestAttempts(attempts []model.DeliveryAttempt) []model.DeliveryAttempt {
 	slices.Reverse(result)
 
 	return result
+}
+
+// recordAttempts uses the last attempt number because the API may omit older attempts.
+func (v *deliveryDestinationView) recordAttempts(delivery model.Delivery) {
+	if len(delivery.Attempts) == 0 {
+		if delivery.Status == model.DeliveryPending {
+			v.Attempts = new(int64)
+		}
+		return
+	}
+	last := delivery.Attempts[len(delivery.Attempts)-1]
+	v.Attempts = &last.Number
+	v.LastAttempt = &last.At
 }

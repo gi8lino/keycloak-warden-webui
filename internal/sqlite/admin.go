@@ -51,7 +51,8 @@ ON CONFLICT (id) DO NOTHING
 	}
 
 	if _, err := tx.ExecContext(ctx, `
-INSERT INTO local_credentials (username, password_hash) VALUES (?, ?)
+INSERT INTO local_credentials (username, password_hash)
+VALUES (?, ?)
 `, username, passwordHash); err != nil {
 		return err
 	}
@@ -67,7 +68,7 @@ SELECT password_hash
 FROM local_credentials
 JOIN local_users USING (username)
 WHERE username = ?
-  AND enabled = 1
+    AND enabled = 1
 `, username).Scan(&hash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", accounts.ErrNotFound
@@ -89,8 +90,13 @@ func (s *Store) ChangePassword(ctx context.Context, username, previousHash, pass
 UPDATE local_credentials
 SET password_hash = ?
 WHERE username = ?
-  AND password_hash = ?
-  AND EXISTS (SELECT 1 FROM local_users u WHERE u.username = local_credentials.username AND u.enabled = 1)
+    AND password_hash = ?
+    AND EXISTS (
+        SELECT 1
+        FROM local_users u
+        WHERE u.username = local_credentials.username
+            AND u.enabled = 1
+    )
 `, passwordHash, username, previousHash)
 	if err != nil {
 		return fmt.Errorf("update password: %w", err)

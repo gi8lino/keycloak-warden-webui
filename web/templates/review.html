@@ -1,0 +1,111 @@
+{{define "review"}}
+<article data-review data-page="{{.Content.Pages.Page}}">
+  <div class="review-heading">
+    {{with .Content.Ban}}
+      <h2>{{.Decision.IP}}</h2>
+      {{template "review-status" .}}
+    {{end}}
+    {{with .Content.Recorded}}
+      <h2>{{or .IP .GroupKey .Rule}}</h2>
+      <span>{{if .ObserveOnly}}Observe only{{else if .DecisionID}}Recorded · Ban no longer retained{{else}}Recorded · No ban{{end}}</span>
+    {{end}}
+    {{with .Content.Action}}<button type="button" data-manage>{{.}}</button>{{end}}
+  </div>
+  <p role="status" data-feedback></p>
+  {{if .Content.Action}}{{template "review-action" .}}{{end}}
+  <div data-browse>
+    <div class="review-tabs" role="group" aria-label="Review sections">
+      <button type="button" data-tab="overview" aria-pressed="true">Overview</button>
+      <button type="button" data-tab="history" aria-pressed="false">History</button>
+    </div>
+    <section data-section="overview">
+      {{with .Content.Ban}}
+        <dl class="review-grid">
+          <div><dt>Revision</dt><dd>{{.Decision.Revision}}</dd></div>
+          <div><dt>Active sources</dt><dd>{{len .Sources}}</dd></div>
+          {{if eq .State "active"}}<div><dt>Expires</dt><dd>{{fmtTime .Decision.ExpiresAt}}</dd></div>{{end}}
+        </dl>
+        {{with .Incident}}{{template "evidence" .}}{{end}}
+        {{if $.Content.Targets}}<h3>Destinations</h3>{{end}}
+        {{range $.Content.Targets}}
+          <div class="review-target">
+            <div><strong>{{.Destination}}</strong> · {{if eq .State "banned"}}Ban{{else}}Release{{end}}
+              <small>Revision {{.DesiredRevision}} · {{if .HasAcknowledgement}}Acknowledged {{.AcknowledgedRevision}}{{else}}Awaiting acknowledgement{{end}}</small>
+            </div>
+            {{if .Progress.Known}}{{template "delivery-status" .Progress.Status}}{{else}}Unconfirmed{{end}}
+            {{if eq .Progress.Status "exhausted"}}
+              <form method="post" action="{{$.Prefix}}/bans/{{$.Content.Ban.Decision.ID}}/retry">
+                <input type="hidden" name="revision" value="{{.DesiredRevision}}">
+                <input type="hidden" name="destination" value="{{.Destination}}">
+                <button type="submit">Retry</button>
+              </form>
+            {{end}}
+          </div>
+        {{end}}
+        {{if .Sources}}<h3>Active sources</h3>{{end}}
+        {{range .Sources}}
+          <div class="review-target">
+            <div>{{.Destination}} · {{.Kind}}{{with .Reason}}<small>{{.}}</small>{{end}}</div>
+            <small>Until {{fmtTime .ExpiresAt}}</small>
+          </div>
+        {{end}}
+      {{end}}
+      {{with .Content.Recorded}}{{template "evidence" .}}{{end}}
+    </section>
+    {{template "review-history" .}}
+  </div>
+</article>
+{{end}}
+
+{{define "review-action"}}
+{{$release := eq .Content.Ban.State "active"}}
+<form {{if eq .Page "review"}}hidden{{end}} data-action method="post" action="{{.Prefix}}/bans{{if $release}}/{{.Content.Ban.Decision.ID}}/release{{end}}">
+  {{if $release}}
+    <fieldset>
+      <legend>Release scope</legend>
+      <label><input type="radio" name="scope" value="all" {{if not .Content.BanTargets}}checked{{end}}> All active destinations</label>
+      {{if .Content.BanTargets}}<label><input type="radio" name="scope" value="selected" checked> Selected destinations only</label>{{end}}
+    </fieldset>
+  {{else}}
+    <input type="hidden" name="ip" value="{{.Content.Ban.Decision.IP}}">
+    <label>Duration <input name="duration" value="1h" maxlength="32" required></label>
+    <label>Reason <input name="reason" required></label>
+  {{end}}
+  {{if .Content.BanTargets}}
+    <fieldset data-targets>
+      <legend>Enforcement destinations</legend>
+      {{range .Content.BanTargets}}<label><input type="checkbox" name="destinations" value="{{.Name}}" {{if .Selected}}checked{{end}}> {{.Name}}</label>{{end}}
+    </fieldset>
+  {{end}}
+  {{template "notify-choices" .Content.NotifyTargets}}
+  <div class="dialog-actions">
+    {{if eq .Page "review"}}<button type="button" data-cancel>Cancel</button>{{end}}
+    <button type="submit">{{if $release}}Confirm release{{else}}Confirm ban{{end}}</button>
+  </div>
+</form>
+{{end}}
+
+{{define "evidence"}}
+<h3>Keycloak incident</h3>
+<dl class="review-grid">
+  <div><dt>Rule</dt><dd>{{.Rule}}</dd></div>
+  {{with .RealmID}}<div><dt>Realm</dt><dd>{{.}}</dd></div>{{end}}
+  {{with .ClientID}}<div><dt>Client</dt><dd>{{.}}</dd></div>{{end}}
+  {{with .UserID}}<div><dt>User</dt><dd>{{.}}</dd></div>{{end}}
+  <div><dt>Event</dt><dd>{{if eq .EventKind "admin"}}{{.OperationType}} {{.ResourceType}}{{else}}{{.EventType}}{{end}}</dd></div>
+  {{if .Threshold}}<div><dt>Threshold</dt><dd>{{.Count}} / {{.Threshold}}{{if .Window}} in {{.Window}}{{end}}</dd></div>{{end}}
+</dl>
+{{with .Error}}<small>Error · {{.}}</small>{{end}}
+{{end}}
+
+{{define "review-status"}}
+  <span class="status {{if eq .Enforcement "delivered"}}{{if eq .State "active"}}delivered{{else}}{{.State}}{{end}}{{else}}{{or .Enforcement .State}}{{end}}">
+    {{if eq .State "recorded"}}Recorded
+    {{else if eq .Enforcement "exhausted"}}{{if eq .State "active"}}Ban delivery failed{{else}}Release delivery failed{{end}}
+    {{else if eq .Enforcement "retrying"}}{{if eq .State "active"}}Retrying ban{{else}}Retrying release{{end}}
+    {{else if eq .Enforcement "pending"}}{{if eq .State "active"}}Ban pending{{else}}Release pending{{end}}
+    {{else if eq .Enforcement "unknown"}}{{if eq .State "active"}}Ban unconfirmed{{else}}Release unconfirmed{{end}}
+    {{else if eq .State "active"}}Banned
+    {{else}}{{.State}}{{end}}
+  </span>
+{{end}}

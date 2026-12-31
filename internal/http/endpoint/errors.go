@@ -28,7 +28,7 @@ func (p *Pages) fail(r *http.Request, w http.ResponseWriter, user auth.User, err
 		Title: "Request failed",
 		Page:  "error",
 		User:  user.Name,
-		Error: upstreamErrorMessage(status),
+		Error: upstreamErrorMessage(r, status),
 	})
 }
 
@@ -46,9 +46,13 @@ func upstreamErrorStatus(err error) int {
 }
 
 // upstreamErrorMessage maps backend statuses to safe guidance owned by the Web UI.
-func upstreamErrorMessage(status int) string {
+func upstreamErrorMessage(r *http.Request, status int) string {
 	switch status {
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
+		if r.Method == http.MethodGet && r.URL.RawQuery == "" {
+			return "Warden rejected the page request. Check that Warden and the Web UI use compatible API versions."
+		}
+
 		return "Warden could not accept these values. Check your input and try again."
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return "Warden denied access to the Web UI. Ask an administrator to check the configured Warden API credentials."

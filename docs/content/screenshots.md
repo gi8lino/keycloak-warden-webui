@@ -1,5 +1,7 @@
 # Screenshots
 
+These images show the earlier navigation. See [Administration](administration.md) for the current pages.
+
 Warden Web UI in its Light and Dark themes. These screenshots are generated with Playwright against the real Web UI and an isolated mock Warden API using fictional data.
 
 See [Administration](administration.md) and [Operations](operations.md) for the corresponding workflows.
@@ -40,9 +42,9 @@ Inspect independent ban sources and current destination acknowledgements.
 
 ![Decision details in Dark theme](/assets/screenshots/dark/decision-details.png)
 
-## Delivery history
+## History by revision
 
-Review per-revision delivery attempts.
+Choose **Revisions** under **History** and expand a destination to inspect delivery attempts.
 
 **Light**
 

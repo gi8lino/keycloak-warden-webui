@@ -151,14 +151,55 @@ serve: ports ## Run Warden Web UI with assigned ports.
 		--database="$(DATABASE)" \
 		$(RUN_ARGS)
 
+# Release builds use the matching image. Unreleased clients need the same server commit.
+WARDEN_MODULE := github.com/gi8lino/keycloak-warden
+WARDEN_VERSION := $(shell awk '$$1 == "$(WARDEN_MODULE)" {print $$2}' go.mod)
+WARDEN_DEFAULT := ghcr.io/gi8lino/keycloak-warden:$(WARDEN_VERSION)
+ifneq ($(findstring -0.,$(WARDEN_VERSION)),)
+WARDEN_DEFAULT := warden-local:$(WARDEN_VERSION)
+endif
+export WARDEN_IMAGE ?= $(WARDEN_DEFAULT)
+export E2E_WARDEN_IMAGE ?= $(WARDEN_DEFAULT)
+
+.PHONY: warden-image
+warden-image:
+	@set -eu; \
+	context=$$(go list -m -f '{{.Dir}}' $(WARDEN_MODULE)); \
+	if [ -z "$$context" ]; then \
+		go mod download $(WARDEN_MODULE); \
+		context=$$(go list -m -f '{{.Dir}}' $(WARDEN_MODULE)); \
+	fi; \
+	test -n "$$context"; \
+	docker build --build-arg VERSION=$(WARDEN_VERSION) -t "$(WARDEN_DEFAULT)" "$$context"
+
+DEV_SERVE = $(MAKE) serve
+DEV_COMPOSE := docker compose -p warden-webui-dev -f test/e2e/compose.yaml -f dev/compose.yaml
+
 .PHONY: run
-# Local demo credentials only. Keep the application listener on loopback.
 run: export DATABASE ?= warden-webui.dev.db
-run: export WARDEN_WEBUI__WARDEN_URL ?= http://127.0.0.1:57371
 run: export WARDEN_WEBUI__WARDEN_ADMIN_TOKEN ?= development-admin-token
 run: export WARDEN_WEBUI__SETUP_TOKEN ?= development-setup-token-0123456789abcdef
-run: ## Run locally with the development Warden API and setup defaults.
-	@$(MAKE) serve
+run: ## Start Warden and Hookglass in Docker Compose and run the Web UI locally.
+	@set -eu; \
+	if [ -n "$${WARDEN_WEBUI__WARDEN_URL:-}" ]; then exec $(DEV_SERVE); fi; \
+	case "$$WARDEN_IMAGE" in warden-local:$(WARDEN_VERSION)) $(MAKE) warden-image; export WARDEN_PULL_POLICY=never;; esac; \
+	export WARDEN_WEBUI__WARDEN_URL=http://127.0.0.1:57371; \
+	trap '$(DEV_COMPOSE) down' EXIT; \
+	$(DEV_COMPOSE) up -d warden receiver; \
+	for url in 127.0.0.1:57372/readyz 127.0.0.1:57373/healthz; do \
+		curl -fsS --retry 30 --retry-delay 1 --retry-connrefused --max-time 2 "http://$$url" -o /dev/null || \
+			{ $(DEV_COMPOSE) logs --tail=50; exit 1; }; \
+	done; \
+	curl -fsS --max-time 10 -H "Authorization: Bearer $$WARDEN_WEBUI__WARDEN_ADMIN_TOKEN" \
+		"$$WARDEN_WEBUI__WARDEN_URL/bans?page=1&state=overview" -o /dev/null || \
+		{ echo "Cannot read the first ban page. Check WARDEN_IMAGE against go.mod and verify the admin token." >&2; exit 1; }; \
+	$(DEV_SERVE)
+
+.PHONY: seed
+seed: ## Populate the running development stack with sample bans and incidents.
+	@test -z "$$WARDEN_WEBUI__WARDEN_URL" && test "$$($(DEV_COMPOSE) port warden 8080)" = "127.0.0.1:57371" || \
+		{ echo "Start the local Compose stack with make run before seeding." >&2; exit 1; }
+	node dev/seed.mjs
 
 .PHONY: clean
 clean: ## Remove built binaries and coverage reports.
@@ -206,7 +247,8 @@ serve-docs: $(DEV_PORT) $(OPEN_BROWSER) cli ## Serve, watch, and open the docume
 ##@ End-to-end Compose
 
 .PHONY: e2e-up
-e2e-up: ## Build Web UI and start the published Warden image with Hookglass.
+e2e-up: ## Build Web UI and start the matching Warden image with Hookglass.
+	@case "$$E2E_WARDEN_IMAGE" in warden-local:$(WARDEN_VERSION)) $(MAKE) warden-image;; esac
 	$(E2E_COMPOSE) up --build --detach --remove-orphans
 	@set -eu; \
 	wait_ready() { \

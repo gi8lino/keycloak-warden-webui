@@ -1,10 +1,7 @@
 package endpoint
 
 import (
-	"context"
-	"errors"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -21,110 +18,6 @@ const (
 	// maxReasonBytes bounds the audit reason.
 	maxReasonBytes = 512
 )
-
-// Dashboard displays the currently effective bans and operator actions.
-func Dashboard(api API, pages *Pages) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		user := currentUser(r)
-
-		values, after, err := parseActiveBanQuery(r.URL.RawQuery)
-		if err != nil {
-			pages.Problem(r, w, http.StatusBadRequest, "Invalid active-ban page.")
-			return
-		}
-
-		bans, err := api.ListActivePage(r.Context(), after)
-		if err != nil {
-			pages.fail(r, w, user, err)
-			return
-		}
-
-		catalog, err := api.Destinations(r.Context())
-		if err != nil {
-			pages.fail(r, w, user, err)
-			return
-		}
-
-		notices := map[string]string{
-			"ban-created": "Manual ban recorded.",
-			"released":    "Ban sources released.",
-		}
-
-		cursor := cursorLinks(pages.prefix, "/", "after-ip", bans.NextAfterIP, values)
-		cursor.NextLabel = "Next page"
-
-		pages.render(r, w, http.StatusOK, pageData{
-			Title:  "Active bans",
-			Page:   "dashboard",
-			User:   user.Name,
-			Notice: notices[values.Get("notice")],
-			Content: dashboardView{
-				Bans:          bans.Items,
-				Cursor:        cursor,
-				BanTargets:    choices(catalog, "enforcement", catalog.Defaults.Destinations),
-				NotifyTargets: choices(catalog, "notification", catalog.Defaults.Notify),
-				ObserveOnly:   catalog.ObserveOnly,
-			},
-		})
-	}
-}
-
-// BanDetails displays the decision, its sources, and destination acknowledgements.
-func BanDetails(api API, pages *Pages) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		id := r.PathValue("id")
-		if !validID(id) {
-			pages.Problem(r, w, http.StatusBadRequest, "Invalid decision ID.")
-			return
-		}
-
-		page, through, err := parseHistoryQuery(r.URL.RawQuery)
-		if err != nil {
-			pages.Problem(r, w, http.StatusBadRequest, "Invalid delivery history page.")
-			return
-		}
-
-		user := currentUser(r)
-
-		latest, err := api.Get(r.Context(), id)
-		if err != nil {
-			pages.fail(r, w, user, err)
-			return
-		}
-
-		history, through, err := loadBanHistory(r.Context(), api, latest, id, page, through)
-		if err != nil {
-			pages.fail(r, w, user, err)
-			return
-		}
-
-		catalog, err := api.Destinations(r.Context())
-		if err != nil {
-			pages.fail(r, w, user, err)
-			return
-		}
-
-		pages.render(r, w, http.StatusOK, pageData{
-			Title: "Decision details",
-			Page:  "detail",
-			User:  user.Name,
-			Content: banDetailView{
-				BanTargets:    releaseChoices(catalog, latest.Sources),
-				NotifyTargets: choices(catalog, "notification", catalog.Defaults.Notify),
-				Ban:           latest,
-				History: historyView(
-					pages.prefix,
-					id,
-					page,
-					through,
-					history.HistoryNextPage,
-					currentDeliveryViews(latest),
-					history.DeliveryHistory,
-				),
-			},
-		})
-	}
-}
 
 // releaseChoices returns only configured enforcement destinations with active sources.
 func releaseChoices(catalog model.DestinationCatalog, sources []model.Source) []destinationChoice {
@@ -146,7 +39,7 @@ func releaseChoices(catalog model.DestinationCatalog, sources []model.Source) []
 }
 
 // CreateBan validates the browser form and creates a manual ban through Warden.
-func CreateBan(api API, pages *Pages) http.HandlerFunc {
+func CreateBan(api banWriter, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if err := parseForm(w, r); err != nil {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid ban form.")
@@ -187,12 +80,12 @@ func CreateBan(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		pages.redirect(w, r, "/?notice=ban-created")
+		finishBanAction(pages, w, r, "/?notice=ban-created")
 	}
 }
 
 // ReleaseBan releases all or selected active sources of an existing Warden decision.
-func ReleaseBan(api API, pages *Pages) http.HandlerFunc {
+func ReleaseBan(api banWriter, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if !validID(id) {
@@ -221,32 +114,8 @@ func ReleaseBan(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		pages.redirect(w, r, "/?notice=released")
+		finishBanAction(pages, w, r, "/?notice=released")
 	}
-}
-
-// parseActiveBanQuery validates the exclusive IP cursor and optional notice.
-func parseActiveBanQuery(raw string) (url.Values, string, error) {
-	values, err := parseQueryParams(raw, "after-ip", "notice")
-	if err != nil {
-		return nil, "", err
-	}
-
-	// An omitted cursor requests the first page.
-	entries, exists := values["after-ip"]
-	if !exists {
-		return values, "", nil
-	}
-
-	// A supplied cursor must be a nonempty, canonical IP address.
-	after := entries[0]
-
-	canonical, err := normalizeIPFilter(after)
-	if err != nil || canonical == "" || canonical != after {
-		return nil, "", errors.New("invalid active-ban cursor")
-	}
-
-	return values, after, nil
 }
 
 // validBanFields requires bounded, nonempty values before parsing or contacting Warden.
@@ -300,19 +169,4 @@ func validReleaseSelection(scope string, destinations []string) bool {
 	default:
 		return false
 	}
-}
-
-// loadBanHistory reuses the latest page or loads a page anchored to a stable revision.
-func loadBanHistory(ctx context.Context, api API, latest model.Record, id string, page int, through int64) (model.Record, int64, error) {
-	if page == 1 && through == 0 {
-		return latest, latest.Decision.Revision, nil
-	}
-
-	// Capture the revision before another request can observe a newer decision.
-	if through == 0 {
-		through = latest.Decision.Revision
-	}
-
-	history, err := api.GetPageThroughRevision(ctx, id, page, through)
-	return history, through, err
 }

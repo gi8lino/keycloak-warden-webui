@@ -13,7 +13,8 @@ func (s *Store) AccountProfile(ctx context.Context, username string) (accounts.P
 	var profile accounts.Profile
 	err := s.db.QueryRowContext(ctx, `
 SELECT email, display_name, display_name_override
-FROM local_users WHERE username = ? AND enabled
+FROM local_users
+WHERE username = ? AND enabled
 `, username).Scan(&profile.Email, &profile.DisplayName, &profile.DisplayNameOverride)
 	if errors.Is(err, sql.ErrNoRows) {
 		return accounts.Profile{}, accounts.ErrNotFound
@@ -35,7 +36,10 @@ func (s *Store) SyncExternalProfile(ctx context.Context, link accounts.IdentityL
 	err = tx.QueryRowContext(ctx, `
 SELECT u.email, u.display_name
 FROM local_users u JOIN identity_links i USING (username)
-WHERE u.username = ? AND u.enabled AND i.issuer = ? AND i.subject = ?
+WHERE u.username = ?
+    AND u.enabled
+    AND i.issuer = ?
+    AND i.subject = ?
 `, link.Username, link.Issuer, link.Subject).Scan(&profile.Email, &profile.DisplayName)
 	if errors.Is(err, sql.ErrNoRows) {
 		return accounts.ErrNotFound
@@ -69,7 +73,10 @@ func profileUnchanged(profile accounts.Profile, email, name string) bool {
 // SaveDisplayNameOverride changes only the account's optional presentation preference.
 func (s *Store) SaveDisplayNameOverride(ctx context.Context, username, name string) error {
 	result, err := s.db.ExecContext(ctx, `
-UPDATE local_users SET display_name_override = ? WHERE username = ? AND enabled
+UPDATE local_users
+SET display_name_override = ?
+WHERE username = ?
+    AND enabled
 `, name, username)
 	if err != nil {
 		return err

@@ -15,6 +15,7 @@ on:
       - "web/**"
       - "themes/**"
       - "test/**"
+      - "dev/**"
       - "scripts/**"
       - "go.mod"
       - "go.sum"

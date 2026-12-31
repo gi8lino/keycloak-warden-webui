@@ -1,0 +1,82 @@
+{{define "activity"}}
+<section class="page-section">
+  <div class="line-links">
+    <a href="{{.Prefix}}/notifications">Notification deliveries</a>
+    <a href="{{.Prefix}}/deliveries">Enforcement deliveries</a>
+  </div>
+  {{template "review-history" .}}
+</section>
+{{end}}
+
+{{define "review-history"}}
+<section data-section="history" class="event-history" {{if eq .Page "detail"}}{{if or .Content.FeedUnavailable (and (not .Content.Days) .Content.History.Rows)}}data-revisions-first{{end}}{{end}}>
+  <div class="review-filters" role="group" aria-label="Filter history on this page">
+    <button type="button" data-kind="all" aria-pressed="true">All</button>
+    <button type="button" data-kind="decisions">Decisions</button>
+    <button type="button" data-kind="enforcement">Enforcement</button>
+    <button type="button" data-kind="notifications">Notifications</button>
+    <button type="button" data-kind="incidents">Incidents</button>
+    {{if eq .Page "detail"}}
+      <button type="button" data-kind="revisions">Revisions</button>
+      <select aria-label="Filter history by destination" data-history-filter hidden>
+        <option value="">All destinations</option>
+      </select>
+    {{end}}
+  </div>
+  <div data-events>
+  {{if or .Content.Pages.Next .Content.Pages.First}}<small>Filters apply to this page.</small>{{end}}
+  {{range .Content.Days}}
+    <div data-day>
+      <h3>{{.Date}} · UTC</h3>
+      {{range .Entries}}
+        <div data-category="{{.Category}}" {{if eq .Action "failed"}}class="failed"{{end}}>
+          <time>{{.At.Format "15:04:05"}}</time>
+          <details>
+            <summary>
+              <span>{{template "review-label" .}}</span>
+              <small>{{range $i,$name := .Names}}{{if eq $.Page "detail"}}<span data-target>{{$name}}</span>{{else}}{{if $i}}, {{end}}{{$name}}{{end}}{{end}}{{if and .Revision (eq $.Page "detail")}}{{if .Names}} · {{end}}Revision {{.Revision}}{{end}}</small>
+            </summary>
+            <div class="review-info">
+              {{fmtTime .At}}{{if .Revision}} · Revision {{.Revision}}{{end}}{{if .Attempt}} · Attempt {{.Attempt}}{{end}}
+              {{if .ReplacedBy}}<small>Superseded by revision {{.ReplacedBy}}</small>{{end}}
+              {{with .Actor}}<small>By {{.}}</small>{{end}}
+              {{with .Detail}}<small>{{.}}</small>{{end}}
+              {{with .Reference}}<small>Reference · {{.}}</small>{{end}}
+              {{if .ExpiresAt}}<small>Deadline · {{fmtTime .ExpiresAt}}</small>{{end}}
+            </div>
+          </details>
+          {{if eq $.Page "activity"}}
+            {{if .DecisionID}}<a href="{{$.Prefix}}/bans/{{.DecisionID}}">{{or .IP "View ban"}}</a>{{else}}{{.IP}}{{end}}
+          {{end}}
+          {{if and .Reference (eq .Kind "notification")}}
+            <a class="attempt-action" href="{{$.Prefix}}/notifications/{{.Reference}}/attempts" aria-label="View attempts" title="View attempts">{{template "icon-eye"}}</a>
+          {{end}}
+          {{if .Retry}}
+            <form method="post" action="{{$.Prefix}}/bans/{{$.Content.Ban.Decision.ID}}/retry">
+              <input type="hidden" name="revision" value="{{.Revision}}">
+              <input type="hidden" name="destination" value="{{.Destination}}">
+              <button type="submit">Retry</button>
+            </form>
+          {{end}}
+        </div>
+      {{end}}
+    </div>
+  {{end}}
+  <p data-empty {{if .Content.Days}}hidden{{end}}>No matching events on this page.</p>
+  {{template "pagination" .Content.Pages}}
+  </div>
+  {{if eq .Page "detail"}}{{template "delivery-history" .}}{{end}}
+</section>
+{{end}}
+
+{{define "review-label"}}
+  {{if eq .Kind "incident"}}Rule matched · {{.Action}}
+  {{else if eq .Kind "decision"}}{{if eq .State "banned"}}Ban applied{{else if eq .Action "expiry"}}Ban expired{{else}}Ban released{{end}}{{if eq .State "banned"}} · {{.Action}}{{end}}
+  {{else if eq .Kind "source"}}<span class="capitalize">{{.SourceKind}}</span> source {{.Action}}
+  {{else if eq .Kind "attempt"}}
+    {{if .DeliveryState}}
+      {{if eq .DeliveryState "banned"}}Ban{{else}}Release{{end}} {{if eq .Action "succeeded"}}delivered{{else}}{{.Action}}{{end}}
+    {{else}}Delivery {{.Action}}{{end}}
+  {{else if eq .Kind "notification"}}Notification {{.Action}}
+  {{else}}Retry {{.Action}}{{end}}
+{{end}}

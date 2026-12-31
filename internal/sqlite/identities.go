@@ -21,7 +21,7 @@ func (s *Store) UnlinkIdentity(ctx context.Context, link accounts.IdentityLink) 
 	if _, err := tx.ExecContext(ctx, `
 DELETE FROM sessions
 WHERE username = ? AND is_local = 0
-  AND token_hash IN (SELECT token_hash FROM session_links WHERE issuer = ? AND subject = ?)
+    AND token_hash IN (SELECT token_hash FROM session_links WHERE issuer = ? AND subject = ?)
 `, link.Username, link.Issuer, link.Subject); err != nil {
 		return err
 	}
@@ -29,8 +29,8 @@ WHERE username = ? AND is_local = 0
 	result, err := tx.ExecContext(ctx, `
 DELETE FROM identity_links
 WHERE issuer = ?
-  AND subject = ?
-  AND username = ?
+    AND subject = ?
+    AND username = ?
 `, link.Issuer, link.Subject, link.Username)
 	if err != nil {
 		return err
@@ -46,7 +46,8 @@ WHERE issuer = ?
 	}
 
 	if _, err := tx.ExecContext(ctx, `
-INSERT INTO revoked_identities (issuer, subject) VALUES (?, ?)
+INSERT INTO revoked_identities (issuer, subject)
+VALUES (?, ?)
 ON CONFLICT DO NOTHING
 `, link.Issuer, link.Subject); err != nil {
 		return err
@@ -63,8 +64,8 @@ SELECT username
 FROM identity_links
 JOIN local_users USING (username)
 WHERE issuer = ?
-  AND subject = ?
-  AND enabled = 1
+    AND subject = ?
+    AND enabled = 1
 `, issuer, subject).Scan(&name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", accounts.ErrNotFound
@@ -137,9 +138,9 @@ SELECT p.issuer, p.subject, u.username
 FROM pending_identities p
 CROSS JOIN local_users u
 WHERE p.issuer = ?
-  AND p.subject = ?
-  AND u.username = ?
-  AND u.enabled = 1
+    AND p.subject = ?
+    AND u.username = ?
+    AND u.enabled = 1
 `, link.Issuer, link.Subject, link.Username)
 	if err != nil {
 		return err
@@ -247,7 +248,8 @@ SELECT EXISTS (SELECT 1 FROM pending_identities WHERE issuer = ? AND subject = ?
 // insertExternalAccount creates the account and mapping in the caller's transaction.
 func insertExternalAccount(ctx context.Context, tx *sql.Tx, link accounts.IdentityLink) error {
 	result, err := tx.ExecContext(ctx, `
-INSERT INTO local_users (username) VALUES (?)
+INSERT INTO local_users (username)
+VALUES (?)
 ON CONFLICT (username) DO NOTHING
 `, link.Username)
 	if err != nil {
@@ -264,7 +266,8 @@ ON CONFLICT (username) DO NOTHING
 	}
 
 	_, err = tx.ExecContext(ctx, `
-INSERT INTO identity_links (issuer, subject, username) VALUES (?, ?, ?)
+INSERT INTO identity_links (issuer, subject, username)
+VALUES (?, ?, ?)
 `, link.Issuer, link.Subject, link.Username)
 
 	return err

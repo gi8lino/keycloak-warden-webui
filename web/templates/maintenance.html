@@ -1,242 +1,116 @@
-{{define "maintenance"}}
-<section class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70" aria-labelledby="workers-title">
-  <header class="border-b border-zinc-800 p-6 sm:p-8">
-    <h2 id="workers-title" class="text-lg font-semibold tracking-tight text-zinc-100">Background workers</h2>
-    <p class="mt-2 text-sm leading-6 text-zinc-400">Live Warden snapshot of enforcement, notification delivery and scheduled maintenance.</p>
-  </header>
-  <div class="p-6 sm:p-8">
-    {{if .Content.Workers}}
-      <div class="grid gap-6 lg:grid-cols-2">
-        <div class="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
-          <h3 class="font-semibold text-zinc-100">Enforcement</h3>
-          <p class="mt-1 text-sm text-zinc-400">Ban expiry and enforcement delivery</p>
-          <dl class="mt-4 divide-y divide-zinc-800 text-sm">
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Enforcement.State}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Enforcement.StartedAt}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Active bans</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Enforcement.ActiveBans}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Pending deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Enforcement.PendingDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Retrying deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Enforcement.RetryingDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Exhausted deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Enforcement.ExhaustedDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Next deadline</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Enforcement.NextDeadline}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last delivery attempt</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Enforcement.LastAttemptAt}}</dd></div>
-          </dl>
-        </div>
-        <div class="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
-          <h3 class="font-semibold text-zinc-100">Notifications</h3>
-          <p class="mt-1 text-sm text-zinc-400">Occurrence notification delivery</p>
-          <dl class="mt-4 divide-y divide-zinc-800 text-sm">
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{if .Content.Workers.Notifications.Runtime}}{{.Content.Workers.Notifications.Runtime.State}}{{else}}Not configured{{end}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{if .Content.Workers.Notifications.Runtime}}{{fmtTime .Content.Workers.Notifications.Runtime.StartedAt}}{{else}}—{{end}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Delivered</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Notifications.Delivered}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Pending deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Notifications.PendingDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Retrying deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Notifications.RetryingDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Exhausted deliveries</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Notifications.ExhaustedDeliveries}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Next deadline</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Notifications.NextDeadline}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last delivery attempt</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Notifications.LastAttemptAt}}</dd></div>
-          </dl>
-        </div>
-        <div class="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950/50 p-4">
-          <h3 class="font-semibold text-zinc-100">Maintenance</h3>
-          <p class="mt-1 text-sm text-zinc-400">Scheduled retention cleanup and SQLite optimization</p>
-          <dl class="mt-4 divide-y divide-zinc-800 text-sm">
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">State</dt><dd class="font-medium text-zinc-100">{{.Content.Workers.Maintenance.State}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Started</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Maintenance.StartedAt}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Prune interval</dt><dd class="text-zinc-200">{{.Content.Workers.Maintenance.PruneInterval}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Optimize interval</dt><dd class="text-zinc-200">{{.Content.Workers.Maintenance.OptimizeInterval}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last prune success</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Maintenance.Prune.LastSuccessAt}}</dd></div>
-            <div class="flex flex-wrap justify-between gap-3 py-2"><dt class="text-zinc-400">Last optimize success</dt><dd class="text-right text-zinc-200">{{fmtTime .Content.Workers.Maintenance.Optimize.LastSuccessAt}}</dd></div>
-          </dl>
-        </div>
-      </div>
-      <p class="mt-3 text-xs text-zinc-500">Enforcement counts refer to current decision revisions. Notification counts refer to retained occurrence deliveries; the last attempt timestamp is retained in SQLite across restarts. An exhausted unban may leave a remote block in place.</p>
-    {{else}}
-      <p
-        class="
-          rounded-xl border border-zinc-800 bg-zinc-900/50 p-4
-          text-sm text-zinc-400
-        "
-        role="status"
-      >{{.Content.WorkersUnavailable}}</p>
-    {{end}}
-  </div>
+{{define "system-tabs"}}
+<nav class="operation-tabs" aria-label="System">
+  <a href="{{.Prefix}}/system" {{if eq .Page "system"}}aria-current="page"{{end}}>Overview</a>
+  <a href="{{.Prefix}}/system/maintenance" {{if eq .Page "maintenance"}}aria-current="page"{{end}}>Maintenance</a>
+</nav>
+{{end}}
+
+{{define "system"}}
+<section class="page-section" aria-labelledby="workers-title">
+  <h2 id="workers-title">Background workers</h2>
+  {{with .Content.Workers}}
+    <div class="overflow-x-auto">
+      <table class="maintenance-table text-left text-sm">
+        <thead><tr><th>Worker</th><th>State</th><th>Started</th><th>Activity</th></tr></thead>
+        <tbody>
+          {{with .Enforcement}}
+            <tr>
+              <th scope="row"><h3>Enforcement</h3></th>
+              <td>{{.State}}</td><td>{{fmtTime .StartedAt}}</td>
+              <td>{{.ActiveBans}} active bans</td>
+            </tr>
+          {{end}}
+          <tr>
+            <th scope="row"><h3>Notifications</h3></th>
+            {{with .Notifications.Runtime}}<td>{{.State}}</td><td>{{fmtTime .StartedAt}}</td>{{else}}<td>Not configured</td><td>—</td>{{end}}
+            <td>{{.Notifications.Delivered}} delivered</td>
+          </tr>
+          <tr>
+            <th scope="row"><h3>Maintenance</h3></th>
+            <td>{{.Maintenance.State}}</td><td>{{fmtTime .Maintenance.StartedAt}}</td>
+            <td>{{if .Maintenance.Prune.Running}}Database cleanup{{else if .Maintenance.Optimize.Running}}SQLite optimization{{else}}—{{end}}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  {{end}}
 </section>
-<div
-  class="
-    flex items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4
-    text-sm leading-6 text-zinc-400 sm:p-5
-  "
->
-  {{template "icon-info"}}
-  <p>
-    Warden schedules maintenance automatically. Trigger a manual operation only when immediate cleanup or
-    optimization is needed. Operations are serialized.
-  </p>
-</div>
-<div class="grid gap-6 lg:grid-cols-2">
-  <section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8">
-    <div class="flex items-start gap-3">
-      <span
-        class="
-          flex size-10 shrink-0 items-center justify-center rounded-lg bg-zinc-800
-          text-zinc-300
-        "
-      >
-        {{template "icon-clock"}}
-      </span>
-      <div>
-        <h2 class="text-lg font-semibold text-zinc-100">Database cleanup</h2>
-        <p class="mt-2 text-sm leading-6 text-zinc-400">
-          Remove expired observations, retained history past its retention period and fully resolved old decisions.
-        </p>
-      </div>
-    </div>
-    <dl class="mt-6 divide-y divide-zinc-800 border-y border-zinc-800 text-sm">
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <dt class="text-zinc-400">Interval</dt>
-        <dd class="font-medium text-zinc-200">{{.Content.Maintenance.PruneInterval}}</dd>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <dt class="text-zinc-400">Observation retention</dt>
-        <dd class="font-medium text-zinc-200">{{if .Content.Maintenance.ObservationRetention}}{{.Content.Maintenance.ObservationRetention}}{{else}}—{{end}}</dd>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <dt class="text-zinc-400">History retention</dt>
-        <dd class="font-medium text-zinc-200">{{if .Content.Maintenance.IncidentRetention}}{{.Content.Maintenance.IncidentRetention}}{{else}}—{{end}}</dd>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <dt class="text-zinc-400">Status</dt>
-        <dd class="font-medium text-zinc-200">{{if .Content.Maintenance.Prune.Running}}Running{{else}}Idle{{end}}</dd>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <dt class="text-zinc-400">Last attempt</dt>
-        <dd class="text-right text-zinc-200">
-          {{if .Content.Maintenance.Prune.LastAttemptAt}}
-            {{fmtTime .Content.Maintenance.Prune.LastAttemptAt}}
-          {{else}}
-            Not yet run
-          {{end}}
-        </dd>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <dt class="text-zinc-400">Last success</dt>
-        <dd class="text-right text-zinc-200">
-          {{if .Content.Maintenance.Prune.LastSuccessAt}}
-            {{fmtTime .Content.Maintenance.Prune.LastSuccessAt}}
-          {{else}}
-            Not yet run
-          {{end}}
-        </dd>
-      </div>
-    </dl>
-    {{if .Content.Maintenance.Prune.LastError}}
-      <div
-        class="
-          mt-4 flex items-start gap-3 rounded-lg border border-red-900/60 bg-red-950/30 p-3
-          text-sm text-red-200
-        "
-        role="alert"
-      >
-        {{template "icon-alert"}}
-        <span class="min-w-0 break-words">{{.Content.Maintenance.Prune.LastError}}</span>
-      </div>
-    {{end}}
-    <form method="post" action="{{.Prefix}}/maintenance/prune" class="mt-6">
-      <button
-        type="submit"
-        {{if .Content.Maintenance.Prune.Running}}disabled{{end}}
-        class="
-          inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5
-          text-sm font-semibold text-zinc-950
-          transition-all duration-150
-          hover:bg-cyan-400
-          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300
-          disabled:cursor-not-allowed disabled:opacity-50
-        "
-      >
-        {{template "icon-bolt"}}Run cleanup now
-      </button>
+<section class="page-section" aria-labelledby="schedule-title">
+  <div class="list-heading">
+    <h2 id="schedule-title">Scheduled tasks</h2>
+    <a href="{{.Prefix}}/system/maintenance">Manage tasks ›</a>
+  </div>
+  {{with .Content.Maintenance}}
+    <div class="task-summary"><strong>Database cleanup</strong>{{template "last-run" .Prune}}</div>
+    <div class="task-summary"><strong>SQLite optimization</strong>{{template "last-run" .Optimize}}</div>
+  {{end}}
+</section>
+{{end}}
+
+{{define "last-run"}}
+<span>{{if .Running}}Running{{else if .LastError}}Last attempt failed{{else if .LastSuccessAt}}Last success · {{fmtTime .LastSuccessAt}}{{else}}Not yet run{{end}}</span>
+{{end}}
+
+{{define "maintenance"}}
+<section class="page-section" aria-labelledby="tasks-title">
+  <h2 id="tasks-title">Scheduled tasks</h2>
+  {{with .Content.Maintenance}}
+    {{$busy := or .Prune.Running .Optimize.Running}}
+    <form id="maintenance-tasks" method="post" action="{{$.Prefix}}/system/prune">
+      <fieldset {{if $busy}}disabled{{end}}>
+        <legend class="sr-only">Run a maintenance task</legend>
+        <div class="task-summary">
+          <div><strong>Database cleanup</strong><small>Interval · {{.PruneInterval}}</small></div>
+          {{template "last-run" .Prune}}
+          <button class="icon-action" type="submit" formaction="{{$.Prefix}}/system/prune" aria-label="Run database cleanup">{{template "icon-play"}}</button>
+        </div>
+        <div class="task-summary">
+          <div><strong>SQLite optimization</strong><small>Interval · {{.OptimizeInterval}}</small></div>
+          {{template "last-run" .Optimize}}
+          <button class="icon-action" type="submit" formaction="{{$.Prefix}}/system/optimize" aria-label="Run SQLite optimization">{{template "icon-play"}}</button>
+        </div>
+        <details class="queue-details">
+          <summary>Run details <span>Last attempt and success</span></summary>
+          <div class="overflow-x-auto">
+            <table class="maintenance-table text-left text-sm">
+              <thead><tr><th>Task</th><th>Status</th><th>Last attempt</th><th>Last success</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Database cleanup</th>{{template "task-status" .Prune}}</tr>
+                <tr><th scope="row">SQLite optimization</th>{{template "task-status" .Optimize}}</tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+        {{if .Prune.LastError}}<p role="alert" class="text-red-200">Cleanup failed. {{.Prune.LastError}}</p>{{end}}
+        {{if .Optimize.LastError}}<p role="alert" class="text-red-200">Optimization failed. {{.Optimize.LastError}}</p>{{end}}
+      </fieldset>
     </form>
-  </section>
-  <section class="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8">
-    <div class="flex items-start gap-3">
-      <span
-        class="
-          flex size-10 shrink-0 items-center justify-center rounded-lg bg-zinc-800
-          text-zinc-300
-        "
-      >
-        {{template "icon-database"}}
-      </span>
-      <div>
-        <h2 class="text-lg font-semibold text-zinc-100">SQLite optimize</h2>
-        <p class="mt-2 text-sm leading-6 text-zinc-400">
-          Refresh query-planner statistics and reclaim unused pages when incremental auto-vacuum is enabled. No full VACUUM is performed.
-        </p>
+    <dialog id="confirm-task" aria-labelledby="task-question">
+      <h2 id="task-question"></h2>
+      <p data-prune>Remove expired observations, old history and eligible resolved decisions. Active bans and pending work are preserved.</p>
+      <p data-optimize>Refresh SQLite query statistics and reclaim unused pages where supported.</p>
+      <div class="dialog-actions">
+        <button type="button" data-cancel autofocus>Cancel</button>
+        <button type="button" data-run>Run now</button>
       </div>
+    </dialog>
+    <div class="retention">
+      <h2>Retention</h2>
+      <dl class="review-grid">
+        <div><dt>Observation retention</dt><dd>{{or .ObservationRetention "—"}}</dd></div>
+        <div><dt>History retention</dt><dd>{{or .IncidentRetention "—"}}</dd></div>
+        <div><dt>Cleanup interval</dt><dd>{{.PruneInterval}}</dd></div>
+      </dl>
+      <p>Cleanup removes expired observations, history and fully resolved old decisions. It preserves active bans, pending notifications and outstanding enforcement actions.</p>
+      <p>Optimization refreshes SQLite query statistics and reclaims unused pages when incremental auto-vacuum is enabled.</p>
     </div>
-    <dl class="mt-6 divide-y divide-zinc-800 border-y border-zinc-800 text-sm">
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <dt class="text-zinc-400">Interval</dt>
-        <dd class="font-medium text-zinc-200">{{.Content.Maintenance.OptimizeInterval}}</dd>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <dt class="text-zinc-400">Status</dt>
-        <dd class="font-medium text-zinc-200">
-          {{if .Content.Maintenance.Optimize.Running}}Running{{else}}Idle{{end}}
-        </dd>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <dt class="text-zinc-400">Last attempt</dt>
-        <dd class="text-right text-zinc-200">
-          {{if .Content.Maintenance.Optimize.LastAttemptAt}}
-            {{fmtTime .Content.Maintenance.Optimize.LastAttemptAt}}
-          {{else}}
-            Not yet run
-          {{end}}
-        </dd>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <dt class="text-zinc-400">Last success</dt>
-        <dd class="text-right text-zinc-200">
-          {{if .Content.Maintenance.Optimize.LastSuccessAt}}
-            {{fmtTime .Content.Maintenance.Optimize.LastSuccessAt}}
-          {{else}}
-            Not yet run
-          {{end}}
-        </dd>
-      </div>
-    </dl>
-    {{if .Content.Maintenance.Optimize.LastError}}
-      <div
-        class="
-          mt-4 flex items-start gap-3 rounded-lg border border-red-900/60 bg-red-950/30 p-3
-          text-sm text-red-200
-        "
-        role="alert"
-      >
-        {{template "icon-alert"}}
-        <span class="min-w-0 break-words">{{.Content.Maintenance.Optimize.LastError}}</span>
-      </div>
-    {{end}}
-    <form method="post" action="{{.Prefix}}/maintenance/optimize" class="mt-6">
-      <button
-        type="submit"
-        {{if .Content.Maintenance.Optimize.Running}}disabled{{end}}
-        class="
-          inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5
-          text-sm font-semibold text-zinc-950
-          transition-all duration-150
-          hover:bg-cyan-400
-          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300
-          disabled:cursor-not-allowed disabled:opacity-50
-        "
-      >
-        {{template "icon-bolt"}}Optimize now
-      </button>
-    </form>
-  </section>
-</div>
-<p class="text-xs leading-6 text-zinc-500">
-  Cleanup preserves active bans, outstanding enforcement obligations and pending notifications. Resolved decisions and retained audit history may be removed after their retention period. These operations maintain Warden’s database, not the Web UI account database.
-</p>
+  {{end}}
+</section>
+
+{{end}}
+
+{{define "task-status"}}
+<td>{{if .Running}}Running{{else if .LastError}}Failed{{else}}Idle{{end}}</td>
+<td>{{if .LastAttemptAt}}{{fmtTime .LastAttemptAt}}{{else}}Not yet run{{end}}</td>
+<td>{{if .LastSuccessAt}}{{fmtTime .LastSuccessAt}}{{else}}Not yet run{{end}}</td>
 {{end}}

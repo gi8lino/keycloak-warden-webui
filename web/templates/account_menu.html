@@ -1,13 +1,9 @@
 {{define "account-menu"}}
 <details class="relative">
-  <summary
-    class="
-      cursor-pointer rounded-lg px-3 py-2
-      text-sm font-semibold text-zinc-200
-      hover:bg-zinc-800
-    "
-  >
-    {{.Profile.Label .User}}
+  <summary class="account-toggle" title="{{.Profile.Label .User}}">
+    <span class="avatar">{{template "icon-account"}}</span>
+    <span class="account-name">{{.Profile.Label .User}}</span>
+    {{template "icon-chevron"}}
   </summary>
   <div
     class="

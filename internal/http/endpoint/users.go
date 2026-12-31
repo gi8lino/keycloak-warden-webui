@@ -3,6 +3,9 @@ package endpoint
 import (
 	"errors"
 	"net/http"
+	"slices"
+	"strconv"
+	"strings"
 
 	appkitauth "github.com/containeroo/appkit/auth"
 	"github.com/gi8lino/warden-webui/internal/accounts"
@@ -16,6 +19,22 @@ func Users(identity *auth.Service, pages *Pages) http.HandlerFunc {
 		if actor.Name == "" {
 			NotFound(pages)(w, r)
 			return
+		}
+
+		values, err := parseQueryParams(r.URL.RawQuery, "page", "links-page", "pending-page", "q")
+		if err != nil {
+			pages.Problem(r, w, http.StatusBadRequest, "Invalid directory page.")
+			return
+		}
+		for key, v := range values {
+			if key == "q" {
+				continue
+			}
+			n, err := strconv.Atoi(v[0])
+			if err != nil || n < 1 {
+				pages.Problem(r, w, http.StatusBadRequest, "Invalid directory page.")
+				return
+			}
 		}
 
 		users, err := identity.Accounts.LocalUsers(r.Context(), actor)
@@ -36,12 +55,28 @@ func Users(identity *auth.Service, pages *Pages) http.HandlerFunc {
 			return
 		}
 
+		path := pages.prefix + "/admin/users"
+		search := strings.TrimSpace(values.Get("q"))
+		matches := users
+		if search != "" {
+			matches = slices.DeleteFunc(slices.Clone(users), func(u accounts.LocalUser) bool {
+				return !strings.Contains(strings.ToLower(u.Username+" "+u.Profile.Label(u.Username)), strings.ToLower(search))
+			})
+		}
+		visibleUsers, userPages := listPage(matches, values, "page", path)
+		links, linkPages := listPage(links, values, "links-page", path)
+		pending, pendingPages := listPage(pending, values, "pending-page", path)
+
 		pages.render(r, w, http.StatusOK, pageData{
-			Title: "User administration",
+			Title: "Users",
 			Page:  "users",
 			User:  actor.Name,
-			Content: usersView{
-				Users:               users,
+			Content: usersView{Search: search,
+				Directory:           users,
+				Users:               visibleUsers,
+				UserPages:           userPages,
+				LinkPages:           linkPages,
+				PendingPages:        pendingPages,
 				Links:               links,
 				Pending:             pending,
 				LocalLoginEnabled:   identity.LocalLoginEnabled(),

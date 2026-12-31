@@ -3,7 +3,6 @@ package endpoint
 import (
 	"errors"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -14,7 +13,7 @@ import (
 const maxDestinationBytes = 128
 
 // RetryDelivery validates a browser form and sends the verified account identity to Warden.
-func RetryDelivery(api API, pages *Pages) http.HandlerFunc {
+func RetryDelivery(api deliveryWriter, pages *Pages) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if err := parseForm(w, r); err != nil {
 			pages.Problem(r, w, http.StatusBadRequest, "Invalid retry form.")
@@ -42,7 +41,7 @@ func RetryDelivery(api API, pages *Pages) http.HandlerFunc {
 			return
 		}
 
-		pages.redirect(w, r, "/deliveries?notice=retry-queued")
+		finishBanAction(pages, w, r, "/deliveries?notice=retry-queued")
 	}
 }
 
@@ -81,37 +80,4 @@ func validDestination(destination string) bool {
 		len(destination) <= maxDestinationBytes &&
 		strings.TrimSpace(destination) == destination &&
 		!strings.ContainsAny(destination, "\x00\r\n\t")
-}
-
-// DecisionTimeline renders chronological facts without joining unrelated pages in the browser.
-func DecisionTimeline(api API, pages *Pages) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		id := r.PathValue("id")
-		if !validID(id) {
-			pages.Problem(r, w, http.StatusBadRequest, "Invalid decision ID.")
-			return
-		}
-
-		values, page, err := parseOverviewQuery(r.URL.RawQuery)
-		if err != nil {
-			pages.Problem(r, w, http.StatusBadRequest, "Invalid timeline page.")
-			return
-		}
-
-		result, err := api.DecisionTimeline(r.Context(), id, page)
-		if err != nil {
-			pages.fail(r, w, currentUser(r), err)
-			return
-		}
-
-		pages.render(r, w, http.StatusOK, pageData{
-			Title: "Decision timeline",
-			Page:  "timeline",
-			User:  currentUser(r).Name,
-			Content: timelineView{
-				Timeline: result,
-				Overview: overviewLinks(pages.prefix, "/bans/"+url.PathEscape(id)+"/timeline", page, result.NextPage, values, 0),
-			},
-		})
-	}
 }
