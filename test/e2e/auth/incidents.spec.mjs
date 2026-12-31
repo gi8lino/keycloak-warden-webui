@@ -61,8 +61,9 @@ test("security incidents use the new API and cursor pagination", async ({
   await expect(dialog).toContainText("LOGIN_ERROR");
   await expect(dialog).toContainText("5 / 5");
   await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
-  await page.getByText("brute-force", { exact: true }).click();
+  await page.getByRole("cell", { name: "brute-force", exact: true }).click();
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Close event details" }).click();
   await expect(dialog).toBeHidden();

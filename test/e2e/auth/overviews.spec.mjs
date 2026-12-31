@@ -120,16 +120,19 @@ test("deliveries highlights exhausted release with a safe provider error", async
   await expect(page).toHaveURL(/deliveries\?destination=edge$/);
   const destination = page.getByRole("combobox", { name: "Destination" });
   await expect(destination).toHaveValue("edge");
-  await page.getByLabel("Status", { exact: true }).selectOption("exhausted");
+  const status = page.locator("#deliveries-status");
+  await status.selectOption("exhausted");
   await expect(page.getByRole("button", { name: "Apply filters" })).toHaveCount(
     0,
   );
   await expect(page).toHaveURL(/status=exhausted&destination=edge$/);
+  await expect(status).toHaveValue("exhausted");
   await page.getByRole("button", { name: "Clear destination" }).click();
   await expect(page).toHaveURL(/deliveries\?status=exhausted$/);
   await expect(destination).toHaveValue("");
   await page.getByRole("button", { name: "Clear status" }).click();
   await expect(page).toHaveURL(/deliveries\??$/);
+  await expect(status).toHaveValue("");
   const deliveries = page.locator("table").last();
   await expect(deliveries).toContainText("edge");
   await expect(deliveries).toContainText("exhausted");

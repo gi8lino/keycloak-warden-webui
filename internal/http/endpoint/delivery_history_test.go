@@ -698,3 +698,32 @@ func TestIndependentDecisionPages(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, feed.Pages.Previous, "?delivery-page=3&page=1&through=9#activity")
 }
+
+func TestCurrentDeliveryAttempts(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now().UTC()
+	current := currentDeliveryViews(model.Record{CurrentDeliveries: []model.Delivery{
+		{Destination: "edge", Revision: 3, Status: model.DeliveryDelivered},
+	}})
+	entry := model.Delivery{
+		Destination: "edge", Revision: 2, Status: model.DeliveryDelivered,
+		Attempts: []model.DeliveryAttempt{{Number: 7, At: now}},
+	}
+
+	t.Run("older revisions cannot populate current progress", func(t *testing.T) {
+		view := historyView("/ui", "id", 2, 2, 0, 1, current, []model.Delivery{entry})
+		assert.Nil(t, view.Current[0].Attempts)
+		assert.Nil(t, view.Current[0].LastAttempt)
+	})
+
+	t.Run("truncated attempts retain the latest attempt number", func(t *testing.T) {
+		latest := entry
+		latest.Revision = 3
+		latest.AttemptsTruncated = true
+		view := historyView("/ui", "id", 1, 3, 0, 1, current, []model.Delivery{latest})
+		require.NotNil(t, view.Current[0].Attempts)
+		assert.EqualValues(t, 7, *view.Current[0].Attempts)
+		assert.Equal(t, &now, view.Current[0].LastAttempt)
+	})
+}

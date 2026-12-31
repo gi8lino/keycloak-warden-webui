@@ -37,6 +37,8 @@ test("active bans load bounded pages and refresh the live list", async ({
   await dialog.getByRole("searchbox").fill("config");
   await expect(dialog.getByRole("link")).toHaveCount(1);
   await expect(dialog.getByRole("link")).toHaveText("Configuration");
+  await page.keyboard.press("ArrowDown");
+  await expect(dialog.getByRole("link")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
