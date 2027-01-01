@@ -36,7 +36,10 @@ async function checkScrolling(page, width, height) {
 test("fixed shell, version footer, and custom 404", async ({ lab, page }) => {
   await lab.start("local");
   await page.goto(lab.url + "/setup");
-  await expect(page.locator("footer")).toContainText(/Version \S+/);
+  await expect(page.locator("footer")).toContainText(/Warden \S+/);
+  await expect(
+    page.getByRole("link", { name: "View Warden Web UI on GitHub" }),
+  ).toHaveAttribute("href", "https://github.com/gi8lino/keycloak-warden-webui");
   await checkScrolling(page, 1280, 800);
   await page.screenshot({ path: "build/layout-desktop.png" });
 

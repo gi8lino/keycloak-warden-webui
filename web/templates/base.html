@@ -244,15 +244,17 @@
             </div>
           </div>
         </main>
-        <footer
-          class="
-            shrink-0 border-t border-zinc-800 px-4 py-3
-            text-xs leading-6 text-zinc-500 sm:px-6 lg:px-8
-          "
-        >
-          <div class="mx-auto flex w-full max-w-7xl items-center gap-3">
-            <span>Warden</span>
-            <span>Version {{.Version}}</span>
+        <footer class="shrink-0 border-t border-zinc-800 px-4 py-4 text-xs text-zinc-400 sm:px-6 lg:px-8">
+          <div class="mx-auto flex w-full max-w-7xl items-center gap-2.5">
+            <span>Warden {{if and .Version (eq (slice .Version 0 1) "v") -}}
+              <a href="https://github.com/gi8lino/keycloak-warden-webui/releases/tag/{{.Version}}"
+                 target="_blank" rel="noopener noreferrer" title="View release notes">{{.Version}}</a>
+            {{- else}}{{.Version}}{{end}}</span>
+            <a class="footer-github"
+               href="https://github.com/gi8lino/keycloak-warden-webui"
+               target="_blank" rel="noopener noreferrer"
+               aria-label="View Warden Web UI on GitHub"
+               title="View Warden Web UI on GitHub">{{template "icon-github"}}</a>
           </div>
         </footer>
       </div>

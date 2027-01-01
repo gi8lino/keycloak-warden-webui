@@ -19,6 +19,18 @@ import (
 	"github.com/gi8lino/warden-webui/web"
 )
 
+func TestFooterReleaseLink(t *testing.T) {
+	t.Parallel()
+
+	pages, err := NewPages(web.Assets, "/ui", appkitauth.ModeLocal, slog.Default(), nil, "", "v1.2.3")
+	require.NoError(t, err)
+
+	recorder := httptest.NewRecorder()
+	err = pages.templates.ExecuteTemplate(recorder, "base.html", pageData{Page: "error", Version: pages.version})
+	require.NoError(t, err)
+	assert.Contains(t, recorder.Body.String(), `href="https://github.com/gi8lino/keycloak-warden-webui/releases/tag/v1.2.3"`)
+}
+
 func TestPagesFail(t *testing.T) {
 	t.Parallel()
 
@@ -228,7 +240,8 @@ func assertBackendErrorPage(t *testing.T, failure error, status int, message str
 	assert.Contains(t, response.Header().Get("Content-Type"), "text/html")
 	assert.Contains(t, response.Body.String(), message)
 	assert.Contains(t, response.Body.String(), `href="/ui/"`)
-	assert.Contains(t, response.Body.String(), "Version test")
+	assert.Contains(t, response.Body.String(), "Warden test")
+	assert.NotContains(t, response.Body.String(), "/releases/tag/")
 	assert.Contains(t, response.Body.String(), `role="alert"`)
 	assert.NotContains(t, response.Body.String(), "secret backend response")
 }

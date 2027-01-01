@@ -840,5 +840,5 @@ func TestCustomNotFound(t *testing.T) {
 	assert.Contains(t, response.Header().Get("Content-Type"), "text/html")
 	assert.Contains(t, response.Body.String(), "Page not found")
 	assert.Contains(t, response.Body.String(), `href="/ui/"`)
-	assert.Contains(t, response.Body.String(), "Version test")
+	assert.Contains(t, response.Body.String(), "Warden test")
 }
