@@ -39,8 +39,8 @@ make e2e-reset  # Stop and delete demo volumes
 Install Node.js, then run `npm ci` and `npx playwright install chromium` (add `--with-deps` on Linux if needed).
 
 ```sh
-make e2e-test       # resets the demo volumes, starts the real stack, tests through the browser
-make e2e-auth-test  # isolated local/proxy/Keycloak sign-in and UI tests
+make test-e2e       # resets the demo volumes, starts the real stack, tests through the browser
+make test-e2e-auth  # isolated local/proxy/Keycloak sign-in and UI tests
 ```
 
 The real-stack test submits signed schema-v2 events to Warden and checks bans, incidents, notification history, retries and worker status through WebUI. It does not run Snitch; Warden's own E2E suite covers actual Keycloak event delivery. The test-only Compose override deliberately rejects one notification destination. The browser suite also creates a two-destination manual ban, releases one destination without notifications, verifies the other destination retains its revision and expiry, and releases the remainder with notifications. Stop the test stack with `make e2e-down`; use `make e2e-reset && make e2e-up` to return to normal demo settings with a clean database.
@@ -57,9 +57,11 @@ Stop this separate OIDC stack with `make e2e-oidc-down` (or reset with `make e2e
 
 ## Run the Web UI locally
 
-Run `make run` with Go, Make, curl and Docker Compose 2.24.4 or newer. Compose starts Warden and Hookglass on loopback. Once both are ready, Go starts the Web UI with `warden-webui.dev.db`. Open the printed URL at `/setup` and use `development-setup-token-0123456789abcdef` to create your first administrator.
+Run `make run` with Go, Make, curl and Docker Compose 2.24.4 or newer. Compose starts Warden and Hookglass on loopback. Once both are ready, Go starts the Web UI with `warden-webui.dev.db`. The browser opens automatically. On the first visit, go to `/setup` and use `development-setup-token-0123456789abcdef` to create your first administrator.
 
-Make selects the Warden image from the client version in `go.mod`. For an unreleased commit it builds the image from the module selected by Go, including any local workspace override. Set `WARDEN_IMAGE` to select another image. The development stack uses the same enforcement and notification destinations as the demo. Inspect deliveries in [Hookglass](http://127.0.0.1:57373/header).
+Make selects the Warden image from the client version in `go.mod`. For an unreleased commit it builds the image from the module selected by Go, including any local workspace override. Set `WARDEN_IMAGE` to select another image. The development stack uses the same enforcement and notification destinations as the demo. Use `make ports` to see all saved URLs, including Hookglass.
+
+`make dev-up` starts only Warden and Hookglass. Use `make serve` to run the local Go application against those services and `make open` to reopen the browser. Ctrl+C stops the Go application. Run `make dev-down` to stop the containers and preserve data. Stop all services before using `make ports-reset`. Setting `WARDEN_WEBUI__WARDEN_URL` skips Compose during `make run`.
 
 Ctrl+C stops the development stack. Warden keeps its data in the `warden-webui-dev` project's named volume, separate from the E2E tests. Set `WARDEN_WEBUI__WARDEN_URL` to skip Compose and connect to an existing Warden API.
 
@@ -78,7 +80,7 @@ GOWORK="$work/go.work" WARDEN_IMAGE=warden:dev WARDEN_PULL_POLICY=never make run
 
 ### Sample data
 
-Keep `make run` open. Run `make seed` in another terminal (Node.js 22 or later). It uses 45 example IP addresses, skips active bans and sends enforcement and notification webhooks to Hookglass. On an empty database, you’ll see three pages of active bans and sample login incidents. The bans expire within 24 hours. The command creates no administrator accounts.
+Start the local dependencies with `make dev-up` or `make run`. Run `make seed` in another terminal (Node.js 22 or later). It uses 45 example IP addresses, skips active bans and sends enforcement and notification webhooks to Hookglass. On an empty database, you’ll see three pages of active bans and sample login incidents. The bans expire within 24 hours. The command creates no administrator accounts.
 
 Keep these public demo credentials on loopback. Override `WARDEN_WEBUI__WARDEN_URL`, `WARDEN_WEBUI__WARDEN_ADMIN_TOKEN`, `WARDEN_WEBUI__SETUP_TOKEN` or `DATABASE` as needed. The setup token must contain at least 32 bytes.
 

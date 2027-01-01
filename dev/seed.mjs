@@ -1,6 +1,6 @@
 import { sendEvent } from "./events.mjs";
 
-const warden = "http://127.0.0.1:57371";
+const warden = `http://127.0.0.1:${process.env.DEV_WARDEN_PORT}`;
 const token =
   process.env.WARDEN_WEBUI__WARDEN_ADMIN_TOKEN || "development-admin-token";
 const samples = [

@@ -68,11 +68,15 @@ LDFLAGS ?= -s -w -X main.Version=$(BUILD_VERSION)
 
 WEBUI_ASSIGNED_PORT ?= $(call dev-port,webui)
 WEBUI_MANAGEMENT_ASSIGNED_PORT ?= $(call dev-port,management)
+WARDEN_ASSIGNED_PORT ?= $(call dev-port,warden)
+WARDEN_MANAGEMENT_ASSIGNED_PORT ?= $(call dev-port,warden-management)
+HOOKGLASS_ASSIGNED_PORT ?= $(call dev-port,hookglass)
+DEV_WARDEN_URL = http://127.0.0.1:$(WARDEN_ASSIGNED_PORT)
 
 LISTEN_ADDRESS ?= 127.0.0.1:$(WEBUI_ASSIGNED_PORT)
 MANAGEMENT_LISTEN_ADDRESS ?= 127.0.0.1:$(WEBUI_MANAGEMENT_ASSIGNED_PORT)
 PUBLIC_URL ?= http://127.0.0.1:$(WEBUI_ASSIGNED_PORT)
-RUN_ARGS ?=
+RUN_ARGS ?= --log-format=text --access-log --debug
 
 .PHONY: modernize
 modernize: ## Show Go code modernization opportunities.
@@ -128,6 +132,14 @@ ports: $(DEV_PORT) ## Print and persist the assigned local HTTP ports.
 	@$(DEV_PORT) management --port "$(WEBUI_MANAGEMENT_ASSIGNED_PORT)" > /dev/null
 	@echo "Web UI:     $(PUBLIC_URL)/"
 	@echo "Management: http://$(MANAGEMENT_LISTEN_ADDRESS)/healthz"
+ifeq ($(strip $(WARDEN_WEBUI__WARDEN_URL)),)
+	@$(DEV_PORT) warden --port "$(WARDEN_ASSIGNED_PORT)" > /dev/null
+	@$(DEV_PORT) warden-management --port "$(WARDEN_MANAGEMENT_ASSIGNED_PORT)" > /dev/null
+	@$(DEV_PORT) hookglass --port "$(HOOKGLASS_ASSIGNED_PORT)" > /dev/null
+	@echo "Warden:     $(DEV_WARDEN_URL)/"
+	@echo "Readiness:  http://127.0.0.1:$(WARDEN_MANAGEMENT_ASSIGNED_PORT)/readyz"
+	@echo "Hookglass:  http://127.0.0.1:$(HOOKGLASS_ASSIGNED_PORT)/header"
+endif
 
 .PHONY: ports-reset
 ports-reset: $(DEV_PORT) ## Clear saved ports after stopping local services.
@@ -143,8 +155,11 @@ build: ## Build the Warden Web UI binary.
 	CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o "$(BINARY)" "$(COMMAND)"
 
 .PHONY: serve
-serve: DATABASE ?= warden-webui.db
+serve: DATABASE ?= warden-webui.dev.db
+serve: export WARDEN_WEBUI__SETUP_TOKEN ?= development-setup-token-0123456789abcdef
+serve: export WARDEN_WEBUI__WARDEN_ADMIN_TOKEN ?= development-admin-token
 serve: ports ## Run Warden Web UI with assigned ports.
+	@WARDEN_WEBUI__WARDEN_URL="$(or $(WARDEN_WEBUI__WARDEN_URL),$(DEV_WARDEN_URL))" \
 	go run "$(COMMAND)" \
 		--listen-address="$(LISTEN_ADDRESS)" \
 		--management-listen-address="$(MANAGEMENT_LISTEN_ADDRESS)" \
@@ -173,34 +188,51 @@ warden-image:
 	test -n "$$context"; \
 	docker build --build-arg VERSION=$(WARDEN_VERSION) -t "$(WARDEN_DEFAULT)" "$$context"
 
-DEV_SERVE = $(MAKE) serve
-DEV_COMPOSE := docker compose -p warden-webui-dev -f test/e2e/compose.yaml -f dev/compose.yaml
+DEV_COMPOSE = DEV_WARDEN_PORT=$(WARDEN_ASSIGNED_PORT) \
+	DEV_MANAGEMENT_PORT=$(WARDEN_MANAGEMENT_ASSIGNED_PORT) \
+	DEV_HOOKGLASS_PORT=$(HOOKGLASS_ASSIGNED_PORT) \
+	docker compose -p warden-webui-dev -f test/e2e/compose.yaml -f dev/compose.yaml
 
-.PHONY: run
-run: export DATABASE ?= warden-webui.dev.db
-run: export WARDEN_WEBUI__WARDEN_ADMIN_TOKEN ?= development-admin-token
-run: export WARDEN_WEBUI__SETUP_TOKEN ?= development-setup-token-0123456789abcdef
-run: ## Start Warden and Hookglass in Docker Compose and run the Web UI locally.
+.PHONY: dev-up
+ifeq ($(WARDEN_IMAGE),warden-local:$(WARDEN_VERSION))
+dev-up: warden-image
+dev-up: export WARDEN_PULL_POLICY := never
+endif
+dev-up: export WARDEN_WEBUI__WARDEN_ADMIN_TOKEN ?= development-admin-token
+dev-up: ports ## Start Warden and Hookglass on the saved development ports.
 	@set -eu; \
-	if [ -n "$${WARDEN_WEBUI__WARDEN_URL:-}" ]; then exec $(DEV_SERVE); fi; \
-	case "$$WARDEN_IMAGE" in warden-local:$(WARDEN_VERSION)) $(MAKE) warden-image; export WARDEN_PULL_POLICY=never;; esac; \
-	export WARDEN_WEBUI__WARDEN_URL=http://127.0.0.1:57371; \
-	trap '$(DEV_COMPOSE) down' EXIT; \
 	$(DEV_COMPOSE) up -d warden receiver; \
-	for url in 127.0.0.1:57372/readyz 127.0.0.1:57373/healthz; do \
+	for url in 127.0.0.1:$(WARDEN_MANAGEMENT_ASSIGNED_PORT)/readyz 127.0.0.1:$(HOOKGLASS_ASSIGNED_PORT)/healthz; do \
 		curl -fsS --retry 30 --retry-delay 1 --retry-connrefused --max-time 2 "http://$$url" -o /dev/null || \
 			{ $(DEV_COMPOSE) logs --tail=50; exit 1; }; \
 	done; \
 	curl -fsS --max-time 10 -H "Authorization: Bearer $$WARDEN_WEBUI__WARDEN_ADMIN_TOKEN" \
-		"$$WARDEN_WEBUI__WARDEN_URL/bans?page=1&state=overview" -o /dev/null || \
-		{ echo "Cannot read the first ban page. Check WARDEN_IMAGE against go.mod and verify the admin token." >&2; exit 1; }; \
-	$(DEV_SERVE)
+		"$(DEV_WARDEN_URL)/bans?page=1&state=overview" -o /dev/null || \
+		{ echo "Cannot read the first ban page. Check WARDEN_IMAGE against go.mod and verify the admin token." >&2; exit 1; }
+
+.PHONY: dev-down
+dev-down: $(DEV_PORT) ## Stop development containers and keep SQLite data.
+	$(DEV_COMPOSE) down
+
+.PHONY: open
+open: ports $(OPEN_BROWSER) ## Open the running Web UI.
+	$(call run-tool,$(OPEN_BROWSER),"$(PUBLIC_URL)/")
+
+.PHONY: run
+ifeq ($(strip $(WARDEN_WEBUI__WARDEN_URL)),)
+run: dev-up
+endif
+run: $(DEV_PORT) $(OPEN_BROWSER) ## Start dependencies, open the browser and run the local Web UI.
+	@$(OPEN_BROWSER) "$(PUBLIC_URL)/" & \
+	browser_pid=$$!; \
+	trap 'kill "$$browser_pid" 2>/dev/null || true' EXIT; \
+	$(MAKE) serve
 
 .PHONY: seed
-seed: ## Populate the running development stack with sample bans and incidents.
-	@test -z "$$WARDEN_WEBUI__WARDEN_URL" && test "$$($(DEV_COMPOSE) port warden 8080)" = "127.0.0.1:57371" || \
-		{ echo "Start the local Compose stack with make run before seeding." >&2; exit 1; }
-	node dev/seed.mjs
+seed: $(DEV_PORT) ## Populate the local development stack with sample bans and incidents.
+	@test -z "$$WARDEN_WEBUI__WARDEN_URL" && test "$$($(DEV_COMPOSE) port warden 8080)" = "127.0.0.1:$(WARDEN_ASSIGNED_PORT)" || \
+		{ echo "Start the local Compose stack with make dev-up or make run before seeding." >&2; exit 1; }
+	DEV_WARDEN_PORT=$(WARDEN_ASSIGNED_PORT) node dev/seed.mjs
 
 .PHONY: clean
 clean: ## Remove built binaries and coverage reports.
@@ -302,14 +334,16 @@ e2e-oidc-down: e2e-down ## Stop the OIDC end-to-end stack.
 .PHONY: e2e-oidc-reset
 e2e-oidc-reset: e2e-reset ## Delete the OIDC end-to-end stack and SQLite volumes.
 
-.PHONY: e2e-test
-e2e-test: ## Reset the local E2E stack and test WebUI against the real Warden API.
+.PHONY: e2e-test test-e2e
+e2e-test: test-e2e
+test-e2e: ## Reset the local E2E stack and test WebUI against the real Warden API.
 	$(MAKE) e2e-reset E2E_STACK_TEST=1
 	$(MAKE) e2e-up E2E_STACK_TEST=1
 	npx --no-install playwright test test/e2e/stack --workers=1 --output=build/e2e-test-results
 
-.PHONY: e2e-auth-test
-e2e-auth-test: build ## Exercise local, trusted-proxy, and Keycloak browser login and UI behavior.
+.PHONY: e2e-auth-test test-e2e-auth
+e2e-auth-test: test-e2e-auth
+test-e2e-auth: build ## Exercise local, trusted-proxy, and Keycloak browser login and UI behavior.
 	E2E_WEBUI_BINARY="$(abspath $(BINARY))" npx --no-install playwright test test/e2e/auth --workers=3 --output=build/auth-test-results
 
 ##@ Testing

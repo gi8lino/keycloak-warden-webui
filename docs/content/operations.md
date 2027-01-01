@@ -72,7 +72,7 @@ For authentication failures, temporarily set `WARDEN_WEBUI__DEBUG=true` (or `--d
 
 Group rejection logs include the configured administrator groups and the number of received memberships, not their values. Initial setup completion is logged at INFO after the administrator commits, even if session creation subsequently fails. HTTP authorization decisions and responses are unchanged. Proxy trust failures are classified from Appkit errors without repeating the trust check. Expected authentication denials are logged at DEBUG; unexpected request authentication errors are logged once by the protected-route middleware (or the local login/setup endpoint), and OIDC operational failures are logged once by the public OIDC flow. OIDC provider errors are logged by stage only because raw provider responses can contain credentials.
 
-Use `make test` for Go unit tests, `make test-race` for the race detector, and `make e2e-auth-test` for Playwright's local/proxy/Keycloak browser sign-in and UI suite, and `make e2e-test` for the real Warden Compose integration (requires Node.js, Chromium and Docker). See [Getting started](getting-started.md) for local Compose testing.
+Use `make test` for Go unit tests, `make test-race` for the race detector, and `make test-e2e-auth` for Playwright's local/proxy/Keycloak browser sign-in and UI suite, and `make test-e2e` for the real Warden Compose integration (requires Node.js, Chromium and Docker). See [Getting started](getting-started.md) for local Compose testing.
 
 ### Web UI schema upgrades
 

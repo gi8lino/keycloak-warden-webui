@@ -4,9 +4,9 @@ services:
     image: ${WARDEN_IMAGE:-warden-local:dev}
     pull_policy: ${WARDEN_PULL_POLICY:-always}
     ports: !override
-      - "127.0.0.1:57371:8080"
-      - "127.0.0.1:57372:8081"
-      - "127.0.0.1:57373:8090"
+      - "127.0.0.1:${DEV_WARDEN_PORT:?Run make dev-up}:8080"
+      - "127.0.0.1:${DEV_MANAGEMENT_PORT:?Run make dev-up}:8081"
+      - "127.0.0.1:${DEV_HOOKGLASS_PORT:?Run make dev-up}:8090"
     environment:
       WARDEN__ADMIN_TOKEN: ${WARDEN_WEBUI__WARDEN_ADMIN_TOKEN:-development-admin-token}
 
